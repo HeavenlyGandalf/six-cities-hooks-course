@@ -31,6 +31,18 @@ describe('view transition identity and direction', () => {
     expect(track('nearby', 'POP')).toBe('forward');
   });
 
+  it('uses browser positions for entries created before mounting', () => {
+    const track = createHistoryTracker('current', 3);
+    expect(track('older', 'POP', 1)).toBe('backward');
+    expect(track('current', 'POP', 3)).toBe('forward');
+  });
+
+  it('treats an unseen memory history POP as Back, then recognizes Forward', () => {
+    const track = createHistoryTracker('current');
+    expect(track('older', 'POP')).toBe('backward');
+    expect(track('current', 'POP')).toBe('forward');
+  });
+
   it('discards abandoned forward entries after a new push', () => {
     const track = createHistoryTracker('main');
     track('first', 'PUSH');

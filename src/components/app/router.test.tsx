@@ -136,12 +136,12 @@ describe('transition navigation with the data router', () => {
     await act(() => router.navigate('/?q=beautiful', {replace: true}));
     expect(addType).not.toHaveBeenCalled();
     const user = userEvent.setup();
-    await user.click(screen.getByRole('link', {name: 'Paris', exact: true}));
-    await user.click(screen.getByRole('link', {name: 'Cologne', exact: true}));
+    await user.click(screen.getByRole('link', {name: 'Paris'}));
+    await user.click(screen.getByRole('link', {name: 'Cologne'}));
     expect(screen.getByRole('heading', {level: 2})).toHaveTextContent('Cologne');
     expect(addType).toHaveBeenLastCalledWith('forward');
     addType.mockClear();
-    await user.click(screen.getByRole('link', {name: 'Cologne', exact: true}));
+    await user.click(screen.getByRole('link', {name: 'Cologne'}));
     expect(addType).not.toHaveBeenCalled();
     expect(router.state.location.search).toBe('?q=beautiful');
     addType.mockClear();
