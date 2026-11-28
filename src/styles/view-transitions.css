@@ -1,0 +1,37 @@
+:root {
+  --transition-duration: 240ms;
+  --transition-offset: 28px;
+  --transition-distance: var(--transition-offset);
+  --transition-easing: ease-in-out;
+}
+
+::view-transition-old(.slide-forward),
+::view-transition-old(.slide-backward) {
+  animation: var(--transition-duration) var(--transition-easing) both slide-out;
+}
+
+::view-transition-new(.slide-forward),
+::view-transition-new(.slide-backward) {
+  animation: var(--transition-duration) var(--transition-easing) both slide-in;
+}
+
+::view-transition-old(.slide-backward),
+::view-transition-new(.slide-backward) {
+  --transition-distance: calc(-1 * var(--transition-offset));
+}
+
+@keyframes slide-out {
+  to { opacity: 0; transform: translateX(calc(-1 * var(--transition-distance))); }
+}
+
+@keyframes slide-in {
+  from { opacity: 0; transform: translateX(var(--transition-distance)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

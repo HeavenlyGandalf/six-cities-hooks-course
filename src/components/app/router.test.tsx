@@ -1,7 +1,8 @@
 import {createStore} from '../../store/store';
 import {fillOffers} from '../../store/offers/offers';
 import {offers} from '../../mocks/offers';
-import {render, screen} from '@testing-library/react';
+import * as React from 'react';
+import {act, render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {createMemoryRouter, type RouteObject} from 'react-router';
 import {afterEach, describe, expect, it, vi} from 'vitest';
@@ -9,6 +10,11 @@ import {AppRoute, DEFAULT_CITY} from '../../const';
 import {fullOffers} from '../../mocks/offer';
 import App from './app';
 import {createAppRoutes} from './router';
+
+vi.mock('react', async (importOriginal) => {
+  const actual = await importOriginal<typeof React>();
+  return {...actual, addTransitionType: vi.fn(actual.addTransitionType)};
+});
 
 const [offer] = fullOffers;
 
@@ -104,5 +110,40 @@ describe('App routes', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent('Server is unavailable');
     expect(screen.getByRole('button', {name: 'Try again'})).toBeInTheDocument();
+  });
+});
+
+
+describe('transition navigation with the data router', () => {
+  it('types forward, backward and forward again while preserving offer data', async () => {
+    const addType = vi.mocked(React.addTransitionType).mockClear();
+    const router = renderRoute(AppRoute.Main);
+    await act(() => router.navigate(`${AppRoute.Offer}/${offer.id}`));
+    expect(addType).toHaveBeenLastCalledWith('forward');
+    expect(screen.getByRole('heading', {level: 1, name: offer.title})).toBeInTheDocument();
+    await act(() => router.navigate(-1));
+    expect(addType).toHaveBeenLastCalledWith('backward');
+    expect(screen.getByRole('heading', {level: 2})).toHaveTextContent(DEFAULT_CITY);
+    await act(() => router.navigate(1));
+    expect(addType).toHaveBeenLastCalledWith('forward');
+    expect(screen.getByRole('heading', {level: 1, name: offer.title})).toBeInTheDocument();
+    addType.mockClear();
+  });
+
+  it('does not type query updates and converges on the last city', async () => {
+    const addType = vi.mocked(React.addTransitionType).mockClear();
+    const router = renderRoute(AppRoute.Main);
+    await act(() => router.navigate('/?q=beautiful', {replace: true}));
+    expect(addType).not.toHaveBeenCalled();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('link', {name: 'Paris', exact: true}));
+    await user.click(screen.getByRole('link', {name: 'Cologne', exact: true}));
+    expect(screen.getByRole('heading', {level: 2})).toHaveTextContent('Cologne');
+    expect(addType).toHaveBeenLastCalledWith('forward');
+    addType.mockClear();
+    await user.click(screen.getByRole('link', {name: 'Cologne', exact: true}));
+    expect(addType).not.toHaveBeenCalled();
+    expect(router.state.location.search).toBe('?q=beautiful');
+    addType.mockClear();
   });
 });
