@@ -8,6 +8,7 @@ import {createMemoryRouter, type DataRouter, type RouteObject} from 'react-route
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {AppRoute, DEFAULT_CITY} from '../../const';
 import {fullOffers} from '../../mocks/offer';
+import type * as RouterDom from 'react-router/dom';
 import App from './app';
 import {createAppRoutes} from './router';
 
@@ -19,26 +20,28 @@ const transitionProbe = vi.hoisted(() => ({
 vi.mock('react', async (importOriginal) => {
   const actual = await importOriginal<typeof React>();
   const overrides = {
-    startTransition: (scope: () => void | Promise<void>) => actual.startTransition(() => {
-      const previous = transitionProbe.activeTypes;
-      transitionProbe.activeTypes = previous ?? [];
-      try {
-        return scope();
-      } finally {
-        transitionProbe.activeTypes = previous;
-      }
-    }),
+    startTransition: (scope: () => void | Promise<void>) => {
+      actual.startTransition(() => {
+        const previous = transitionProbe.activeTypes;
+        transitionProbe.activeTypes = previous ?? [];
+        try {
+          return scope();
+        } finally {
+          transitionProbe.activeTypes = previous;
+        }
+      });
+    },
     addTransitionType: vi.fn((type: string) => {
       transitionProbe.activeTypes?.push(type);
       actual.addTransitionType(type);
     }),
 
   };
-  return {...actual, ...overrides, default: {...actual.default, ...overrides}};
+  return {...actual, ...overrides, default: {...actual, ...overrides}};
 });
 
 vi.mock('react-router/dom', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('react-router/dom')>();
+  const actual = await importOriginal<typeof RouterDom>();
   return {
     ...actual,
     RouterProvider: (props: Parameters<typeof actual.RouterProvider>[0]) => {
@@ -50,7 +53,8 @@ vi.mock('react-router/dom', async (importOriginal) => {
               listener(state, options);
             });
           }
-          return Reflect.get(target, property, receiver);
+          const value: unknown = Reflect.get(target, property, receiver);
+          return value;
         },
       }), [props.router]);
       return <actual.RouterProvider {...props} router={router} />;
