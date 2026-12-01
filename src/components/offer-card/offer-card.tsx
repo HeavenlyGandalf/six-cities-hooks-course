@@ -2,6 +2,7 @@ import {addTransitionType, startTransition, ViewTransition, type FocusEvent, typ
 import {generatePath, Link, useNavigate} from 'react-router';
 import {AppRoute, CURRENCY_SIGN, Rating, UiText} from '../../const';
 import type {OfferPreview} from '../../types/offer';
+import BookmarkButton from '../bookmark-button/bookmark-button';
 import {getRatingStars, getRatingWidth} from '../../utils/rating';
 
 import {transitionName, type OfferTransitionContext} from '../../utils/view-transition';
@@ -29,7 +30,6 @@ function OfferCard({offer, variant = 'grid', transitionContext = 'main', isActiv
   const {id, title, type, price, previewImage, isFavorite, isPremium, rating} = offer;
   const isRow = variant === 'row';
   const cardClassName = `place-card${isRow ? ' place-card--row' : ''}${isActive ? ' place-card--active' : ''}`;
-  const bookmarkClassName = `bookmark place-card__bookmark${isFavorite ? ' bookmark--active' : ''}`;
 
   // Фокус, перешедший на другой элемент той же карточки, не сбрасывает активность.
   const handleBlur = (event: FocusEvent<HTMLElement>) => {
@@ -40,14 +40,7 @@ function OfferCard({offer, variant = 'grid', transitionContext = 'main', isActiv
     onCardHover?.(null);
   };
 
-  const bookmark = (
-    <button className={bookmarkClassName} type="button" aria-pressed={isFavorite}>
-      <svg aria-hidden="true"><use href="#icon-bookmark" /></svg>
-      <span className="visually-hidden">
-        {isFavorite ? UiText.RemoveFromFavorites : UiText.AddToFavorites}
-      </span>
-    </button>
-  );
+  const bookmark = <BookmarkButton offerId={id} isFavorite={isFavorite} className="place-card__bookmark" />;
 
   return (
     <ViewTransition name={transitionName('offer', id, transitionContext)} default="none">

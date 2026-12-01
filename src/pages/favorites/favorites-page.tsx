@@ -1,19 +1,32 @@
-import type {JSX} from 'react';
+import {useEffect, useRef, type JSX} from 'react';
 import {Link} from 'react-router';
 import Footer from '../../components/footer/footer';
 import Header from '../../components/header/connected-header';
 import OffersList from '../../components/offers-list/offers-list';
-import {AppRoute, PageTitle, UiText} from '../../const';
-import {offers} from '../../mocks/offers';
+import {AppRoute, PageTitle, RequestStatus, UiText} from '../../const';
+import {fetchFavorites} from '../../store/favorites/thunks';
+import {selectFavorites, selectFavoritesStatus} from '../../store/favorites/selectors';
 import {formatPageTitle} from '../../utils/format';
 import {groupByCity} from '../../utils/offers';
-import {useAppSelector} from '../../hooks/use-app-store/use-app-store';
+import {useAppDispatch, useAppSelector} from '../../hooks/use-app-store/use-app-store';
 import {selectFavoriteCount} from '../../store/offers/selectors';
 
-// Пустое состояние (favorites-empty.html) появится в истории 8.2.
 function FavoritesPage(): JSX.Element {
   const favoriteCount = useAppSelector(selectFavoriteCount);
-  const favoriteOffers = offers.filter((offer) => offer.isFavorite);
+  const dispatch = useAppDispatch();
+  const favoriteOffers = useAppSelector(selectFavorites);
+  const status = useAppSelector(selectFavoritesStatus);
+  const requestRef = useRef<ReturnType<ReturnType<typeof fetchFavorites>> | null>(null);
+  const load = () => {
+    requestRef.current?.abort();
+    requestRef.current = dispatch(fetchFavorites());
+  };
+  useEffect(() => {
+    requestRef.current = dispatch(fetchFavorites());
+    return () => {
+      requestRef.current?.abort();
+    };
+  }, [dispatch]);
   const groups = groupByCity(favoriteOffers);
 
   return (
@@ -23,25 +36,45 @@ function FavoritesPage(): JSX.Element {
 
       <main className="page__main">
         <div className="container favorites">
-          <h1 className="favorites__title">{UiText.FavoritesTitle}</h1>
-          <ul className="favorites__list">
-            {groups.map(({city, offers: cityOffers}) => {
-              const titleId = `fav-${city.toLowerCase()}`;
-              return (
-                <li key={city} className="favorites__group">
-                  <section className="favorites__city" aria-labelledby={titleId}>
-                    <h2 className="favorites__city-title" id={titleId}>
-                      <Link className="favorites__city-link" to={AppRoute.Main}>
-                        <svg className="favorites__city-icon" aria-hidden="true"><use href="#icon-pin" /></svg>
-                        {city}
-                      </Link>
-                    </h2>
-                    <OffersList offers={cityOffers} transitionContext="favorites" className="favorites__places" variant="row" />
-                  </section>
-                </li>
-              );
-            })}
-          </ul>
+          {(status === RequestStatus.Idle || status === RequestStatus.Loading) && (
+            <div className="loader" role="status"><span className="spinner" aria-hidden="true" />{UiText.Loading}</div>
+          )}
+          {status === RequestStatus.Error && (
+            <div className="empty" role="alert">
+              <h1 className="empty__title">{UiText.ServerErrorTitle}</h1>
+              <p className="empty__text">{UiText.ServerErrorText}</p>
+              <button className="button" type="button" onClick={load}>{UiText.TryAgain}</button>
+            </div>
+          )}
+          {status === RequestStatus.Success && favoriteOffers.length === 0 && (
+            <div className="empty">
+              <h1 className="empty__title">{UiText.FavoritesEmpty}</h1>
+              <p className="empty__text">{UiText.FavoritesEmptyText}</p>
+            </div>
+          )}
+          {status === RequestStatus.Success && favoriteOffers.length > 0 && (
+            <>
+              <h1 className="favorites__title">{UiText.FavoritesTitle}</h1>
+              <ul className="favorites__list">
+                {groups.map(({city, offers: cityOffers}) => {
+                  const titleId = `fav-${city.toLowerCase()}`;
+                  return (
+                    <li key={city} className="favorites__group">
+                      <section className="favorites__city" aria-labelledby={titleId}>
+                        <h2 className="favorites__city-title" id={titleId}>
+                          <Link className="favorites__city-link" to={AppRoute.Main}>
+                            <svg className="favorites__city-icon" aria-hidden="true"><use href="#icon-pin" /></svg>
+                            {city}
+                          </Link>
+                        </h2>
+                        <OffersList offers={cityOffers} transitionContext="favorites" className="favorites__places" variant="row" />
+                      </section>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          )}
         </div>
       </main>
 

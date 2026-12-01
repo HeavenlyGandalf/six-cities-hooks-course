@@ -37,11 +37,11 @@ export const offersSlice = createSlice({
   extraReducers: (builder) => {
     addFavoriteCases(builder, (state) => state.offers);
     builder.addCase(fetchOffers.pending, (state, action) => {
-        rememberFavoriteFetch(state.sync, action.meta.requestId);
-        state.status = RequestStatus.Loading;
-        state.error = null;
-        state.requestId = action.meta.requestId;
-      })
+      rememberFavoriteFetch(state.sync, action.meta.requestId);
+      state.status = RequestStatus.Loading;
+      state.error = null;
+      state.requestId = action.meta.requestId;
+    })
       .addCase(fetchOffers.fulfilled, (state, action) => {
         if (state.requestId !== action.meta.requestId) {
           return;
@@ -66,7 +66,9 @@ export const offersSlice = createSlice({
         state.status = RequestStatus.Error;
         state.error = action.payload ?? {kind: 'unknown', message: action.error.message ?? 'Unknown error'};
       }).addMatcher(isAnyOf(sessionEnded, login.pending), (state) => {
-        state.offers.forEach((offer) => { offer.isFavorite = false; });
+        state.offers.forEach((offer) => {
+          offer.isFavorite = false;
+        });
         state.resetFavoriteRequestId = state.requestId;
         state.sync = createFavoriteSync();
       });

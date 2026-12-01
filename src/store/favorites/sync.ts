@@ -4,10 +4,10 @@ import {toggleFavorite} from './thunks';
 
 interface PendingFavorite {requestId: string; previous: boolean}
 export interface FavoriteSync {
-  pending: Record<string, PendingFavorite>;
-  flags: Record<string, {value: boolean; revision: number}>;
+  pending: Record<string, PendingFavorite | undefined>;
+  flags: Record<string, {value: boolean; revision: number} | undefined>;
   revision: number;
-  snapshots: Record<string, number>;
+  snapshots: Record<string, number | undefined>;
 }
 export const createFavoriteSync = (): FavoriteSync => ({pending: {}, flags: {}, revision: 0, snapshots: {}});
 type FavoriteItem = Pick<OfferPreview | Offer, 'id' | 'isFavorite'>;
@@ -16,7 +16,7 @@ export function rememberFavoriteFetch(sync: FavoriteSync, requestId: string) {
 }
 export function mergeFavoriteFlags<T extends FavoriteItem>(sync: FavoriteSync, items: T[], requestId: string): T[] {
   const revision = sync.snapshots[requestId] ?? sync.revision;
-  delete sync.snapshots[requestId];
+  sync.snapshots[requestId] = undefined;
   return items.map((item) => {
     const flag = sync.flags[item.id];
     return flag && (flag.revision > revision || sync.pending[item.id]) ? {...item, isFavorite: flag.value} : item;
@@ -31,7 +31,9 @@ export function addFavoriteCases<S extends SyncedState>(builder: ActionReducerMa
     const entries = items(state);
     state.sync.pending[offerId] = {requestId: action.meta.requestId, previous: entries.find((item) => item.id === offerId)?.isFavorite ?? !status};
     state.sync.flags[offerId] = {value: status, revision: ++state.sync.revision};
-    entries.filter((item) => item.id === offerId).forEach((item) => { item.isFavorite = status; });
+    entries.filter((item) => item.id === offerId).forEach((item) => {
+      item.isFavorite = status;
+    });
   }).addCase(toggleFavorite.fulfilled, (draft, action) => {
     const state = draft as S;
     const {offerId} = action.meta.arg;
@@ -40,8 +42,10 @@ export function addFavoriteCases<S extends SyncedState>(builder: ActionReducerMa
     }
     const value = action.payload.isFavorite;
     state.sync.flags[offerId] = {value, revision: ++state.sync.revision};
-    items(state).filter((item) => item.id === offerId).forEach((item) => { item.isFavorite = value; });
-    delete state.sync.pending[offerId];
+    items(state).filter((item) => item.id === offerId).forEach((item) => {
+      item.isFavorite = value;
+    });
+    state.sync.pending[offerId] = undefined;
   }).addCase(toggleFavorite.rejected, (draft, action) => {
     const state = draft as S;
     const {offerId} = action.meta.arg;
@@ -50,7 +54,9 @@ export function addFavoriteCases<S extends SyncedState>(builder: ActionReducerMa
       return;
     }
     state.sync.flags[offerId] = {value: pending.previous, revision: ++state.sync.revision};
-    items(state).filter((item) => item.id === offerId).forEach((item) => { item.isFavorite = pending.previous; });
-    delete state.sync.pending[offerId];
+    items(state).filter((item) => item.id === offerId).forEach((item) => {
+      item.isFavorite = pending.previous;
+    });
+    state.sync.pending[offerId] = undefined;
   });
 }
