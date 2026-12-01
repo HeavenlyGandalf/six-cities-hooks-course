@@ -4,12 +4,13 @@ import {toggleFavorite} from './thunks';
 
 interface PendingFavorite {requestId: string; previous: boolean}
 export interface FavoriteSync {
+  favoriteRequestId: string | null;
   pending: Record<string, PendingFavorite | undefined>;
   flags: Record<string, {value: boolean; revision: number} | undefined>;
   revision: number;
   snapshots: Record<string, number | undefined>;
 }
-export const createFavoriteSync = (): FavoriteSync => ({pending: {}, flags: {}, revision: 0, snapshots: {}});
+export const createFavoriteSync = (): FavoriteSync => ({favoriteRequestId: null, pending: {}, flags: {}, revision: 0, snapshots: {}});
 type FavoriteItem = Pick<OfferPreview | Offer, 'id' | 'isFavorite'>;
 export function rememberFavoriteFetch(sync: FavoriteSync, requestId: string) {
   sync.snapshots[requestId] = sync.revision;

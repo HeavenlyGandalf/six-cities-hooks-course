@@ -2,6 +2,7 @@ import {createSlice, isAnyOf, type PayloadAction} from '@reduxjs/toolkit';
 import {DEFAULT_CITY, NameSpace, RequestStatus, type CityName} from '../../const';
 import {login} from '../user/thunks';
 import {addFavoriteCases, createFavoriteSync, mergeFavoriteFlags, rememberFavoriteFetch, type FavoriteSync} from '../favorites/sync';
+import {fetchFavorites} from '../favorites/thunks';
 import {sessionEnded} from '../user/session';
 import {fetchOffers} from './api-actions';
 import type {ApiError} from '../../types/api-error';
@@ -36,6 +37,32 @@ export const offersSlice = createSlice({
   },
   extraReducers: (builder) => {
     addFavoriteCases(builder, (state) => state.offers);
+    builder.addCase(fetchFavorites.pending, (state, action) => {
+      state.sync.favoriteRequestId = action.meta.requestId;
+      rememberFavoriteFetch(state.sync, action.meta.requestId);
+    }).addCase(fetchFavorites.fulfilled, (state, action) => {
+      if (state.sync.favoriteRequestId !== action.meta.requestId) {
+        return;
+      }
+      const revision = state.sync.snapshots[action.meta.requestId] ?? state.sync.revision;
+      const membership = new Set(action.payload.map((offer) => offer.id));
+      const ids = new Set([...state.offers.map((offer) => offer.id), ...Object.keys(state.sync.flags), ...membership]);
+      const nextRevision = ++state.sync.revision;
+      ids.forEach((id) => {
+        const flag = state.sync.flags[id];
+        if (!state.sync.pending[id] && (!flag || flag.revision <= revision)) {
+          state.sync.flags[id] = {value: membership.has(id), revision: nextRevision};
+        }
+      });
+      state.offers.forEach((offer) => {
+        offer.isFavorite = state.sync.flags[offer.id]?.value ?? offer.isFavorite;
+      });
+      state.sync.favoriteRequestId = null;
+    }).addCase(fetchFavorites.rejected, (state, action) => {
+      if (state.sync.favoriteRequestId === action.meta.requestId) {
+        state.sync.favoriteRequestId = null;
+      }
+    });
     builder.addCase(fetchOffers.pending, (state, action) => {
       rememberFavoriteFetch(state.sync, action.meta.requestId);
       state.status = RequestStatus.Loading;
