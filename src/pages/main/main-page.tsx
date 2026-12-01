@@ -5,7 +5,7 @@ import {fetchOffers} from '../../store/offers/api-actions';
 import Loader from '../../components/loader/loader';
 import ErrorScreen from '../../components/error-screen/error-screen';
 import {CITY_CENTERS} from '../../mocks/cities';
-import {useEffect, useState, type JSX} from 'react';
+import {addTransitionType, startTransition, ViewTransition, useEffect, useState, type JSX} from 'react';
 import {Link, NavigationType, useLocation, useNavigationType} from 'react-router';
 import Footer from '../../components/footer/footer';
 import Header from '../../components/header/header';
@@ -20,6 +20,8 @@ import {formatPageTitle} from '../../utils/format';
 import {filterByTitle, sortOffers} from '../../utils/offers';
 import {useUrlState} from '../../hooks/use-url-state/use-url-state';
 import {parseQuery, parseSort, parseSortCode, serializeSort} from '../../utils/url-state';
+
+import {cityDirection, transitionClasses, transitionName} from '../../utils/view-transition';
 
 // На телефоне переключатель List/Map монтирует только выбранный вид (H12); id радио остались,
 // чтобы стили вёрстки (:has(#view-map:checked) в pages/main.css) работали как раньше.
@@ -53,7 +55,18 @@ function MainPage(): JSX.Element {
   const isListShown = !isPhone || viewMode === ViewMode.List;
   const isMapShown = !isPhone || viewMode === ViewMode.Map;
   const dispatch = useAppDispatch();
-  const activeCity = useAppSelector(selectCity);
+  const selectedCity = useAppSelector(selectCity);
+  // Redux is authoritative; only its displayed snapshot is scheduled as a transition.
+  const [activeCity, setActiveCity] = useState(selectedCity);
+  useEffect(() => {
+    const direction = cityDirection(activeCity, selectedCity);
+    if (direction) {
+      startTransition(() => {
+        addTransitionType(direction);
+        setActiveCity(selectedCity);
+      });
+    }
+  }, [activeCity, selectedCity]);
   const offers = useAppSelector(selectOffers);
   const status = useAppSelector(selectOffersStatus);
   const [previousCity, setPreviousCity] = useState(activeCity);
@@ -115,9 +128,10 @@ function MainPage(): JSX.Element {
                       className={`cities__link${isActive ? ' cities__link--active' : ''}`}
                       to={{pathname: AppRoute.Main, search: location.search}}
                       onClick={(event) => {
-                        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+                        if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
                           return;
                         }
+                        event.preventDefault();
                         dispatch(changeCity(city));
                       }}
                       aria-current={isActive ? 'page' : undefined}
@@ -131,60 +145,62 @@ function MainPage(): JSX.Element {
           </div>
         </nav>
 
-        <div className="container places-layout">
-          {isPhone && (
-            <div className="view-switch" role="radiogroup" aria-label={UiText.ViewLabel}>
-              <input
-                className="view-switch__input"
-                type="radio"
-                name="view"
-                id="view-list"
-                checked={viewMode === ViewMode.List}
-                onChange={() => {
-                  setViewMode(ViewMode.List);
-                }}
-              />
-              <label className="view-switch__label" htmlFor="view-list">{UiText.ViewList}</label>
-              <input
-                className="view-switch__input"
-                type="radio"
-                name="view"
-                id="view-map"
-                checked={viewMode === ViewMode.Map}
-                onChange={() => {
-                  setViewMode(ViewMode.Map);
-                }}
-              />
-              <label className="view-switch__label" htmlFor="view-map">{UiText.ViewMap}</label>
-            </div>
-          )}
-
-          {isMapShown && (
-            <section className="places-layout__map" aria-label={UiText.MapLabel}>
-              <Map city={CITY_CENTERS[activeCity]} offers={foundOffers} activeOfferId={activeOfferId} />
-            </section>
-          )}
-
-          {isListShown && (
-            <section className="places places-layout__list">
-              <div className="places__head">
-                <h2 className="places__title">
-                  {foundOffers.length} {UiText.PlacesToStayIn} {activeCity}
-                </h2>
-                <div className="places__tools">
-                  <SearchField key={searchResetKey} value={searchText} onValueChange={setSearchText} onSearch={applySearch} />
-                  <SortMenu
-                    sort={sort} onSortChange={(value) => {
-                      setSortCode(serializeSort(value));
-                    }}
-                  />
-                </div>
+        <ViewTransition name={transitionName('city', 'content', 'main')} update={transitionClasses}>
+          <div className="container places-layout">
+            {isPhone && (
+              <div className="view-switch" role="radiogroup" aria-label={UiText.ViewLabel}>
+                <input
+                  className="view-switch__input"
+                  type="radio"
+                  name="view"
+                  id="view-list"
+                  checked={viewMode === ViewMode.List}
+                  onChange={() => {
+                    setViewMode(ViewMode.List);
+                  }}
+                />
+                <label className="view-switch__label" htmlFor="view-list">{UiText.ViewList}</label>
+                <input
+                  className="view-switch__input"
+                  type="radio"
+                  name="view"
+                  id="view-map"
+                  checked={viewMode === ViewMode.Map}
+                  onChange={() => {
+                    setViewMode(ViewMode.Map);
+                  }}
+                />
+                <label className="view-switch__label" htmlFor="view-map">{UiText.ViewMap}</label>
               </div>
+            )}
 
-              <OffersList offers={foundOffers} activeOfferId={activeOfferId} onCardHover={setActiveOfferId} />
-            </section>
-          )}
-        </div>
+            {isMapShown && (
+              <section className="places-layout__map" aria-label={UiText.MapLabel}>
+                <Map city={CITY_CENTERS[activeCity]} offers={foundOffers} activeOfferId={activeOfferId} />
+              </section>
+            )}
+
+            {isListShown && (
+              <section className="places places-layout__list">
+                <div className="places__head">
+                  <h2 className="places__title">
+                    {foundOffers.length} {UiText.PlacesToStayIn} {activeCity}
+                  </h2>
+                  <div className="places__tools">
+                    <SearchField key={searchResetKey} value={searchText} onValueChange={setSearchText} onSearch={applySearch} />
+                    <SortMenu
+                      sort={sort} onSortChange={(value) => {
+                        setSortCode(serializeSort(value));
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <OffersList offers={foundOffers} transitionContext="main" activeOfferId={activeOfferId} onCardHover={setActiveOfferId} />
+              </section>
+            )}
+          </div>
+        </ViewTransition>
       </main>
 
       <Footer />

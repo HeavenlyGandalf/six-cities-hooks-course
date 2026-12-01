@@ -20,7 +20,7 @@ export function useUrlState<T>(
         next.set(name, String(nextValue));
       }
       return next;
-    }, options);
+    }, {...options, flushSync: true});
   };
   return [value, setValue];
 }

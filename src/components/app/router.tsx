@@ -1,4 +1,4 @@
-import {Outlet, ScrollRestoration, type RouteObject} from 'react-router';
+import {ScrollRestoration, type RouteObject} from 'react-router';
 import {AppRoute, AUTH_STATUS_STUB} from '../../const';
 import PrivateRoute from '../../hocs/private-route/private-route';
 import FavoritesPage from '../../pages/favorites/favorites-page';
@@ -6,6 +6,7 @@ import LoginPage from '../../pages/login/login-page';
 import MainPage from '../../pages/main/main-page';
 import NotFoundPage from '../../pages/not-found/not-found-page';
 import OfferPage from '../../pages/offer/offer-page';
+import PageTransition from './page-transition';
 import ErrorScreen from '../error-screen/error-screen';
 
 // Таблица маршрутов. Функция, а не константа: с эпика 6 она примет store для loader и action (M8).
@@ -17,7 +18,7 @@ export function createAppRoutes(): RouteObject[] {
       element: (
         <>
           <ScrollRestoration />
-          <Outlet />
+          <PageTransition />
         </>
       ),
       errorElement: <ErrorScreen />,

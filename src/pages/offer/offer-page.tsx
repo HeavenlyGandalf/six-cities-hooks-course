@@ -98,7 +98,7 @@ function OfferContent({offer}: OfferContentProps): JSX.Element {
 
         <section className="container near-places" aria-labelledby="near-title">
           <h2 className="near-places__title" id="near-title">{UiText.NearPlacesTitle}</h2>
-          <OffersList offers={nearOffers} className="places-grid near-places__list" />
+          <OffersList offers={nearOffers} transitionContext="nearby" className="places-grid near-places__list" />
         </section>
       </main>
 
