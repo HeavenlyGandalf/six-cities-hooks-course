@@ -34,7 +34,7 @@ it('loads server offers once when main starts the application in StrictMode', as
   } finally {
     act(() => {
       const rootResult = createRoot.mock.results[0];
-      if (rootResult?.type === 'return') {
+      if (rootResult.type === 'return') {
         rootResult.value.unmount();
       }
     });
