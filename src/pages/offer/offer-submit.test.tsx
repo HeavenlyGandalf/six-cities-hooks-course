@@ -156,4 +156,30 @@ describe('offer real review form and Redux API', () => {
     expect(JSON.parse(localStorage.getItem(getReviewDraftKey(offer.id)) ?? 'null')).toEqual({rating: 5, text: updated});
   });
 
+  it('keeps a late failure for A as a global toast without changing B or its draft', async () => {
+    const {mock, store, router} = setup();
+    let finish: ((response: [number]) => void) | undefined;
+    mock.onPost(`/comments/${offer.id}`).reply(() => new Promise((resolve) => {
+      finish = resolve;
+    }));
+    await fillReview();
+    await waitFor(() => {
+      expect(mock.history.post).toHaveLength(1);
+    });
+    const otherDraft = {rating: 5, text: 'Unsubmitted draft for B'};
+    localStorage.setItem(getReviewDraftKey(other.id), JSON.stringify(otherDraft));
+    await act(() => router.navigate(`/offer/${other.id}`));
+    await screen.findByRole('heading', {name: other.title});
+    await act(async () => {
+      finish?.([500]);
+      await Promise.resolve();
+    });
+    await waitFor(() => expect(document.querySelector('.toast-region')).toHaveTextContent('Could not send the review. Try again'));
+    expect(store.getState().reviews).toMatchObject({offerId: other.id, data: reviews});
+    expect(screen.getByLabelText('Review text')).toHaveValue(otherDraft.text);
+    expect(screen.getByLabelText('perfect')).toBeChecked();
+    expect(localStorage.getItem(getReviewDraftKey(other.id))).toBe(JSON.stringify(otherDraft));
+    expect(document.querySelector('.review-form')).not.toHaveTextContent('Could not send the review. Try again');
+  });
+
 });

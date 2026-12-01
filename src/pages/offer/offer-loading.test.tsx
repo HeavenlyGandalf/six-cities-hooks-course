@@ -1,5 +1,5 @@
 import {Profiler} from 'react';
-import {act, render, screen, waitFor} from '@testing-library/react';
+import {act, render, screen, waitFor, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import MockAdapter from 'axios-mock-adapter';
 import {createMemoryRouter} from 'react-router';
@@ -155,6 +155,62 @@ describe('offer loading, errors and navigation', () => {
       </Profiler>,
     );
     expect(commits[0]).toEqual({content: false, form: false, loader: true});
+  });
+
+  it('aborts all three GET signals when leaving the page and ignores late failures', async () => {
+    const {mock, store, router, start} = setup();
+    const finish: ((response: [number]) => void)[] = [];
+    mock.onGet().reply(() => new Promise((resolve) => {
+      finish.push(resolve);
+    }));
+    start();
+    await waitFor(() => {
+      expect(mock.history.get).toHaveLength(3);
+    });
+    expect(mock.history.get.every(({signal}) => signal?.aborted === false)).toBe(true);
+    await act(() => router.navigate('/login'));
+    expect(mock.history.get.every(({signal}) => signal?.aborted === true)).toBe(true);
+    await act(async () => {
+      for (const resolve of finish) {
+        resolve([500]);
+      }
+      await Promise.resolve();
+    });
+    expect(screen.getByRole('heading', {name: 'Sign in'})).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(store.getState().notifications).toEqual([]);
+    expect(store.getState().offer).toMatchObject({status: 'idle', nearbyStatus: 'idle', error: null});
+    expect(store.getState().reviews).toMatchObject({status: 'idle', error: null});
+  });
+
+  it('uses unique server nearby ids and titles in response order, limited to three cards', async () => {
+    const {mock, start} = setup();
+    const nearby = ['server-z', 'server-a', 'server-x', 'server-extra'].map((id) => ({
+      ...offer, id, title: `Only returned by nearby API: ${id}`, previewImage: offer.images[0],
+    }));
+    mock.onGet(`/offers/${offer.id}`).reply(200, offer);
+    mock.onGet(`/offers/${offer.id}/nearby`).reply(200, nearby);
+    mock.onGet(`/comments/${offer.id}`).reply(200, []);
+    start();
+    await screen.findByRole('heading', {name: offer.title});
+    const region = screen.getByRole('region', {name: 'Other places in the neighbourhood'});
+    const cards = within(region).getAllByRole('article');
+    expect(cards).toHaveLength(3);
+    cards.forEach((card, index) => {
+      expect(within(card).getByRole('link', {name: nearby[index].title})).toHaveAttribute('href', `/offer/${nearby[index].id}`);
+    });
+    expect(within(region).queryByText(nearby[3].title)).not.toBeInTheDocument();
+  });
+
+  it('renders no nearby cards when the server returns an empty array', async () => {
+    const {mock, start} = setup();
+    mock.onGet(`/offers/${offer.id}`).reply(200, offer);
+    mock.onGet(`/offers/${offer.id}/nearby`).reply(200, []);
+    mock.onGet(`/comments/${offer.id}`).reply(200, []);
+    start();
+    await screen.findByRole('heading', {name: offer.title});
+    const region = screen.getByRole('region', {name: 'Other places in the neighbourhood'});
+    expect(within(region).queryByRole('article')).not.toBeInTheDocument();
   });
 
 });
