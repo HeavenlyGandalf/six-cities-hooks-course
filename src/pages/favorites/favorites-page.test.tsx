@@ -1,3 +1,5 @@
+import {Profiler} from 'react';
+import {fetchFavorites} from '../../store/favorites/thunks';
 import MockAdapter from 'axios-mock-adapter';
 import {screen, within, waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -23,6 +25,29 @@ function setup() {
   return {store, mock};
 }
 describe('FavoritesPage', () => {
+  it('never commits cached cards on the first render of a new mount', async () => {
+    const {store, mock} = setup();
+    await store.dispatch(fetchFavorites());
+    let finish: (response: [number, object[]]) => void = () => {
+      throw new Error('GET did not start');
+    };
+    mock.onGet('/favorite').reply(() => new Promise((resolve) => {
+      finish = resolve;
+    }));
+    const commits: {cards: number; loading: boolean}[] = [];
+    const view = renderWithRouter(
+      <Profiler id="favorites" onRender={() => {
+        commits.push({cards: screen.queryAllByRole('article').length, loading: screen.queryByRole('status') !== null});
+      }}
+      >
+        <FavoritesPage />
+      </Profiler>, {store});
+    expect(commits[0]).toEqual({cards: 0, loading: true});
+    expect(mock.history.get).toHaveLength(2);
+    finish([200, []]);
+    await screen.findByRole('heading', {name: 'Nothing yet saved'});
+    view.unmount();
+  });
   it('uses the same Redux favorite count in the tab title and header', async () => {
     const {store} = setup();
     store.dispatch(fillOffers([{...offers[0], isFavorite: true}]));
