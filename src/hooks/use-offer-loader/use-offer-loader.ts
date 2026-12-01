@@ -28,7 +28,7 @@ export function useOfferLoader(offerId: string | undefined) {
 
   useEffect(() => {
     if (!offerId) {
-      // eslint-disable-next-line @eslint-react/set-state-in-effect -- invalidate lifecycle metadata on id removal; this effect does not depend on run
+      // eslint-disable-next-line @eslint-react/set-state-in-effect, react-hooks/set-state-in-effect -- invalidate lifecycle metadata on id removal; this effect does not depend on run and cannot loop
       setRun(null);
       return undefined;
     }
