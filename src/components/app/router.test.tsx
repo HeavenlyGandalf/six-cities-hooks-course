@@ -4,16 +4,58 @@ import {offers} from '../../mocks/offers';
 import * as React from 'react';
 import {act, render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import {createMemoryRouter, type RouteObject} from 'react-router';
+import {createMemoryRouter, type DataRouter, type RouteObject} from 'react-router';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {AppRoute, DEFAULT_CITY} from '../../const';
 import {fullOffers} from '../../mocks/offer';
 import App from './app';
 import {createAppRoutes} from './router';
 
+const transitionProbe = vi.hoisted(() => ({
+  activeTypes: null as string[] | null,
+  routerUpdates: [] as {pathname: string; types: string[]}[],
+}));
+
 vi.mock('react', async (importOriginal) => {
   const actual = await importOriginal<typeof React>();
-  return {...actual, addTransitionType: vi.fn(actual.addTransitionType)};
+  const overrides = {
+    startTransition: (scope: () => void | Promise<void>) => actual.startTransition(() => {
+      const previous = transitionProbe.activeTypes;
+      transitionProbe.activeTypes = previous ?? [];
+      try {
+        return scope();
+      } finally {
+        transitionProbe.activeTypes = previous;
+      }
+    }),
+    addTransitionType: vi.fn((type: string) => {
+      transitionProbe.activeTypes?.push(type);
+      actual.addTransitionType(type);
+    }),
+
+  };
+  return {...actual, ...overrides, default: {...actual.default, ...overrides}};
+});
+
+vi.mock('react-router/dom', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react-router/dom')>();
+  return {
+    ...actual,
+    RouterProvider: (props: Parameters<typeof actual.RouterProvider>[0]) => {
+      const router = React.useMemo(() => new Proxy(props.router, {
+        get(target, property, receiver) {
+          if (property === 'subscribe') {
+            return (listener: Parameters<DataRouter['subscribe']>[0]) => target.subscribe((state, options) => {
+              transitionProbe.routerUpdates.push({pathname: state.location.pathname, types: [...transitionProbe.activeTypes ?? []]});
+              listener(state, options);
+            });
+          }
+          return Reflect.get(target, property, receiver);
+        },
+      }), [props.router]);
+      return <actual.RouterProvider {...props} router={router} />;
+    },
+  };
 });
 
 const [offer] = fullOffers;
@@ -128,6 +170,16 @@ describe('transition navigation with the data router', () => {
     expect(addType).toHaveBeenLastCalledWith('forward');
     expect(screen.getByRole('heading', {level: 1, name: offer.title})).toBeInTheDocument();
     addType.mockClear();
+  });
+
+  it('schedules POP router state in the transition that carries its direction', async () => {
+    const router = renderRoute(AppRoute.Main);
+    await act(() => router.navigate(`${AppRoute.Offer}/${offer.id}`));
+    transitionProbe.routerUpdates = [];
+    await act(() => router.navigate(-1));
+    expect(transitionProbe.routerUpdates.at(-1)).toEqual({pathname: '/', types: ['backward']});
+    await act(() => router.navigate(1));
+    expect(transitionProbe.routerUpdates.at(-1)).toEqual({pathname: `${AppRoute.Offer}/${offer.id}`, types: ['forward']});
   });
 
   it('does not type query updates and converges on the last city', async () => {
