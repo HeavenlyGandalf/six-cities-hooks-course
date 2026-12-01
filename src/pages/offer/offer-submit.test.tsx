@@ -134,7 +134,9 @@ describe('offer real review form and Redux API', () => {
       finish = resolve;
     }));
     await fillReview();
-    await waitFor(() => expect(mock.history.post).toHaveLength(1));
+    await waitFor(() => {
+      expect(mock.history.post).toHaveLength(1);
+    });
     await act(() => router.navigate(`/offer/${other.id}`));
     await screen.findByRole('heading', {name: other.title});
     await act(() => router.navigate(`/offer/${offer.id}`));
