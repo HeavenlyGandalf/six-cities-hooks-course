@@ -194,3 +194,11 @@ export const SortCode = {
 
 // Намерение ссылки на главную: восстановить поле даже при неизменном q.
 export const RESET_SEARCH_NAVIGATION = 'reset-search';
+
+export const BACKEND_URL = 'https://14.design.htmlacademy.pro/six-cities';
+export const REQUEST_TIMEOUT_MS = 5000;
+export const API_JITTER_MAX_MS = 2000;
+export const APIRoute = {Offers: '/offers'} as const;
+export const RequestStatus = {
+  Idle: 'idle', Loading: 'loading', Success: 'success', Error: 'error',
+} as const;
