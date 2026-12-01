@@ -129,8 +129,14 @@ function OfferPage(): JSX.Element {
       return undefined;
     }
     const requests = [dispatch(fetchOffer(id)), dispatch(fetchNearby(id)), dispatch(fetchReviews(id))];
-    setLoadRun({id, attempt});
+    let active = true;
+    void requests[0].then(() => {
+      if (active) {
+        setLoadRun({id, attempt});
+      }
+    });
     return () => {
+      active = false;
       requests.forEach((request) => {
         request.abort();
       });
@@ -159,7 +165,7 @@ function OfferPage(): JSX.Element {
       />
     );
   }
-  if (!matchesId || !offer.data || [offer.status, offer.nearbyStatus, reviews.status].some((status) => status !== RequestStatus.Success)) {
+  if (!offer.data || [offer.status, offer.nearbyStatus, reviews.status].some((status) => status !== RequestStatus.Success)) {
     return <Loader />;
   }
   return <OfferContent key={id} offer={offer.data} nearOffers={offer.nearby.slice(0, NEARBY_COUNT)} reviews={reviews.data} user={authStatus === AuthStatus.Auth ? user : null} />;
