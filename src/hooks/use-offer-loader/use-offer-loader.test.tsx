@@ -70,6 +70,27 @@ describe('useOfferLoader', () => {
     expect(mock.history.get).toHaveLength(3);
   });
 
+  it('invalidates completed A across A → empty id → A before effects', async () => {
+    const {store, success} = setup();
+    success();
+    const renders: string[] = [];
+    function Wrapper({children}: {children: ReactNode}) {
+      return <Provider store={store}><MemoryRouter>{children}</MemoryRouter></Provider>;
+    }
+    const {rerender} = renderHook(({id}: {id: string | undefined}) => {
+      const value = useOfferLoader(id);
+      renders.push(value.status);
+      return value;
+    }, {wrapper: Wrapper, initialProps: {id: offer.id}});
+    await flush();
+    expect(renders.at(-1)).toBe('success');
+    rerender({id: ''});
+    expect(renders.at(-1)).toBe('idle');
+    renders.length = 0;
+    rerender({id: offer.id});
+    expect(renders[0]).toBe('loading');
+  });
+
   it.each(['detail', 'nearby', 'reviews'])('retries a %s network failure once at exactly 1000ms', async (part) => {
     const {mock, start, success} = setup();
     const path = part === 'reviews' ? `/comments/${offer.id}` : `/offers/${offer.id}${part === 'nearby' ? '/nearby' : ''}`;
