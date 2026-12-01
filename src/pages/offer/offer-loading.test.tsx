@@ -1,3 +1,4 @@
+import {Profiler} from 'react';
 import {act, render, screen, waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import MockAdapter from 'axios-mock-adapter';
@@ -6,6 +7,10 @@ import {describe, expect, it} from 'vitest';
 import {createAPI} from '../../services/api';
 import {createStore} from '../../store/store';
 import {sessionEnded} from '../../store/user/session';
+import {checkAuth} from '../../store/user/thunks';
+import {authInfo} from '../../mocks/user';
+import {fetchOffer, fetchNearby} from '../../store/offer/thunks';
+import {fetchReviews} from '../../store/reviews/thunks';
 import {fullOffers} from '../../mocks/offer';
 import {reviews} from '../../mocks/reviews';
 import App from '../../components/app/app';
@@ -120,6 +125,36 @@ describe('offer loading, errors and navigation', () => {
     });
     expect(await screen.findByRole('heading', {name: '404 Not Found'})).toBeInTheDocument();
     expect(screen.queryByRole('button', {name: 'Try again'})).not.toBeInTheDocument();
+  });
+
+  it('commits a loader before passive effects on a new mount with cached success for the same id', () => {
+    const {mock, store, router} = setup();
+    const {token: _token, ...profile} = authInfo;
+    store.dispatch(checkAuth.pending('auth', undefined));
+    store.dispatch(checkAuth.fulfilled(profile, 'auth', undefined));
+    store.dispatch(fetchOffer.pending('cached-detail', offer.id));
+    store.dispatch(fetchOffer.fulfilled(offer, 'cached-detail', offer.id));
+    store.dispatch(fetchNearby.pending('cached-nearby', offer.id));
+    store.dispatch(fetchNearby.fulfilled([], 'cached-nearby', offer.id));
+    store.dispatch(fetchReviews.pending('cached-reviews', offer.id));
+    store.dispatch(fetchReviews.fulfilled(reviews, 'cached-reviews', offer.id));
+    mock.onGet().reply(() => new Promise(() => { /* Следующий запуск ещё загружается. */ }));
+    const commits: {content: boolean; form: boolean; loader: boolean}[] = [];
+    render(
+      <Profiler
+        id="offer-first-commit"
+        onRender={() => {
+          commits.push({
+            content: document.querySelector('.offer__title') !== null,
+            form: document.querySelector('.review-form') !== null,
+            loader: document.querySelector('.loader') !== null,
+          });
+        }}
+      >
+        <App router={router} store={store} />
+      </Profiler>,
+    );
+    expect(commits[0]).toEqual({content: false, form: false, loader: true});
   });
 
 });
