@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.15.0",
+    "axios": "^1.21.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-redux": "^9.3.1",
@@ -33,6 +34,7 @@
     "@vitejs/plugin-react": "^6.3.0",
     "@vitest/coverage-v8": "^5.1.0",
     "@yandex/ymaps3-types": "^1.0.22020827",
+    "axios-mock-adapter": "^2.1.0",
     "eslint": "^10.15.0",
     "eslint-config-htmlacademy": "^11.0.0",
     "eslint-plugin-react-hooks": "^7.1.1",

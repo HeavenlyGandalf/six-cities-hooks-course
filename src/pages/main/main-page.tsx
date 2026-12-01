@@ -1,6 +1,9 @@
 import {useAppDispatch, useAppSelector} from '../../hooks/use-app-store/use-app-store';
 import {changeCity} from '../../store/offers/offers';
-import {selectCity, selectOffers} from '../../store/offers/selectors';
+import {selectCity, selectOffers, selectOffersStatus} from '../../store/offers/selectors';
+import {fetchOffers} from '../../store/offers/api-actions';
+import Loader from '../../components/loader/loader';
+import ErrorScreen from '../../components/error-screen/error-screen';
 import {CITY_CENTERS} from '../../mocks/cities';
 import {addTransitionType, startTransition, ViewTransition, useEffect, useState, type JSX} from 'react';
 import {Link, NavigationType, useLocation, useNavigationType} from 'react-router';
@@ -11,7 +14,7 @@ import OffersList from '../../components/offers-list/offers-list';
 import SearchField from '../../components/search-field/search-field';
 import SortMenu from '../../components/sort-menu/sort-menu';
 import {useMediaQuery} from '../../hooks/use-media-query/use-media-query';
-import {AppRoute, CITIES, PHONE_MEDIA_QUERY, RESET_SEARCH_NAVIGATION, SortCode, UiText, UrlParam, ViewMode, type ViewModeValue} from '../../const';
+import {AppRoute, CITIES, PHONE_MEDIA_QUERY, RESET_SEARCH_NAVIGATION, RequestStatus, SortCode, UiText, UrlParam, ViewMode, type ViewModeValue} from '../../const';
 import {stubUser} from '../../mocks/user';
 import {formatPageTitle} from '../../utils/format';
 import {filterByTitle, sortOffers} from '../../utils/offers';
@@ -65,6 +68,7 @@ function MainPage(): JSX.Element {
     }
   }, [activeCity, selectedCity]);
   const offers = useAppSelector(selectOffers);
+  const status = useAppSelector(selectOffersStatus);
   const [previousCity, setPreviousCity] = useState(activeCity);
   if (previousCity !== activeCity) {
     setPreviousCity(activeCity);
@@ -92,6 +96,19 @@ function MainPage(): JSX.Element {
   // При непустом поиске заголовок считает найденные предложения (FR-2).
   const foundOffers = sortOffers(filterByTitle(cityOffers, searchQuery), sort);
   const favoriteCount = offers.filter((offer) => offer.isFavorite).length;
+
+  if (status === RequestStatus.Idle || status === RequestStatus.Loading) {
+    return <Loader />;
+  }
+  if (status === RequestStatus.Error) {
+    return (
+      <ErrorScreen
+        onRetry={() => {
+          void dispatch(fetchOffers());
+        }}
+      />
+    );
+  }
 
   return (
     <div className="page">
