@@ -36,7 +36,7 @@ describe('API client', () => {
     'classifies HTTP %s as %s', async (status, kind) => {
       const api = createAPI();
       const mock = new MockAdapter(api);
-      mock.onGet(APIRoute.Offers).reply(Number(status));
+      mock.onGet(APIRoute.Offers).reply(status);
       await expect(api.get(APIRoute.Offers)).rejects.toMatchObject({kind, status});
       mock.restore();
     },
