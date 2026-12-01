@@ -1,3 +1,4 @@
+import BookmarkButton from '../../components/bookmark-button/bookmark-button';
 import type {JSX} from 'react';
 import {useParams} from 'react-router';
 import Footer from '../../components/footer/footer';
@@ -29,7 +30,6 @@ interface OfferContentProps {
 
 function OfferContent({offer, nearOffers, reviews, user}: OfferContentProps): JSX.Element {
   const {title, type, price, isFavorite, isPremium, rating, description, bedrooms, goods, host, images, maxAdults} = offer;
-  const bookmarkClassName = `bookmark offer-summary__bookmark${isFavorite ? ' bookmark--active' : ''}`;
 
   return (
     <div className="page">
@@ -68,12 +68,7 @@ function OfferContent({offer, nearOffers, reviews, user}: OfferContentProps): JS
           <aside className="offer__aside" aria-label={UiText.BookingLabel}>
             <div className="offer-summary">
               <p className="offer-summary__price"><b>{CURRENCY_SIGN}{price}</b> {UiText.PerNight}</p>
-              <button className={bookmarkClassName} type="button" aria-pressed={isFavorite}>
-                <svg aria-hidden="true"><use href="#icon-bookmark" /></svg>
-                <span className="visually-hidden">
-                  {isFavorite ? UiText.RemoveFromFavorites : UiText.AddToFavorites}
-                </span>
-              </button>
+              <BookmarkButton offerId={offer.id} isFavorite={isFavorite} className="offer-summary__bookmark" />
             </div>
           </aside>
 

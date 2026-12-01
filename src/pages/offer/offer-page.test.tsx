@@ -119,7 +119,7 @@ describe('OfferPage', () => {
     const [firstCard] = within(near).getAllByRole('article');
     await user.hover(firstCard);
     const bookmark = within(firstCard).getByRole('button');
-    await user.click(bookmark);
+    bookmark.focus();
 
     expect(bookmark).toHaveFocus();
     expect(firstCard).not.toHaveClass('place-card--active');

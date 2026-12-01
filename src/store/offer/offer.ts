@@ -1,4 +1,5 @@
 import {createSlice, isAnyOf} from '@reduxjs/toolkit';
+import {addFavoriteCases, createFavoriteSync, forgetFavoriteFetch, mergeFavoriteFlags, rememberFavoriteFetch, type FavoriteSync} from '../favorites/sync';
 import {RequestStatus} from '../../const';
 import type {Offer, OfferPreview} from '../../types/offer';
 import type {ApiError} from '../../types/api-error';
@@ -8,6 +9,7 @@ import {fetchOffer, fetchNearby} from './thunks';
 
 type Status = typeof RequestStatus[keyof typeof RequestStatus];
 interface OfferState {
+  sync: FavoriteSync;
   offerId: string | null;
   data: Offer | null;
   nearby: OfferPreview[];
@@ -22,17 +24,22 @@ interface OfferState {
   resetNearbyRequestId: string | null;
 }
 const initialState: OfferState = {
-  offerId: null, data: null, nearby: [], status: RequestStatus.Idle, nearbyStatus: RequestStatus.Idle,
+  sync: createFavoriteSync(), offerId: null, data: null, nearby: [], status: RequestStatus.Idle, nearbyStatus: RequestStatus.Idle,
   error: null, requestId: null, nearbyRequestId: null, sessionRequestId: null,
   nearbySessionRequestId: null, resetFavoriteRequestId: null, resetNearbyRequestId: null,
 };
 export const offerSlice = createSlice({
   name: 'offer', initialState, reducers: {},
   extraReducers: (builder) => {
+    addFavoriteCases(builder, (state) => [...(state.data ? [state.data] : []), ...state.nearby]);
     builder.addCase(fetchOffer.pending, (state, action) => {
-      if (state.offerId !== action.meta.arg) {
-        Object.assign(state, initialState);
+      if (state.requestId) {
+        forgetFavoriteFetch(state.sync, state.requestId);
       }
+      if (state.offerId !== action.meta.arg) {
+        Object.assign(state, initialState, {sync: state.sync});
+      }
+      rememberFavoriteFetch(state.sync, action.meta.requestId);
       state.offerId = action.meta.arg;
       state.data = null;
       state.error = null;
@@ -40,9 +47,13 @@ export const offerSlice = createSlice({
       state.requestId = action.meta.requestId;
       state.sessionRequestId = action.meta.requestId;
     }).addCase(fetchNearby.pending, (state, action) => {
-      if (state.offerId !== action.meta.arg) {
-        Object.assign(state, initialState);
+      if (state.nearbyRequestId) {
+        forgetFavoriteFetch(state.sync, state.nearbyRequestId);
       }
+      if (state.offerId !== action.meta.arg) {
+        Object.assign(state, initialState, {sync: state.sync});
+      }
+      rememberFavoriteFetch(state.sync, action.meta.requestId);
       state.offerId = action.meta.arg;
       state.nearby = [];
       state.nearbyStatus = RequestStatus.Loading;
@@ -50,19 +61,23 @@ export const offerSlice = createSlice({
       state.nearbySessionRequestId = action.meta.requestId;
     }).addCase(fetchOffer.fulfilled, (state, action) => {
       if (state.offerId !== action.meta.arg || state.requestId !== action.meta.requestId) {
+        forgetFavoriteFetch(state.sync, action.meta.requestId);
         return;
       }
-      state.data = {...action.payload, isFavorite: state.resetFavoriteRequestId === action.meta.requestId ? false : action.payload.isFavorite};
+      const [offer] = mergeFavoriteFlags(state.sync, [action.payload], action.meta.requestId);
+      state.data = {...offer, isFavorite: state.resetFavoriteRequestId === action.meta.requestId ? false : offer.isFavorite};
       state.status = RequestStatus.Success;
       state.requestId = null;
     }).addCase(fetchNearby.fulfilled, (state, action) => {
       if (state.offerId !== action.meta.arg || state.nearbyRequestId !== action.meta.requestId) {
+        forgetFavoriteFetch(state.sync, action.meta.requestId);
         return;
       }
-      state.nearby = action.payload.map((offer) => ({...offer, isFavorite: state.resetNearbyRequestId === action.meta.requestId ? false : offer.isFavorite}));
+      state.nearby = mergeFavoriteFlags(state.sync, action.payload, action.meta.requestId).map((offer) => ({...offer, isFavorite: state.resetNearbyRequestId === action.meta.requestId ? false : offer.isFavorite}));
       state.nearbyStatus = RequestStatus.Success;
       state.nearbyRequestId = null;
     }).addCase(fetchOffer.rejected, (state, action) => {
+      forgetFavoriteFetch(state.sync, action.meta.requestId);
       if (state.offerId !== action.meta.arg || state.requestId !== action.meta.requestId) {
         return;
       }
@@ -75,6 +90,7 @@ export const offerSlice = createSlice({
       }
       state.error = action.meta.aborted ? null : action.payload ?? null;
     }).addCase(fetchNearby.rejected, (state, action) => {
+      forgetFavoriteFetch(state.sync, action.meta.requestId);
       if (state.offerId !== action.meta.arg || state.nearbyRequestId !== action.meta.requestId) {
         return;
       }
@@ -90,6 +106,7 @@ export const offerSlice = createSlice({
       });
       state.resetFavoriteRequestId = state.requestId;
       state.resetNearbyRequestId = state.nearbyRequestId;
+      state.sync = createFavoriteSync();
       state.sessionRequestId = null;
       state.nearbySessionRequestId = null;
     });
