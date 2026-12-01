@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useRef, useState, type JSX} from 'react';
+import {useCallback, useEffect, useLayoutEffect, useRef, useState, type JSX} from 'react';
 import {Link} from 'react-router';
 import Footer from '../../components/footer/footer';
 import Header from '../../components/header/connected-header';
@@ -14,6 +14,8 @@ import {selectFavoriteCount} from '../../store/offers/selectors';
 function FavoritesPage(): JSX.Element {
   const favoriteCount = useAppSelector(selectFavoriteCount);
   const dispatch = useAppDispatch();
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
+  const removedButtonRef = useRef<HTMLButtonElement | null>(null);
   const favoriteOffers = useAppSelector(selectFavorites);
   const serverStatus = useAppSelector(selectFavoritesStatus);
   const [completedRequestId, setCompletedRequestId] = useState<string | null>(null);
@@ -36,6 +38,12 @@ function FavoritesPage(): JSX.Element {
       requestRef.current = null;
     };
   }, [load]);
+  useLayoutEffect(() => {
+    if (removedButtonRef.current && !removedButtonRef.current.isConnected) {
+      headingRef.current?.focus();
+      removedButtonRef.current = null;
+    }
+  }, [favoriteOffers]);
   const groups = groupByCity(favoriteOffers);
 
   return (
@@ -44,7 +52,14 @@ function FavoritesPage(): JSX.Element {
       <Header />
 
       <main className="page__main">
-        <div className="container favorites">
+        <div
+          className="container favorites"
+          onKeyDownCapture={(event) => {
+            if ((event.key === 'Enter' || event.key === ' ') && event.target instanceof HTMLButtonElement && event.target.classList.contains('bookmark')) {
+              removedButtonRef.current = event.target;
+            }
+          }}
+        >
           {(status === RequestStatus.Idle || status === RequestStatus.Loading) && (
             <div className="loader" role="status"><span className="spinner" aria-hidden="true" />{UiText.Loading}</div>
           )}
@@ -57,13 +72,13 @@ function FavoritesPage(): JSX.Element {
           )}
           {status === RequestStatus.Success && favoriteOffers.length === 0 && (
             <div className="empty">
-              <h1 className="empty__title">{UiText.FavoritesEmpty}</h1>
+              <h1 className="empty__title" tabIndex={-1} ref={headingRef}>{UiText.FavoritesEmpty}</h1>
               <p className="empty__text">{UiText.FavoritesEmptyText}</p>
             </div>
           )}
           {status === RequestStatus.Success && favoriteOffers.length > 0 && (
             <>
-              <h1 className="favorites__title">{UiText.FavoritesTitle}</h1>
+              <h1 className="favorites__title" tabIndex={-1} ref={headingRef}>{UiText.FavoritesTitle}</h1>
               <ul className="favorites__list">
                 {groups.map(({city, offers: cityOffers}) => {
                   const titleId = `fav-${city.toLowerCase()}`;

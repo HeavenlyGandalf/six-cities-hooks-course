@@ -50,7 +50,8 @@ describe('FavoritesPage', () => {
     view.unmount();
   });
   it('uses the same Redux favorite count in the tab title and header', async () => {
-    const {store} = setup();
+    const {store, mock} = setup();
+    mock.onGet('/favorite').reply(200, [{...offers[0], isFavorite: true}]);
     store.dispatch(fillOffers([{...offers[0], isFavorite: true}]));
     renderWithRouter(<FavoritesPage />, {store});
     await screen.findByRole('heading', {name: 'Saved listing'});
