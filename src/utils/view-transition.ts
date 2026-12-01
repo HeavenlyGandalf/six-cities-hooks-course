@@ -35,6 +35,7 @@ export function createHistoryTracker(initialKey: string, initialIndex?: number) 
       position = knownPosition;
       return direction;
     }
+    // У memory history без idx неизвестная запись считается Back; browser history всегда передаёт idx.
     if (action === 'POP') {
       keys = [key, ...keys];
       position = 0;

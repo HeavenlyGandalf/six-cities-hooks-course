@@ -1,8 +1,8 @@
 import {createStore} from '../../store/store';
-import {fillOffers} from '../../store/offers/offers';
+import {changeCity, fillOffers} from '../../store/offers/offers';
 import {offers} from '../../mocks/offers';
 import * as React from 'react';
-import {act, render, screen} from '@testing-library/react';
+import {act, fireEvent, render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {createMemoryRouter, type DataRouter, type RouteObject} from 'react-router';
 import {afterEach, describe, expect, it, vi} from 'vitest';
@@ -202,4 +202,52 @@ describe('transition navigation with the data router', () => {
     expect(router.state.location.search).toBe('?q=beautiful');
     addType.mockClear();
   });
+
+  it('keeps the last batched city consistent with Redux, selection and cards', () => {
+    const store = createStore();
+    store.dispatch(fillOffers(offers));
+    store.dispatch(changeCity('Cologne'));
+    const router = createMemoryRouter(createAppRoutes(), {initialEntries: ['/']});
+    render(<App router={router} store={store} />);
+
+    act(() => {
+      fireEvent.click(screen.getByRole('link', {name: 'Paris'}));
+      fireEvent.click(screen.getByRole('link', {name: 'Brussels'}));
+      fireEvent.click(screen.getByRole('link', {name: 'Paris'}));
+    });
+
+    expect(store.getState().offers.city).toBe('Paris');
+    expect(screen.getByRole('link', {name: 'Paris'})).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', {name: 'Brussels'})).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('heading', {level: 2})).toHaveTextContent(`${String(offers.length)} places to stay in Paris`);
+    expect(screen.getAllByRole('article')).toHaveLength(offers.length);
+    for (const item of offers) {
+      expect(screen.getByRole('link', {name: item.title})).toBeInTheDocument();
+    }
+  });
+
+  it('keeps query REPLACE, PUSH and POP urgent after returning from an offer', async () => {
+    const addType = vi.mocked(React.addTransitionType).mockClear();
+    const router = renderRoute(AppRoute.Main);
+    await act(() => router.navigate(`${AppRoute.Offer}/${offer.id}`));
+    await act(() => router.navigate(-1));
+    addType.mockClear();
+    transitionProbe.routerUpdates = [];
+
+    await act(() => router.navigate('/?q=Wood', {replace: true}));
+    expect(screen.getByRole('searchbox')).toHaveValue('Wood');
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    await act(() => router.navigate('/?q=Canal&sort=price-asc'));
+    expect(screen.getByRole('searchbox')).toHaveValue('Canal');
+    expect(screen.getByRole('button', {name: 'Sort by Price: low to high'})).toBeInTheDocument();
+    await act(() => router.navigate(-1));
+    expect(screen.getByRole('searchbox')).toHaveValue('Wood');
+    expect(screen.getByRole('button', {name: 'Sort by Popular'})).toBeInTheDocument();
+    await act(() => router.navigate(1));
+    expect(screen.getByRole('searchbox')).toHaveValue('Canal');
+    expect(addType).not.toHaveBeenCalled();
+    expect(transitionProbe.routerUpdates).toHaveLength(4);
+    expect(transitionProbe.routerUpdates.every(({types}) => types.length === 0)).toBe(true);
+  });
+
 });
