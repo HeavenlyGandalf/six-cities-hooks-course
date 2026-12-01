@@ -121,12 +121,15 @@ function OfferPage(): JSX.Element {
   const user = useAppSelector(selectUser);
   const authStatus = useAppSelector(selectAuthStatus);
   const [attempt, setAttempt] = useState(0);
+  // Store может ещё содержать успех прежнего mount с тем же id.
+  const [loadRun, setLoadRun] = useState<{id: string; attempt: number} | null>(null);
 
   useEffect(() => {
     if (!id) {
       return undefined;
     }
     const requests = [dispatch(fetchOffer(id)), dispatch(fetchNearby(id)), dispatch(fetchReviews(id))];
+    setLoadRun({id, attempt});
     return () => {
       requests.forEach((request) => {
         request.abort();
@@ -136,6 +139,9 @@ function OfferPage(): JSX.Element {
 
   if (!id) {
     return <NotFoundPage />;
+  }
+  if (loadRun?.id !== id || loadRun.attempt !== attempt) {
+    return <Loader />;
   }
   const matchesId = offer.offerId === id && reviews.offerId === id;
   if (matchesId && offer.status === RequestStatus.NotFound) {
