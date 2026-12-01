@@ -28,7 +28,14 @@ export const favoritesSlice = createSlice({
       if (state.requestId !== action.meta.requestId) {
         return;
       }
-      state.items = mergeFavoriteFlags(state.sync, action.payload, action.meta.requestId);
+      const items = mergeFavoriteFlags(state.sync, action.payload, action.meta.requestId);
+      // Keep invisible pending rows so a failed removal can restore its exact position.
+      state.items.forEach((item, index) => {
+        if (state.sync.pending[item.id] && !items.some((candidate) => candidate.id === item.id)) {
+          items.splice(index, 0, item);
+        }
+      });
+      state.items = items;
       state.status = RequestStatus.Success;
       state.requestId = null;
     }).addCase(fetchFavorites.rejected, (state, action) => {
