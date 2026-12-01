@@ -40,7 +40,7 @@ export function createAPI(): AxiosInstance {
       config.headers.delete('X-Token');
     }
     return config;
-  });
+  }, undefined, {synchronous: true});
   api.interceptors.response.use(async (response) => {
     if (import.meta.env.DEV && import.meta.env.VITE_API_JITTER === 'true') {
       await new Promise<void>((resolve) => {
