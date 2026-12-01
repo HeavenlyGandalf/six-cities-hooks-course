@@ -203,3 +203,5 @@ export const RequestStatus = {
 export const TOKEN_KEY = 'six-cities-token';
 export const TOAST_TIMEOUT_MS = 5000;
 export const AuthText = {EmailError: 'Enter a valid email', LoginError: 'Could not sign in. Try again', LogoutError: 'Could not sign out. Try again', Close: 'Close notification'} as const;
+
+export const RETRY_DELAY_MS = 1000;

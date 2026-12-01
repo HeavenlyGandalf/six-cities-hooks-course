@@ -1,4 +1,4 @@
-import {useEffect, useState, type JSX} from 'react';
+import type {JSX} from 'react';
 import {useParams} from 'react-router';
 import Footer from '../../components/footer/footer';
 import Header from '../../components/header/connected-header';
@@ -11,11 +11,8 @@ import {AuthStatus, RequestStatus, CURRENCY_SIGN, NEARBY_COUNT, UiText} from '..
 import type {Offer, OfferPreview} from '../../types/offer';
 import type {Review} from '../../types/review';
 import type {UserProfile} from '../../types/user';
-import {useAppDispatch, useAppSelector} from '../../hooks/use-app-store/use-app-store';
-import {fetchOffer, fetchNearby} from '../../store/offer/thunks';
-import {fetchReviews} from '../../store/reviews/thunks';
-import {selectOfferState} from '../../store/offer/selectors';
-import {selectReviewsState} from '../../store/reviews/selectors';
+import {useAppSelector} from '../../hooks/use-app-store/use-app-store';
+import {useOfferLoader} from '../../hooks/use-offer-loader/use-offer-loader';
 import {selectAuthStatus, selectUser} from '../../store/user/selectors';
 import ErrorScreen from '../../components/error-screen/error-screen';
 import Loader from '../../components/loader/loader';
@@ -115,60 +112,19 @@ function OfferContent({offer, nearOffers, reviews, user}: OfferContentProps): JS
 // Все три ответа должны принадлежать id из адреса; старое содержимое скрыто сразу.
 function OfferPage(): JSX.Element {
   const {id} = useParams();
-  const dispatch = useAppDispatch();
-  const offer = useAppSelector(selectOfferState);
-  const reviews = useAppSelector(selectReviewsState);
+  const {status, offer, nearby, reviews, retry} = useOfferLoader(id);
   const user = useAppSelector(selectUser);
   const authStatus = useAppSelector(selectAuthStatus);
-  const [attempt, setAttempt] = useState(0);
-  // Store может ещё содержать успех прежнего mount с тем же id.
-  const [loadRun, setLoadRun] = useState<{id: string; attempt: number} | null>(null);
-
-  useEffect(() => {
-    if (!id) {
-      return undefined;
-    }
-    const requests = [dispatch(fetchOffer(id)), dispatch(fetchNearby(id)), dispatch(fetchReviews(id))];
-    let active = true;
-    void requests[0].then(() => {
-      if (active) {
-        setLoadRun({id, attempt});
-      }
-    });
-    return () => {
-      active = false;
-      requests.forEach((request) => {
-        request.abort();
-      });
-    };
-  }, [dispatch, id, attempt]);
-
-  if (!id) {
+  if (!id || status === RequestStatus.NotFound) {
     return <NotFoundPage />;
   }
-  if (loadRun?.id !== id || loadRun.attempt !== attempt) {
+  if (status === RequestStatus.Error) {
+    return <ErrorScreen onRetry={retry} />;
+  }
+  if (status !== RequestStatus.Success || !offer) {
     return <Loader />;
   }
-  const matchesId = offer.offerId === id && reviews.offerId === id;
-  if (matchesId && offer.status === RequestStatus.NotFound) {
-    return <NotFoundPage />;
-  }
-  if (!matchesId || offer.status === RequestStatus.Idle || offer.status === RequestStatus.Loading) {
-    return <Loader />;
-  }
-  if ([offer.status, offer.nearbyStatus, reviews.status].includes(RequestStatus.Error)) {
-    return (
-      <ErrorScreen
-        onRetry={() => {
-          setAttempt((previous) => previous + 1);
-        }}
-      />
-    );
-  }
-  if (!offer.data || [offer.status, offer.nearbyStatus, reviews.status].some((status) => status !== RequestStatus.Success)) {
-    return <Loader />;
-  }
-  return <OfferContent key={id} offer={offer.data} nearOffers={offer.nearby.slice(0, NEARBY_COUNT)} reviews={reviews.data} user={authStatus === AuthStatus.Auth ? user : null} />;
+  return <OfferContent key={id} offer={offer} nearOffers={nearby.slice(0, NEARBY_COUNT)} reviews={reviews} user={authStatus === AuthStatus.Auth ? user : null} />;
 }
 
 export default OfferPage;
