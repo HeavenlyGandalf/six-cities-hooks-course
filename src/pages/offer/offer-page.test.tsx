@@ -8,45 +8,43 @@ import {offers} from '../../mocks/offers';
 import {renderWithRouter} from '../../mocks/render-with-router';
 import {reviews} from '../../mocks/reviews';
 import OfferPage from './offer-page';
+import {createAPI} from '../../services/api';
+import {createStore} from '../../store/store';
+import {mockOfferApi} from '../../mocks/mock-offer-api';
+import {sessionEnded} from '../../store/user/session';
+import {checkAuth} from '../../store/user/thunks';
+import {authInfo} from '../../mocks/user';
 
 const [offer, secondOffer] = fullOffers;
 
-// По умолчанию stubUser - настоящая заглушка (гость); отдельный тест подставляет вошедшего.
-const userState = vi.hoisted(() => ({
-  signedInUser: {
-    name: 'Oliver',
-    avatarUrl: '/img/avatars/user-3.svg',
-    isPro: false,
-    email: 'oliver@example.com',
-    token: 'token',
-  },
-  isSignedIn: false,
-}));
-
-vi.mock('../../mocks/user', () => ({
-  get stubUser() {
-    return userState.isSignedIn ? userState.signedInUser : null;
-  },
-}));
-
 // useParams читает id только внутри маршрута с шаблоном /offer/:id.
-function renderOfferPage(id: string) {
-  return renderWithRouter(
+async function renderOfferPage(id: string, signedIn = false) {
+  const api = createAPI();
+  mockOfferApi(api);
+  const store = createStore(api);
+  store.dispatch(sessionEnded());
+  if (signedIn) {
+    const {token: _token, ...profile} = authInfo;
+    store.dispatch(checkAuth.pending('auth', undefined));
+    store.dispatch(checkAuth.fulfilled(profile, 'auth', undefined));
+  }
+  const rendered = renderWithRouter(
     <Routes>
       <Route path={AppRoute.OfferPattern} element={<OfferPage />} />
     </Routes>,
-    {route: `${AppRoute.Offer}/${id}`},
+    {route: `${AppRoute.Offer}/${id}`, store},
   );
+  await screen.findByRole('heading', {level: 1, name: id === 'unknown' ? '404 Not Found' : fullOffers.find((item) => item.id === id)?.title});
+  return rendered;
 }
 
 describe('OfferPage', () => {
   afterEach(() => {
-    userState.isSignedIn = false;
     vi.unstubAllEnvs();
   });
 
-  it('puts the offer title into the tab title in <head>', () => {
-    const {container} = renderOfferPage(offer.id);
+  it('puts the offer title into the tab title in <head>', async () => {
+    const {container} = await renderOfferPage(offer.id);
 
     expect(document.title).toContain(offer.title);
     // document.title берёт первый <title> во всём документе; проверяем, что React поднял его из body в head.
@@ -54,15 +52,15 @@ describe('OfferPage', () => {
     expect(document.head.querySelector('title')).toHaveTextContent(offer.title);
   });
 
-  it('shows no more than 6 photos of 7', () => {
-    const {container} = renderOfferPage(offer.id);
+  it('shows no more than 6 photos of 7', async () => {
+    const {container} = await renderOfferPage(offer.id);
 
     expect(offer.images).toHaveLength(7);
     expect(container.querySelectorAll('.gallery__item')).toHaveLength(6);
   });
 
-  it('shows title, Premium, capitalized type, bedrooms and adults', () => {
-    const {container} = renderOfferPage(offer.id);
+  it('shows title, Premium, capitalized type, bedrooms and adults', async () => {
+    const {container} = await renderOfferPage(offer.id);
 
     expect(screen.getByRole('heading', {level: 1, name: offer.title})).toBeInTheDocument();
     expect(container.querySelector('.offer__badge')).toHaveTextContent('Premium');
@@ -71,15 +69,15 @@ describe('OfferPage', () => {
     expect(container.querySelector('.offer__feature--adults')).toHaveTextContent('Max 4 adults');
   });
 
-  it('shows rating as rounded stars and the exact number', () => {
-    const {container} = renderOfferPage(offer.id);
+  it('shows rating as rounded stars and the exact number', async () => {
+    const {container} = await renderOfferPage(offer.id);
 
     expect(container.querySelector('.offer__rating-value')).toHaveTextContent('Rating 3.1');
     expect(container.querySelector('.rating--large .rating__fill')).toHaveStyle({'--rating': '60%'});
   });
 
-  it('shows price, goods and the Pro host', () => {
-    const {container} = renderOfferPage(offer.id);
+  it('shows price, goods and the Pro host', async () => {
+    const {container} = await renderOfferPage(offer.id);
 
     const booking = screen.getByRole('complementary', {name: 'Booking'});
     expect(within(booking).getByText('€120', {exact: false})).toBeInTheDocument();
@@ -88,8 +86,8 @@ describe('OfferPage', () => {
     expect(screen.getByText('Pro')).toHaveClass('host__status');
   });
 
-  it('shows reviews with the total count and a sign in invite for a guest', () => {
-    renderOfferPage(offer.id);
+  it('shows reviews with the total count and a sign in invite for a guest', async () => {
+    await renderOfferPage(offer.id);
 
     const section = screen.getByRole('region', {name: `Reviews · ${String(reviews.length)}`});
     // В моках больше MAX_REVIEWS отзывов, поэтому на странице виден лимит.
@@ -101,7 +99,7 @@ describe('OfferPage', () => {
 
   it('shows 3 nearby offers without the current one and reports an unavailable map without a key', async () => {
     vi.stubEnv('VITE_YANDEX_MAPS_KEY', '');
-    renderOfferPage(offer.id);
+    await renderOfferPage(offer.id);
 
     const near = screen.getByRole('region', {name: 'Other places in the neighbourhood'});
     const cards = within(near).getAllByRole('article');
@@ -115,7 +113,7 @@ describe('OfferPage', () => {
 
   it('does not highlight a nearby card on hover or focus', async () => {
     const user = userEvent.setup();
-    renderOfferPage(offer.id);
+    await renderOfferPage(offer.id);
 
     const near = screen.getByRole('region', {name: 'Other places in the neighbourhood'});
     const [firstCard] = within(near).getAllByRole('article');
@@ -128,15 +126,15 @@ describe('OfferPage', () => {
     expect(near.querySelectorAll('.place-card--active')).toHaveLength(0);
   });
 
-  it('shows the offer whose id is in the address', () => {
-    renderOfferPage(secondOffer.id);
+  it('shows the offer whose id is in the address', async () => {
+    await renderOfferPage(secondOffer.id);
 
-    expect(screen.getByRole('heading', {level: 1, name: secondOffer.title})).toBeInTheDocument();
+    expect(await screen.findByRole('heading', {level: 1, name: secondOffer.title})).toBeInTheDocument();
     expect(document.title).toBe(`Six Cities - ${secondOffer.title}`);
   });
 
-  it('shows the 404 page for an unknown id', () => {
-    renderOfferPage('unknown');
+  it('shows the 404 page for an unknown id', async () => {
+    await renderOfferPage('unknown');
 
     expect(screen.getByRole('heading', {level: 1})).toHaveTextContent('404 Not Found');
     expect(document.title).toBe('Six Cities - 404');
@@ -144,18 +142,17 @@ describe('OfferPage', () => {
 
   it('opens a nearby offer by its card title without leaving the page', async () => {
     const user = userEvent.setup();
-    renderOfferPage(offer.id);
+    await renderOfferPage(offer.id);
 
     const near = screen.getByRole('region', {name: 'Other places in the neighbourhood'});
     await user.click(within(near).getByRole('link', {name: secondOffer.title}));
 
-    expect(screen.getByRole('heading', {level: 1, name: secondOffer.title})).toBeInTheDocument();
+    expect(await screen.findByRole('heading', {level: 1, name: secondOffer.title})).toBeInTheDocument();
     expect(document.title).toBe(`Six Cities - ${secondOffer.title}`);
   });
 
-  it('shows the review form to a signed-in user', () => {
-    userState.isSignedIn = true;
-    renderOfferPage(offer.id);
+  it('shows the review form to a signed-in user', async () => {
+    await renderOfferPage(offer.id, true);
 
     const section = screen.getByRole('region', {name: `Reviews · ${String(reviews.length)}`});
     expect(within(section).getByRole('heading', {level: 3, name: 'Your review'})).toBeInTheDocument();
@@ -163,8 +160,8 @@ describe('OfferPage', () => {
     expect(within(section).queryByRole('link', {name: 'Sign in'})).not.toBeInTheDocument();
   });
 
-  it.each(offers.map((preview) => [preview.title, preview.id]))('has a full offer for the card %s', (title, id) => {
-    renderOfferPage(id);
+  it.each(offers.map((preview) => [preview.title, preview.id]))('has a full offer for the card %s', async (title, id) => {
+    await renderOfferPage(id);
 
     expect(screen.getByRole('heading', {level: 1, name: title})).toBeInTheDocument();
   });
