@@ -1,84 +1,85 @@
+import MockAdapter from 'axios-mock-adapter';
+import {screen, within, waitFor} from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import {describe, expect, it} from 'vitest';
 import {createStore} from '../../store/store';
+import {createAPI} from '../../services/api';
 import {fillOffers} from '../../store/offers/offers';
 import {login} from '../../store/user/thunks';
-import {screen, within} from '@testing-library/react';
-import {describe, expect, it, vi} from 'vitest';
 import {renderWithRouter} from '../../mocks/render-with-router';
 import {offers} from '../../mocks/offers';
+import {authInfo} from '../../mocks/user';
 import FavoritesPage from './favorites-page';
 
-// Избранное открывается только вошедшему (private-route), поэтому страница проверяется с пользователем.
-const {signedInUser} = vi.hoisted(() => ({
-  signedInUser: {
-    name: 'Oliver',
-    avatarUrl: '/img/avatars/user-3.svg',
-    isPro: false,
-    email: 'oliver@example.com',
-    token: 'token',
-  },
-}));
-
-vi.mock('../../mocks/user', () => ({stubUser: signedInUser}));
-
 const favoriteOffers = offers.filter((offer) => offer.isFavorite);
-
+function setup() {
+  const api = createAPI();
+  const mock = new MockAdapter(api);
+  const store = createStore(api);
+  store.dispatch(login.pending('auth', {email: '', password: ''}));
+  store.dispatch(login.fulfilled(authInfo, 'auth', {email: '', password: ''}));
+  store.dispatch(fillOffers(offers));
+  mock.onGet('/favorite').reply(200, favoriteOffers);
+  return {store, mock};
+}
 describe('FavoritesPage', () => {
-  it('uses the same Redux favorite count in the tab title and header', () => {
-    const store = createStore();
+  it('uses the same Redux favorite count in the tab title and header', async () => {
+    const {store} = setup();
     store.dispatch(fillOffers([{...offers[0], isFavorite: true}]));
-    store.dispatch(login.pending('test', {email: '', password: ''}));
-    store.dispatch(login.fulfilled(signedInUser, 'test', {email: '', password: ''}));
     renderWithRouter(<FavoritesPage />, {store});
+    await screen.findByRole('heading', {name: 'Saved listing'});
     expect(document.title).toBe('Six Cities - Favorites (1)');
     expect(screen.getByLabelText('В избранном: 1')).toBeInTheDocument();
   });
-  it('shows the favorites count in the tab title', () => {
-    const store = createStore();
-    store.dispatch(fillOffers(offers));
-    store.dispatch(login.pending('test', {email: '', password: ''}));
-    store.dispatch(login.fulfilled(signedInUser, 'test', {email: '', password: ''}));
+  it('shows only server favorite offers as row cards and groups them under cities', async () => {
+    const {store, mock} = setup();
     renderWithRouter(<FavoritesPage />, {store});
-
-    expect(document.title).toBe(`Six Cities - Favorites (${String(favoriteOffers.length)})`);
-  });
-
-  it('shows only favorite offers as row cards', () => {
-    const store = createStore();
-    store.dispatch(fillOffers(offers));
-    store.dispatch(login.pending('test', {email: '', password: ''}));
-    store.dispatch(login.fulfilled(signedInUser, 'test', {email: '', password: ''}));
-    renderWithRouter(<FavoritesPage />, {store});
-
-    const cards = screen.getAllByRole('article');
+    const cards = await screen.findAllByRole('article');
     expect(cards).toHaveLength(favoriteOffers.length);
     cards.forEach((card) => expect(card).toHaveClass('place-card--row'));
-    offers
-      .filter((offer) => !offer.isFavorite)
-      .forEach((offer) => expect(screen.queryByRole('link', {name: offer.title})).not.toBeInTheDocument());
-  });
-
-  it('groups offers under a city heading linking to the main page', () => {
-    const store = createStore();
-    store.dispatch(fillOffers(offers));
-    store.dispatch(login.pending('test', {email: '', password: ''}));
-    store.dispatch(login.fulfilled(signedInUser, 'test', {email: '', password: ''}));
-    renderWithRouter(<FavoritesPage />, {store});
-
+    offers.filter((offer) => !offer.isFavorite).forEach((offer) => {
+      expect(screen.queryByRole('link', {name: offer.title})).not.toBeInTheDocument();
+    });
     const cityName = favoriteOffers[0].city.name;
     const section = screen.getByRole('region', {name: cityName});
     expect(within(section).getByRole('link', {name: cityName})).toHaveAttribute('href', '/');
-    expect(within(section).getAllByRole('article')).toHaveLength(
-      favoriteOffers.filter((offer) => offer.city.name === cityName).length,
-    );
-  });
-
-  it('shows the favorites count in the header', () => {
-    const store = createStore();
-    store.dispatch(fillOffers(offers));
-    store.dispatch(login.pending('test', {email: '', password: ''}));
-    store.dispatch(login.fulfilled(signedInUser, 'test', {email: '', password: ''}));
-    renderWithRouter(<FavoritesPage />, {store});
-
+    expect(within(section).getAllByRole('article')).toHaveLength(favoriteOffers.filter((offer) => offer.city.name === cityName).length);
+    expect(document.title).toBe(`Six Cities - Favorites (${String(favoriteOffers.length)})`);
     expect(screen.getByLabelText(`В избранном: ${String(favoriteOffers.length)}`)).toBeInTheDocument();
+    expect(mock.history.get).toHaveLength(1);
+  });
+  it('shows loader, retries GET failure, and displays the minimal empty state', async () => {
+    const {store, mock} = setup();
+    mock.onGet('/favorite').reply(500);
+    renderWithRouter(<FavoritesPage />, {store});
+    expect(screen.getByRole('status')).toBeInTheDocument();
+    await screen.findByRole('alert');
+    mock.onGet('/favorite').reply(200, []);
+    await userEvent.click(screen.getByRole('button', {name: 'Try again'}));
+    await screen.findByRole('heading', {name: 'Nothing yet saved'});
+    expect(screen.queryByRole('article')).not.toBeInTheDocument();
+    expect(mock.history.get).toHaveLength(2);
+  });
+  it('gets fresh server data each mount without showing cached cards and aborts on departure', async () => {
+    const {store, mock} = setup();
+    const first = renderWithRouter(<FavoritesPage />, {store});
+    await screen.findAllByRole('article');
+    first.unmount();
+    let finish: (response: [number, object[]]) => void = () => {
+      throw new Error('GET did not start');
+    };
+    mock.onGet('/favorite').reply(() => new Promise((resolve) => {
+      finish = resolve;
+    }));
+    const second = renderWithRouter(<FavoritesPage />, {store});
+    expect(screen.getByRole('status')).toBeInTheDocument();
+    expect(screen.queryByRole('article')).not.toBeInTheDocument();
+    expect(mock.history.get).toHaveLength(2);
+    second.unmount();
+    finish([200, []]);
+    await waitFor(() => {
+      expect(store.getState().favorites.status).toBe('idle');
+    });
+    expect(store.getState().notifications).toEqual([]);
   });
 });
