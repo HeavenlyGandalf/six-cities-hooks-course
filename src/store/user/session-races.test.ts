@@ -15,7 +15,9 @@ afterEach(dropToken);
 it('finishes public offers when the startup guest check returns 401 first', async () => {
   const api = createAPI();
   const mock = new MockAdapter(api);
-  let finishOffers = (_reply: [number, typeof offers]) => { throw new Error('Request has not started'); };
+  let finishOffers = (_reply: [number, typeof offers]): void => {
+    throw new Error('Request has not started');
+  };
   mock.onGet(APIRoute.Offers).reply(() => new Promise((resolve) => {
     finishOffers = resolve;
   }));
@@ -35,7 +37,9 @@ it('finishes public offers when the startup guest check returns 401 first', asyn
 it('does not let a superseded offers 401 revoke a newer login', async () => {
   const api = createAPI();
   const mock = new MockAdapter(api);
-  let finishOldOffers = (_reply: [number, object]) => { throw new Error('Request has not started'); };
+  let finishOldOffers = (_reply: [number, object]): void => {
+    throw new Error('Request has not started');
+  };
   mock.onGet(APIRoute.Offers).replyOnce(() => new Promise((resolve) => {
     finishOldOffers = resolve;
   }));
@@ -57,7 +61,9 @@ it('does not let a superseded offers 401 revoke a newer login', async () => {
 it('keeps a settled public list usable when logout finishes before an authenticated refresh', async () => {
   const api = createAPI();
   const mock = new MockAdapter(api);
-  let finishOffers = (_reply: [number, typeof offers]) => { throw new Error('Request has not started'); };
+  let finishOffers = (_reply: [number, typeof offers]): void => {
+    throw new Error('Request has not started');
+  };
   mock.onGet(APIRoute.Offers).reply(() => new Promise((resolve) => {
     finishOffers = resolve;
   }));
@@ -69,7 +75,9 @@ it('keeps a settled public list usable when logout finishes before an authentica
   await store.dispatch(logout());
   finishOffers([200, offers]);
   // The refresh is started inside login; drain its response and reducer work.
-  await new Promise((resolve) => { setTimeout(resolve, 0); });
+  await new Promise((resolve) => {
+    setTimeout(resolve, 0);
+  });
   expect(store.getState().offers.status).toBe(RequestStatus.Success);
   expect(store.getState().user.authStatus).toBe(AuthStatus.NoAuth);
   expect(store.getState().offers.offers.every((offer) => !offer.isFavorite)).toBe(true);

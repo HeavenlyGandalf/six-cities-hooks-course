@@ -1,13 +1,39 @@
 import userEvent from '@testing-library/user-event';
 import MockAdapter from 'axios-mock-adapter';
-import {APIRoute} from '../../const';
+import {APIRoute, AuthStatus} from '../../const';
+import {authInfo} from '../../mocks/user';
+import {dropToken} from '../../services/token';
 import {createAPI} from '../../services/api';
 import {createStore} from '../../store/store';
 import {sessionEnded} from '../../store/user/session';
 import {screen, waitFor} from '@testing-library/react';
-import {describe, expect, it} from 'vitest';
+import {afterEach, describe, expect, it} from 'vitest';
 import {renderWithRouter} from '../../mocks/render-with-router';
 import LoginPage from './login-page';
+
+afterEach(dropToken);
+
+it('sends the credentials entered in the form and authenticates after success', async () => {
+  const api = createAPI();
+  const mock = new MockAdapter(api);
+  const email = 'form.user@example.com';
+  const password = 'test-password1';
+  mock.onPost(APIRoute.Login).reply(200, {...authInfo, email});
+  mock.onGet(APIRoute.Offers).reply(200, []);
+  const store = createStore(api);
+  store.dispatch(sessionEnded());
+  renderWithRouter(<LoginPage />, {store});
+  const user = userEvent.setup();
+  await user.type(screen.getByLabelText('E-mail'), email);
+  await user.type(screen.getByLabelText('Password'), password);
+  await user.click(screen.getByRole('button', {name: 'Sign in'}));
+  await waitFor(() => {
+    expect(store.getState().user.authStatus).toBe(AuthStatus.Auth);
+  });
+  expect(mock.history.post[0].data).toBe(JSON.stringify({email, password}));
+  expect(store.getState().user.profile?.email).toBe(email);
+  mock.restore();
+});
 
 describe('LoginPage', () => {
   it('sets the Login tab title', () => {

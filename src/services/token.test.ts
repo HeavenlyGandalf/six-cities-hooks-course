@@ -14,8 +14,23 @@ it('stores and removes the session token', () => {
   expect(getToken()).toBeNull();
 });
 
+it('omits X-Token after its removal on an already used client', async () => {
+  const api = createAPI();
+  const mock = new MockAdapter(api);
+  mock.onGet('/probe').reply(200, []);
+  saveToken('session');
+  await api.get('/probe');
+  expect(mock.history.get[0].headers?.['X-Token']).toBe('session');
+  dropToken();
+  await api.get('/probe');
+  expect(mock.history.get[1].headers?.['X-Token']).toBeUndefined();
+  mock.restore();
+});
+
 it('allows public requests when browser storage access is denied', async () => {
-  vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new DOMException('Denied', 'SecurityError'); });
+  vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+    throw new DOMException('Denied', 'SecurityError');
+  });
   const api = createAPI();
   const mock = new MockAdapter(api);
   mock.onGet('/probe').reply(200, []);
@@ -24,7 +39,9 @@ it('allows public requests when browser storage access is denied', async () => {
 });
 
 it('allows session cleanup when browser storage access is denied', () => {
-  vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => { throw new DOMException('Denied', 'SecurityError'); });
+  vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
+    throw new DOMException('Denied', 'SecurityError');
+  });
   expect(dropToken).not.toThrow();
 });
 it('keeps request dispatch synchronous so an immediate abort reaches its adapter', async () => {
