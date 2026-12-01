@@ -23,7 +23,8 @@ function Header({user, favoriteCount, isSignInCurrent = false, unknown = false, 
       <div className="container header__inner">
         <Logo />
         <nav className="user-nav" aria-label={UiText.UserNavLabel}>
-          {unknown ? <span role="status">{UiText.Loading}</span> : user ? (
+          {unknown && <span role="status">{UiText.Loading}</span>}
+          {!unknown && (user ? (
             <>
               {/* С планшета email сокращается многоточием (main.css), на телефоне скрыт; title показывает адрес целиком (ОВ-6). */}
               <Link className="user-nav__link" to={AppRoute.Favorites} title={user.email}>
@@ -45,7 +46,7 @@ function Header({user, favoriteCount, isSignInCurrent = false, unknown = false, 
             <Link className="user-nav__link" to={AppRoute.Login} aria-current={isSignInCurrent ? 'page' : undefined}>
               {UiText.SignIn}
             </Link>
-          )}
+          ))}
         </nav>
       </div>
     </header>

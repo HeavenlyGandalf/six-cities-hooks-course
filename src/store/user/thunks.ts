@@ -7,14 +7,16 @@ import type {ApiError} from '../../types/api-error';
 import type {AuthInfo, Credentials, UserProfile} from '../../types/user';
 import {fetchOffers} from '../offers/api-actions';
 
-type ThunkConfig = {extra: AxiosInstance; rejectValue: ApiError; state: {user: {requestId: string | null}}};
+interface ThunkConfig {extra: AxiosInstance; rejectValue: ApiError; state: {user: {requestId: string | null}}}
 function failure(error: unknown): ApiError {
   if (typeof error === 'object' && error !== null && 'kind' in error && 'message' in error) {
     return error as ApiError;
   }
   return normalizeApiError(error);
 }
-function profile({token: _token, ...user}: AuthInfo): UserProfile { return user; }
+function profile({token: _token, ...user}: AuthInfo): UserProfile {
+  return user;
+}
 
 export const checkAuth = createAsyncThunk<UserProfile, undefined, ThunkConfig>('user/checkAuth', async (_, {extra, signal, requestId, getState, dispatch, rejectWithValue}) => {
   try {
@@ -24,7 +26,9 @@ export const checkAuth = createAsyncThunk<UserProfile, undefined, ThunkConfig>('
     }
     return profile(data);
   } catch (error) {
-    if (axios.isCancel(error)) { throw error; }
+    if (axios.isCancel(error)) {
+      throw error;
+    }
     return rejectWithValue(failure(error));
   }
 });
@@ -37,14 +41,19 @@ export const login = createAsyncThunk<UserProfile, Credentials, ThunkConfig>('us
     }
     return profile(data);
   } catch (error) {
-    if (axios.isCancel(error)) { throw error; }
+    if (axios.isCancel(error)) {
+      throw error;
+    }
     return rejectWithValue(failure(error));
   }
 });
-export const logout = createAsyncThunk<void, undefined, ThunkConfig>('user/logout', async (_, {extra, signal, rejectWithValue}) => {
-  try { await extra.delete(APIRoute.Logout, {signal}); }
-  catch (error) {
-    if (axios.isCancel(error)) { throw error; }
+export const logout = createAsyncThunk<undefined, undefined, ThunkConfig>('user/logout', async (_, {extra, signal, rejectWithValue}) => {
+  try {
+    await extra.delete(APIRoute.Logout, {signal}); return undefined;
+  } catch (error) {
+    if (axios.isCancel(error)) {
+      throw error;
+    }
     return rejectWithValue(failure(error));
   }
 });

@@ -32,9 +32,13 @@ export const offersSlice = createSlice({
   extraReducers: (builder) => {
     builder
       .addCase(sessionEnded, (state) => {
-        state.offers.forEach((offer) => { offer.isFavorite = false; });
+        state.offers.forEach((offer) => {
+          offer.isFavorite = false;
+        });
         state.requestId = null;
-        if (state.status === RequestStatus.Loading) { state.status = RequestStatus.Idle; }
+        if (state.status === RequestStatus.Loading) {
+          state.status = RequestStatus.Idle;
+        }
       })
       .addCase(fetchOffers.pending, (state, action) => {
         state.status = RequestStatus.Loading;

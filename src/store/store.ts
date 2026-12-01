@@ -13,7 +13,9 @@ export function createStore(api: AxiosInstance = createAPI()) {
   const listener = createListenerMiddleware();
   listener.startListening({
     predicate: (action) => isUnauthorized(action) || logout.fulfilled.match(action),
-    effect: (_, {dispatch}) => { dropToken(); dispatch(sessionEnded()); },
+    effect: (_, {dispatch}) => {
+      dropToken(); dispatch(sessionEnded());
+    },
   });
   return configureStore({
     reducer: {[NameSpace.Offers]: offersSlice.reducer, user: userSlice.reducer, notifications: notificationsSlice.reducer},

@@ -19,22 +19,32 @@ export const userSlice = createSlice({
       state.profile = null;
       state.requestId = null;
       state.status = RequestStatus.Idle;
-    }).addCase(logout.pending, (state) => { state.status = RequestStatus.Loading; state.requestId = null; })
-      .addCase(logout.rejected, (state) => { state.status = RequestStatus.Error; })
+    }).addCase(logout.pending, (state) => {
+      state.status = RequestStatus.Loading; state.requestId = null;
+    })
+      .addCase(logout.rejected, (state) => {
+        state.status = RequestStatus.Error;
+      })
       .addMatcher(isAnyOf(checkAuth.pending, login.pending), (state, action) => {
         state.requestId = action.meta.requestId;
         state.status = RequestStatus.Loading;
       }).addMatcher(isAnyOf(checkAuth.fulfilled, login.fulfilled), (state, action) => {
-        if (state.requestId !== action.meta.requestId) { return; }
+        if (state.requestId !== action.meta.requestId) {
+          return;
+        }
         state.profile = action.payload;
         state.authStatus = AuthStatus.Auth;
         state.status = RequestStatus.Success;
         state.requestId = null;
       }).addMatcher(isAnyOf(checkAuth.rejected, login.rejected), (state, action) => {
-        if (state.requestId !== action.meta.requestId) { return; }
+        if (state.requestId !== action.meta.requestId) {
+          return;
+        }
         state.requestId = null;
         state.status = action.meta.aborted ? RequestStatus.Idle : RequestStatus.Error;
-        if (checkAuth.rejected.match(action)) { state.authStatus = AuthStatus.NoAuth; }
+        if (checkAuth.rejected.match(action)) {
+          state.authStatus = AuthStatus.NoAuth;
+        }
       });
   },
 });

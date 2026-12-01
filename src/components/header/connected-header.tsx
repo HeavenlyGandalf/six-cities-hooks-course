@@ -11,5 +11,17 @@ export default function ConnectedHeader({isSignInCurrent = false}: {isSignInCurr
   const status = useAppSelector(selectAuthStatus);
   const pending = useAppSelector(selectUserRequestStatus) === RequestStatus.Loading;
   const count = useAppSelector(selectFavoriteCount);
-  return <Header user={user} favoriteCount={count} isSignInCurrent={isSignInCurrent} unknown={status === AuthStatus.Unknown} pending={pending} onLogout={() => { void dispatch(logout()); }} />;
+  const signOut = () => {
+    void dispatch(logout());
+  };
+  return (
+    <Header
+      user={user}
+      favoriteCount={count}
+      isSignInCurrent={isSignInCurrent}
+      unknown={status === AuthStatus.Unknown}
+      pending={pending}
+      onLogout={signOut}
+    />
+  );
 }
