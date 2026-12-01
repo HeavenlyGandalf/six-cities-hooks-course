@@ -99,4 +99,27 @@ describe('offer loading, errors and navigation', () => {
     expect(screen.queryByRole('heading', {name: offer.title})).not.toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
+  it('waits for authoritative detail before auxiliary errors and then shows 404 directly', async () => {
+    const {mock, store, start} = setup();
+    let finish: ((response: [number]) => void) | undefined;
+    mock.onGet(`/offers/${offer.id}`).reply(() => new Promise((resolve) => {
+      finish = resolve;
+    }));
+    mock.onGet(`/offers/${offer.id}/nearby`).reply(404);
+    mock.onGet(`/comments/${offer.id}`).reply(404);
+    start();
+    await waitFor(() => {
+      expect(store.getState().offer.nearbyStatus).toBe('error');
+      expect(store.getState().reviews.status).toBe('error');
+    });
+    expect(screen.queryByRole('button', {name: 'Try again'})).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveClass('loader');
+    await act(async () => {
+      finish?.([404]);
+      await Promise.resolve();
+    });
+    expect(await screen.findByRole('heading', {name: '404 Not Found'})).toBeInTheDocument();
+    expect(screen.queryByRole('button', {name: 'Try again'})).not.toBeInTheDocument();
+  });
+
 });
