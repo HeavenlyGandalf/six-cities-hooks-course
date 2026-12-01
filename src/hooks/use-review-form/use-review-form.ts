@@ -1,4 +1,5 @@
 import {useReducer, useRef} from 'react';
+import {useAppDispatch} from '../use-app-store/use-app-store';
 import {sendReview} from '../../services/review-api';
 import {EMPTY_REVIEW_DRAFT, isReviewDraft, isReviewTextValid, isReviewValid} from '../../utils/review';
 import {getReviewDraftKey} from '../../utils/storage-keys';
@@ -25,6 +26,7 @@ export interface ReviewFormControls {
 // Форма отзыва к предложению offerId. Оценка и текст - черновик в localStorage (H6),
 // статус отправки - конечный автомат на useReducer (review-form-reducer.ts).
 export function useReviewForm(offerId: string): ReviewFormControls {
+  const appDispatch = useAppDispatch();
   const [draft, setDraft, removeDraft] = usePersistentState(
     getReviewDraftKey(offerId),
     EMPTY_REVIEW_DRAFT,
@@ -66,7 +68,7 @@ export function useReviewForm(offerId: string): ReviewFormControls {
     isSendingRef.current = true;
     dispatch({type: 'submit'});
 
-    sendReview(offerId, {rating, text: text.trim()})
+    sendReview(offerId, {rating, text: text.trim()}, appDispatch)
       .then(
         () => {
           removeDraft();

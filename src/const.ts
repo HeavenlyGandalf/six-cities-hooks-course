@@ -102,9 +102,6 @@ export const ReviewLength = {
   Max: 300,
 } as const;
 
-// Задержка заглушки отправки отзыва, мс. На этапе 7 её заменит POST /comments/{offerId}.
-export const REVIEW_SUBMIT_STUB_DELAY_MS = 1000;
-
 // Подписи звёзд формы отзыва: индекс + 1 - значение оценки.
 export const RATING_TITLES = ['terribly', 'badly', 'not bad', 'good', 'perfect'] as const;
 

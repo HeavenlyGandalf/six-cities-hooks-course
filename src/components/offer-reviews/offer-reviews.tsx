@@ -2,7 +2,7 @@ import type {JSX} from 'react';
 import {Link} from 'react-router';
 import {AppRoute, MAX_REVIEWS, UiText} from '../../const';
 import type {Review} from '../../types/review';
-import type {AuthInfo} from '../../types/user';
+import type {UserProfile} from '../../types/user';
 import {getLatestReviews} from '../../utils/review';
 import ReviewForm from '../review-form/review-form';
 import ReviewsList from '../reviews-list/reviews-list';
@@ -11,7 +11,7 @@ interface OfferReviewsProps {
   offerId: string;
   reviews: Review[];
   // null - гость: вместо формы приглашение войти (course/markup/offer-not-logged.html).
-  user: AuthInfo | null;
+  user: UserProfile | null;
 }
 
 function OfferReviews({offerId, reviews, user}: OfferReviewsProps): JSX.Element {
