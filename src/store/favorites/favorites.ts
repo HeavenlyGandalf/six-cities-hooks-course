@@ -28,10 +28,12 @@ export const favoritesSlice = createSlice({
       if (state.requestId !== action.meta.requestId) {
         return;
       }
+      const revision = state.sync.snapshots[action.meta.requestId] ?? state.sync.revision;
       const items = mergeFavoriteFlags(state.sync, action.payload, action.meta.requestId);
-      // Keep invisible pending rows so a failed removal can restore its exact position.
+      // Keep pending and newer restored rows at their original positions.
       state.items.forEach((item, index) => {
-        if (state.sync.pending[item.id] && !items.some((candidate) => candidate.id === item.id)) {
+        const newer = (state.sync.flags[item.id]?.revision ?? 0) > revision;
+        if ((state.sync.pending[item.id] || (newer && item.isFavorite)) && !items.some((candidate) => candidate.id === item.id)) {
           items.splice(index, 0, item);
         }
       });
