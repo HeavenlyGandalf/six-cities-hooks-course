@@ -1,23 +1,25 @@
 import type {JSX} from 'react';
 import {Link} from 'react-router';
 import Footer from '../../components/footer/footer';
-import Header from '../../components/header/header';
+import Header from '../../components/header/connected-header';
 import OffersList from '../../components/offers-list/offers-list';
 import {AppRoute, PageTitle, UiText} from '../../const';
 import {offers} from '../../mocks/offers';
-import {stubUser} from '../../mocks/user';
 import {formatPageTitle} from '../../utils/format';
 import {groupByCity} from '../../utils/offers';
+import {useAppSelector} from '../../hooks/use-app-store/use-app-store';
+import {selectFavoriteCount} from '../../store/offers/selectors';
 
 // Пустое состояние (favorites-empty.html) появится в истории 8.2.
 function FavoritesPage(): JSX.Element {
+  const favoriteCount = useAppSelector(selectFavoriteCount);
   const favoriteOffers = offers.filter((offer) => offer.isFavorite);
   const groups = groupByCity(favoriteOffers);
 
   return (
     <div className="page">
-      <title>{formatPageTitle(`${PageTitle.Favorites} (${String(favoriteOffers.length)})`)}</title>
-      <Header user={stubUser} favoriteCount={favoriteOffers.length} />
+      <title>{formatPageTitle(`${PageTitle.Favorites} (${String(favoriteCount)})`)}</title>
+      <Header />
 
       <main className="page__main">
         <div className="container favorites">

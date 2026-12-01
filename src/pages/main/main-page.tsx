@@ -8,14 +8,13 @@ import {CITY_CENTERS} from '../../mocks/cities';
 import {addTransitionType, startTransition, ViewTransition, useEffect, useState, type JSX} from 'react';
 import {Link, NavigationType, useLocation, useNavigationType} from 'react-router';
 import Footer from '../../components/footer/footer';
-import Header from '../../components/header/header';
+import Header from '../../components/header/connected-header';
 import Map from '../../components/map/map';
 import OffersList from '../../components/offers-list/offers-list';
 import SearchField from '../../components/search-field/search-field';
 import SortMenu from '../../components/sort-menu/sort-menu';
 import {useMediaQuery} from '../../hooks/use-media-query/use-media-query';
 import {AppRoute, CITIES, PHONE_MEDIA_QUERY, RESET_SEARCH_NAVIGATION, RequestStatus, SortCode, UiText, UrlParam, ViewMode, type ViewModeValue} from '../../const';
-import {stubUser} from '../../mocks/user';
 import {formatPageTitle} from '../../utils/format';
 import {filterByTitle, sortOffers} from '../../utils/offers';
 import {useUrlState} from '../../hooks/use-url-state/use-url-state';
@@ -95,7 +94,6 @@ function MainPage(): JSX.Element {
   const cityOffers = offers.filter((offer) => offer.city.name === activeCity);
   // При непустом поиске заголовок считает найденные предложения (FR-2).
   const foundOffers = sortOffers(filterByTitle(cityOffers, searchQuery), sort);
-  const favoriteCount = offers.filter((offer) => offer.isFavorite).length;
 
   if (status === RequestStatus.Idle || status === RequestStatus.Loading) {
     return <Loader />;
@@ -113,7 +111,7 @@ function MainPage(): JSX.Element {
   return (
     <div className="page">
       <title>{formatPageTitle(activeCity)}</title>
-      <Header user={stubUser} favoriteCount={favoriteCount} />
+      <Header />
 
       <main className="page__main">
         <h1 className="visually-hidden">{UiText.CitiesHeading}</h1>

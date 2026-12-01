@@ -1,5 +1,6 @@
 import {Provider} from 'react-redux';
 import {createStore, type AppStore} from '../store/store';
+import {sessionEnded} from '../store/user/session';
 import {fillOffers} from '../store/offers/offers';
 import {offers} from './offers';
 import {render, type RenderResult} from '@testing-library/react';
@@ -17,6 +18,7 @@ interface RenderWithRouterOptions {
 export function renderWithRouter(ui: ReactElement, {route = AppRoute.Main, store}: RenderWithRouterOptions = {}): RenderResult {
   const appStore = store ?? createStore();
   if (!store) {
+    appStore.dispatch(sessionEnded());
     appStore.dispatch(fillOffers(offers));
   }
   return render(<Provider store={appStore}><MemoryRouter initialEntries={[route]}>{ui}</MemoryRouter></Provider>);

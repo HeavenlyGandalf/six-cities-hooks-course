@@ -1,6 +1,6 @@
 import {ScrollRestoration, type RouteObject} from 'react-router';
-import {AppRoute, AUTH_STATUS_STUB} from '../../const';
-import PrivateRoute from '../../hocs/private-route/private-route';
+import {AppRoute} from '../../const';
+import PrivateRoute from '../../hocs/private-route/connected-route';
 import FavoritesPage from '../../pages/favorites/favorites-page';
 import LoginPage from '../../pages/login/login-page';
 import MainPage from '../../pages/main/main-page';
@@ -30,7 +30,7 @@ export function createAppRoutes(): RouteObject[] {
         {
           path: AppRoute.Login,
           element: (
-            <PrivateRoute authStatus={AUTH_STATUS_STUB} mode="guest">
+            <PrivateRoute mode="guest">
               <LoginPage />
             </PrivateRoute>
           ),
@@ -38,7 +38,7 @@ export function createAppRoutes(): RouteObject[] {
         {
           path: AppRoute.Favorites,
           element: (
-            <PrivateRoute authStatus={AUTH_STATUS_STUB} mode="private">
+            <PrivateRoute mode="private">
               <FavoritesPage />
             </PrivateRoute>
           ),

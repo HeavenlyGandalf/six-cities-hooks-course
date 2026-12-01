@@ -14,6 +14,7 @@ it('loads server offers once when main starts the application in StrictMode', as
   const api = apiService.createAPI();
   const mock = new MockAdapter(api);
   const serverOffer = {...offers[0], title: 'Offer returned by the startup API request'};
+  mock.onGet(APIRoute.Login).reply(401);
   mock.onGet(APIRoute.Offers).reply(200, [serverOffer]);
   const apiFactory = vi.spyOn(apiService, 'createAPI').mockReturnValue(api);
   const createRoot = vi.mocked(ReactDOMClient.createRoot);
@@ -28,7 +29,8 @@ it('loads server offers once when main starts the application in StrictMode', as
     });
 
     expect(await screen.findByRole('link', {name: serverOffer.title})).toBeInTheDocument();
-    expect(mock.history.get).toHaveLength(1);
+    expect(mock.history.get.filter((request) => request.url === APIRoute.Offers)).toHaveLength(1);
+    expect(mock.history.get.filter((request) => request.url === APIRoute.Login)).toHaveLength(1);
     expect(mock.history.get[0].url).toBe(APIRoute.Offers);
     expect(apiFactory).toHaveBeenCalledTimes(1);
   } finally {

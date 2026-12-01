@@ -1,19 +1,16 @@
 import type {JSX} from 'react';
 import {Link} from 'react-router';
 import Footer from '../../components/footer/footer';
-import Header from '../../components/header/header';
+import Header from '../../components/header/connected-header';
 import {AppRoute, PageTitle, UiText} from '../../const';
-import {offers} from '../../mocks/offers';
-import {stubUser} from '../../mocks/user';
 import {formatPageTitle} from '../../utils/format';
 
 function NotFoundPage(): JSX.Element {
-  const favoriteCount = offers.filter((offer) => offer.isFavorite).length;
 
   return (
     <div className="page">
       <title>{formatPageTitle(PageTitle.NotFound)}</title>
-      <Header user={stubUser} favoriteCount={favoriteCount} />
+      <Header />
 
       <main className="page__main">
         <section className="container not-found" aria-labelledby="not-found-title">

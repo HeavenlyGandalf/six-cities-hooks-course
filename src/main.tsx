@@ -1,4 +1,5 @@
 import {createStore} from './store/store';
+import {checkAuth} from './store/user/thunks';
 import {fetchOffers} from './store/offers/api-actions';
 import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
@@ -25,6 +26,7 @@ if (!rootElement) {
 
 const store = createStore();
 void store.dispatch(fetchOffers());
+void store.dispatch(checkAuth());
 
 const router = createBrowserRouter(createAppRoutes());
 

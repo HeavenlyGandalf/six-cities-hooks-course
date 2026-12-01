@@ -1,3 +1,6 @@
+import {createStore} from '../../store/store';
+import {fillOffers} from '../../store/offers/offers';
+import {login} from '../../store/user/thunks';
 import {screen, within} from '@testing-library/react';
 import {describe, expect, it, vi} from 'vitest';
 import {renderWithRouter} from '../../mocks/render-with-router';
@@ -20,14 +23,31 @@ vi.mock('../../mocks/user', () => ({stubUser: signedInUser}));
 const favoriteOffers = offers.filter((offer) => offer.isFavorite);
 
 describe('FavoritesPage', () => {
+  it('uses the same Redux favorite count in the tab title and header', () => {
+    const store = createStore();
+    store.dispatch(fillOffers([{...offers[0], isFavorite: true}]));
+    store.dispatch(login.pending('test', {email: '', password: ''}));
+    store.dispatch(login.fulfilled(signedInUser, 'test', {email: '', password: ''}));
+    renderWithRouter(<FavoritesPage />, {store});
+    expect(document.title).toBe('Six Cities - Favorites (1)');
+    expect(screen.getByLabelText('В избранном: 1')).toBeInTheDocument();
+  });
   it('shows the favorites count in the tab title', () => {
-    renderWithRouter(<FavoritesPage />);
+    const store = createStore();
+    store.dispatch(fillOffers(offers));
+    store.dispatch(login.pending('test', {email: '', password: ''}));
+    store.dispatch(login.fulfilled(signedInUser, 'test', {email: '', password: ''}));
+    renderWithRouter(<FavoritesPage />, {store});
 
     expect(document.title).toBe(`Six Cities - Favorites (${String(favoriteOffers.length)})`);
   });
 
   it('shows only favorite offers as row cards', () => {
-    renderWithRouter(<FavoritesPage />);
+    const store = createStore();
+    store.dispatch(fillOffers(offers));
+    store.dispatch(login.pending('test', {email: '', password: ''}));
+    store.dispatch(login.fulfilled(signedInUser, 'test', {email: '', password: ''}));
+    renderWithRouter(<FavoritesPage />, {store});
 
     const cards = screen.getAllByRole('article');
     expect(cards).toHaveLength(favoriteOffers.length);
@@ -38,7 +58,11 @@ describe('FavoritesPage', () => {
   });
 
   it('groups offers under a city heading linking to the main page', () => {
-    renderWithRouter(<FavoritesPage />);
+    const store = createStore();
+    store.dispatch(fillOffers(offers));
+    store.dispatch(login.pending('test', {email: '', password: ''}));
+    store.dispatch(login.fulfilled(signedInUser, 'test', {email: '', password: ''}));
+    renderWithRouter(<FavoritesPage />, {store});
 
     const cityName = favoriteOffers[0].city.name;
     const section = screen.getByRole('region', {name: cityName});
@@ -49,7 +73,11 @@ describe('FavoritesPage', () => {
   });
 
   it('shows the favorites count in the header', () => {
-    renderWithRouter(<FavoritesPage />);
+    const store = createStore();
+    store.dispatch(fillOffers(offers));
+    store.dispatch(login.pending('test', {email: '', password: ''}));
+    store.dispatch(login.fulfilled(signedInUser, 'test', {email: '', password: ''}));
+    renderWithRouter(<FavoritesPage />, {store});
 
     expect(screen.getByLabelText(`В избранном: ${String(favoriteOffers.length)}`)).toBeInTheDocument();
   });

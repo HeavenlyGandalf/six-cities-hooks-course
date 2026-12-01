@@ -1,3 +1,4 @@
+import ToastRegion from '../toast-region/toast-region';
 import {Provider} from 'react-redux';
 import type {AppStore} from '../../store/store';
 import {addTransitionType, startTransition, useMemo, type JSX} from 'react';
@@ -73,7 +74,7 @@ function App({router, store}: AppProps): JSX.Element {
     });
   }, [router]);
 
-  return <Provider store={store}><RouterProvider router={transitionRouter} useTransitions={false} /></Provider>;
+  return <Provider store={store}><ToastRegion /><RouterProvider router={transitionRouter} useTransitions={false} /></Provider>;
 }
 
 export default App;
