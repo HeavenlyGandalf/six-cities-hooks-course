@@ -17,4 +17,17 @@ describe('favorites rollback across a list refresh', () => {
     store.dispatch(toggleFavorite.rejected(null, 'remove', change, {kind: 'server', message: 'Failure'}));
     expect(selectFavorites(store.getState())).toEqual(items);
   });
+  it('keeps a restored row when the older GET omits it after the failed removal', () => {
+    const store = createStore();
+    const items = offers.map((offer) => ({...offer, isFavorite: true}));
+    const change = {offerId: items[1].id, status: false};
+    store.dispatch(fetchFavorites.pending('initial', undefined));
+    store.dispatch(fetchFavorites.fulfilled(items, 'initial', undefined));
+    store.dispatch(fetchFavorites.pending('refresh', undefined));
+    store.dispatch(toggleFavorite.pending('remove', change));
+    store.dispatch(toggleFavorite.rejected(null, 'remove', change, {kind: 'server', message: 'Failure'}));
+    store.dispatch(fetchFavorites.fulfilled(items.filter((item) => item.id !== change.offerId), 'refresh', undefined));
+    expect(selectFavorites(store.getState())).toEqual(items);
+  });
+
 });
