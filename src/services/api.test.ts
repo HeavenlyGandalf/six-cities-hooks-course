@@ -32,6 +32,16 @@ describe('API client', () => {
     mock.restore();
   });
 
+  it.each([[401, 'unauthorized'], [404, 'not-found'], [400, 'validation'], [409, 'validation']])(
+    'classifies HTTP %s as %s', async (status, kind) => {
+      const api = createAPI();
+      const mock = new MockAdapter(api);
+      mock.onGet(APIRoute.Offers).reply(Number(status));
+      await expect(api.get(APIRoute.Offers)).rejects.toMatchObject({kind, status});
+      mock.restore();
+    },
+  );
+
   it('preserves cancellation', async () => {
     const api = createAPI();
     const controller = new AbortController();

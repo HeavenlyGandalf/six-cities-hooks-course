@@ -1,6 +1,5 @@
 import {createStore} from './store/store';
-import {fillOffers} from './store/offers/offers';
-import {offers} from './mocks/offers';
+import {fetchOffers} from './store/offers/api-actions';
 import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
 import {createBrowserRouter} from 'react-router';
@@ -24,7 +23,7 @@ if (!rootElement) {
 }
 
 const store = createStore();
-store.dispatch(fillOffers(offers));
+void store.dispatch(fetchOffers());
 
 const router = createBrowserRouter(createAppRoutes());
 

@@ -1,3 +1,8 @@
+import MockAdapter from 'axios-mock-adapter';
+import {APIRoute} from '../../const';
+import {createAPI} from '../../services/api';
+import {createStore} from '../../store/store';
+import {fetchOffers} from '../../store/offers/api-actions';
 import {act, fireEvent, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {afterEach, describe, expect, it, vi} from 'vitest';
@@ -711,5 +716,42 @@ describe('search history replacement', () => {
     }
     fireEvent.click(screen.getByRole('button', {name: 'Back'}));
     expect(screen.getByLabelText('url')).toHaveTextContent('?previous=entry');
+  });
+});
+
+describe('server offers lifecycle', () => {
+  it('shows loading without an empty list, then renders server offers', async () => {
+    const api = createAPI();
+    const mock = new MockAdapter(api);
+    mock.onGet(APIRoute.Offers).reply(200, fixtureOffers);
+    const store = createStore(api);
+    renderWithRouter(<MainPage />, {store});
+    expect(screen.getByRole('status')).toHaveClass('loader');
+    expect(screen.queryByText(/0 places to stay/)).not.toBeInTheDocument();
+    await act(async () => {
+      await store.dispatch(fetchOffers());
+    });
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('article')).toHaveLength(2);
+    fireEvent.click(screen.getByRole('link', {name: 'Amsterdam'}));
+    expect(screen.getByText('Amsterdam canal house')).toBeInTheDocument();
+    mock.restore();
+  });
+
+  it('retries a failed request and returns to a successful empty list', async () => {
+    const api = createAPI();
+    const mock = new MockAdapter(api);
+    mock.onGet(APIRoute.Offers).networkErrorOnce();
+    mock.onGet(APIRoute.Offers).reply(200, []);
+    const store = createStore(api);
+    await store.dispatch(fetchOffers());
+    renderWithRouter(<MainPage />, {store});
+    expect(screen.getByRole('alert')).toHaveTextContent(UiText.ServerErrorTitle);
+    fireEvent.click(screen.getByRole('button', {name: UiText.TryAgain}));
+    expect(screen.getByRole('status')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', {level: 2})).toHaveTextContent('0 places to stay in Paris');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(mock.history.get).toHaveLength(2);
+    mock.restore();
   });
 });
