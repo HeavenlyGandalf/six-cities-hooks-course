@@ -1,4 +1,5 @@
 import {createSlice, isAnyOf, type PayloadAction} from '@reduxjs/toolkit';
+import {toggleFavorite} from '../favorites/thunks';
 import {postReview} from '../reviews/thunks';
 import {UiText, AuthText} from '../../const';
 import type {Notification} from '../../types/notification';
@@ -8,14 +9,17 @@ export const notificationsSlice = createSlice({
   name: 'notifications', initialState: [] as Notification[],
   reducers: {removeNotification: (state, action: PayloadAction<string>) => state.filter((item) => item.id !== action.payload)},
   extraReducers: (builder) => {
-    builder.addMatcher(isAnyOf(login.rejected, logout.rejected, postReview.rejected), (state, action) => {
-      if (!action.meta.aborted) {
+    builder.addMatcher(isAnyOf(login.rejected, logout.rejected, postReview.rejected, toggleFavorite.rejected), (state, action) => {
+      if (!action.meta.aborted && !(toggleFavorite.rejected.match(action) && action.meta.condition)) {
         let message: string = UiText.ReviewSubmitError;
         if (login.rejected.match(action)) {
           message = AuthText.LoginError;
         }
         if (logout.rejected.match(action)) {
           message = AuthText.LogoutError;
+        }
+        if (toggleFavorite.rejected.match(action)) {
+          message = UiText.FavoriteError;
         }
         state.push({id: action.meta.requestId, message});
       }

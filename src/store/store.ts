@@ -11,6 +11,8 @@ import {fetchOffers} from './offers/api-actions';
 import {dropToken} from '../services/token';
 import {offersSlice} from './offers/offers';
 import {offerSlice} from './offer/offer';
+import {favoritesSlice} from './favorites/favorites';
+import {fetchFavorites, toggleFavorite} from './favorites/thunks';
 import {reviewsSlice} from './reviews/reviews';
 import {fetchOffer, fetchNearby} from './offer/thunks';
 import {fetchReviews, postReview} from './reviews/thunks';
@@ -39,17 +41,24 @@ export function createStore(api: AxiosInstance = createAPI()) {
       if (postReview.rejected.match(action) && previous.reviews.postSessionRequestId !== action.meta.requestId) {
         return;
       }
+      if (fetchFavorites.rejected.match(action) && previous.favorites.requestId !== action.meta.requestId) {
+        return;
+      }
+      if (toggleFavorite.rejected.match(action) && previous.favorites.sync.pending[action.meta.arg.offerId]?.requestId !== action.meta.requestId) {
+        return;
+      }
       dropToken(); dispatch(sessionEnded());
     },
   });
   return configureStore({
-    reducer: {[NameSpace.Offers]: offersSlice.reducer, user: userSlice.reducer, notifications: notificationsSlice.reducer, offer: offerSlice.reducer, reviews: reviewsSlice.reducer},
+    reducer: {favorites: favoritesSlice.reducer, [NameSpace.Offers]: offersSlice.reducer, user: userSlice.reducer, notifications: notificationsSlice.reducer, offer: offerSlice.reducer, reviews: reviewsSlice.reducer},
     middleware: (getDefaultMiddleware) => getDefaultMiddleware({thunk: {extraArgument: api}}).prepend(listener.middleware),
   });
 }
 
 export type AppStore = ReturnType<typeof createStore>;
 export interface RootState {
+  favorites: ReturnType<typeof favoritesSlice.reducer>;
   offer: ReturnType<typeof offerSlice.reducer>;
   reviews: ReturnType<typeof reviewsSlice.reducer>;
   offers: ReturnType<typeof offersSlice.reducer>;
