@@ -1,4 +1,4 @@
-import {useEffect, useRef, type JSX} from 'react';
+import {useCallback, useEffect, useRef, useState, type JSX} from 'react';
 import {Link} from 'react-router';
 import Footer from '../../components/footer/footer';
 import Header from '../../components/header/connected-header';
@@ -15,18 +15,27 @@ function FavoritesPage(): JSX.Element {
   const favoriteCount = useAppSelector(selectFavoriteCount);
   const dispatch = useAppDispatch();
   const favoriteOffers = useAppSelector(selectFavorites);
-  const status = useAppSelector(selectFavoritesStatus);
+  const serverStatus = useAppSelector(selectFavoritesStatus);
+  const [completedRequestId, setCompletedRequestId] = useState<string | null>(null);
+  const status = completedRequestId === null ? RequestStatus.Loading : serverStatus;
   const requestRef = useRef<ReturnType<ReturnType<typeof fetchFavorites>> | null>(null);
-  const load = () => {
+  const load = useCallback(() => {
     requestRef.current?.abort();
-    requestRef.current = dispatch(fetchFavorites());
-  };
+    const request = dispatch(fetchFavorites());
+    requestRef.current = request;
+    void request.then((action) => {
+      if (requestRef.current?.requestId === action.meta.requestId) {
+        setCompletedRequestId(action.meta.requestId);
+      }
+    });
+  }, [dispatch]);
   useEffect(() => {
-    requestRef.current = dispatch(fetchFavorites());
+    load();
     return () => {
       requestRef.current?.abort();
+      requestRef.current = null;
     };
-  }, [dispatch]);
+  }, [load]);
   const groups = groupByCity(favoriteOffers);
 
   return (

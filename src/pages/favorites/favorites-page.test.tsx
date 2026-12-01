@@ -36,9 +36,10 @@ describe('FavoritesPage', () => {
     }));
     const commits: {cards: number; loading: boolean}[] = [];
     const view = renderWithRouter(
-      <Profiler id="favorites" onRender={() => {
-        commits.push({cards: screen.queryAllByRole('article').length, loading: screen.queryByRole('status') !== null});
-      }}
+      <Profiler
+        id="favorites" onRender={() => {
+          commits.push({cards: screen.queryAllByRole('article').length, loading: screen.queryByRole('status') !== null});
+        }}
       >
         <FavoritesPage />
       </Profiler>, {store});
