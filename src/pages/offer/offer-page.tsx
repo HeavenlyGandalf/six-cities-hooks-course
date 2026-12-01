@@ -141,7 +141,10 @@ function OfferPage(): JSX.Element {
   if (matchesId && offer.status === RequestStatus.NotFound) {
     return <NotFoundPage />;
   }
-  if (matchesId && [offer.status, offer.nearbyStatus, reviews.status].includes(RequestStatus.Error)) {
+  if (!matchesId || offer.status === RequestStatus.Idle || offer.status === RequestStatus.Loading) {
+    return <Loader />;
+  }
+  if ([offer.status, offer.nearbyStatus, reviews.status].includes(RequestStatus.Error)) {
     return (
       <ErrorScreen
         onRetry={() => {
