@@ -323,7 +323,9 @@ describe('transition navigation with the data router', () => {
 });
 
 it('waits on a direct favorites visit and stays there when startup authentication succeeds', async () => {
-  const store = createStore();
+  const api = createAPI();
+  mockOfferApi(api).onGet('/favorite').reply(200, offers.filter((item) => item.isFavorite));
+  const store = createStore(api);
   store.dispatch(fillOffers(offers));
   store.dispatch(checkAuth.pending('startup', undefined));
   const router = createMemoryRouter(createAppRoutes(), {initialEntries: ['/favorites']});
@@ -335,7 +337,7 @@ it('waits on a direct favorites visit and stays there when startup authenticatio
     store.dispatch(checkAuth.fulfilled(authInfo, 'startup', undefined));
   });
   expect(router.state.location.pathname).toBe('/favorites');
-  expect(screen.getByRole('heading', {name: 'Saved listing'})).toBeInTheDocument();
+  expect(await screen.findByRole('heading', {name: 'Saved listing'})).toBeInTheDocument();
   expect(screen.getByRole('button', {name: 'Sign out'})).toBeInTheDocument();
 });
 

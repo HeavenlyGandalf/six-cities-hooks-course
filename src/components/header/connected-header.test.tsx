@@ -22,6 +22,7 @@ async function authenticatedFavorites() {
   const mock = new MockAdapter(api);
   mock.onGet(APIRoute.Login).reply(200, authInfo);
   mock.onGet(APIRoute.Offers).reply(200, offers);
+  mock.onGet(APIRoute.Favorite).reply(200, offers.filter((item) => item.isFavorite));
   saveToken(authInfo.token);
   const store = createStore(api);
   await store.dispatch(checkAuth());
