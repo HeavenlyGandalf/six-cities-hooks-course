@@ -16,6 +16,7 @@ import './styles/pages/favorites.css';
 import './styles/pages/login.css';
 import './styles/pages/not-found.css';
 import './styles/adaptive.css';
+import './styles/view-transitions.css';
 
 const rootElement = document.getElementById(ROOT_ELEMENT_ID);
 

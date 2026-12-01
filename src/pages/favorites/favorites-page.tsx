@@ -34,7 +34,7 @@ function FavoritesPage(): JSX.Element {
                         {city}
                       </Link>
                     </h2>
-                    <OffersList offers={cityOffers} className="favorites__places" variant="row" />
+                    <OffersList offers={cityOffers} transitionContext="favorites" className="favorites__places" variant="row" />
                   </section>
                 </li>
               );

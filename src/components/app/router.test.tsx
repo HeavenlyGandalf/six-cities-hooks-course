@@ -1,14 +1,66 @@
 import {createStore} from '../../store/store';
-import {fillOffers} from '../../store/offers/offers';
+import {changeCity, fillOffers} from '../../store/offers/offers';
 import {offers} from '../../mocks/offers';
-import {render, screen} from '@testing-library/react';
+import * as React from 'react';
+import {act, cleanup, fireEvent, render, screen, waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import {createMemoryRouter, type RouteObject} from 'react-router';
+import {createMemoryRouter, type DataRouter, type RouteObject} from 'react-router';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {AppRoute, DEFAULT_CITY} from '../../const';
 import {fullOffers} from '../../mocks/offer';
+import type * as RouterDom from 'react-router/dom';
 import App from './app';
 import {createAppRoutes} from './router';
+
+const transitionProbe = vi.hoisted(() => ({
+  activeTypes: null as string[] | null,
+  routerUpdates: [] as {pathname: string; types: string[]}[],
+}));
+
+vi.mock('react', async (importOriginal) => {
+  const actual = await importOriginal<typeof React>();
+  const overrides = {
+    startTransition: (scope: () => void | Promise<void>) => {
+      actual.startTransition(() => {
+        const previous = transitionProbe.activeTypes;
+        transitionProbe.activeTypes = previous ?? [];
+        try {
+          return scope();
+        } finally {
+          transitionProbe.activeTypes = previous;
+        }
+      });
+    },
+    addTransitionType: vi.fn((type: string) => {
+      transitionProbe.activeTypes?.push(type);
+      actual.addTransitionType(type);
+    }),
+
+  };
+  return {...actual, ...overrides, default: {...actual, ...overrides}};
+});
+
+vi.mock('react-router/dom', async (importOriginal) => {
+  const actual = await importOriginal<typeof RouterDom>();
+  return {
+    ...actual,
+    RouterProvider: (props: Parameters<typeof actual.RouterProvider>[0]) => {
+      const router = React.useMemo(() => new Proxy(props.router, {
+        get(target, property, receiver) {
+          if (property === 'subscribe') {
+            return (listener: Parameters<DataRouter['subscribe']>[0]) => target.subscribe((state, options) => {
+              transitionProbe.routerUpdates.push({pathname: state.location.pathname, types: [...transitionProbe.activeTypes ?? []]});
+              listener(state, options);
+            });
+          }
+          const value: unknown = Reflect.get(target, property, receiver);
+          return value;
+        },
+      }), [props.router]);
+      return <actual.RouterProvider {...props} router={router} />;
+    },
+  };
+});
 
 const [offer] = fullOffers;
 
@@ -105,4 +157,155 @@ describe('App routes', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Server is unavailable');
     expect(screen.getByRole('button', {name: 'Try again'})).toBeInTheDocument();
   });
+});
+
+
+describe('transition navigation with the data router', () => {
+  it('types forward, backward and forward again while preserving offer data', async () => {
+    const addType = vi.mocked(React.addTransitionType).mockClear();
+    const router = renderRoute(AppRoute.Main);
+    await act(() => router.navigate(`${AppRoute.Offer}/${offer.id}`));
+    expect(addType).toHaveBeenLastCalledWith('forward');
+    expect(screen.getByRole('heading', {level: 1, name: offer.title})).toBeInTheDocument();
+    await act(() => router.navigate(-1));
+    await waitFor(() => {
+      expect(addType).toHaveBeenLastCalledWith('backward');
+    });
+    expect(screen.getByRole('heading', {level: 2})).toHaveTextContent(DEFAULT_CITY);
+    await act(() => router.navigate(1));
+    await waitFor(() => expect(screen.getByRole('heading', {level: 1, name: offer.title})).toBeInTheDocument());
+    expect(addType).toHaveBeenLastCalledWith('forward');
+    expect(screen.getByRole('heading', {level: 1, name: offer.title})).toBeInTheDocument();
+    addType.mockClear();
+  });
+
+  it('schedules POP router state in the transition that carries its direction', async () => {
+    const router = renderRoute(AppRoute.Main);
+    await act(() => router.navigate(`${AppRoute.Offer}/${offer.id}`));
+    transitionProbe.routerUpdates = [];
+    await act(() => router.navigate(-1));
+    await waitFor(() => {
+      expect(transitionProbe.routerUpdates.at(-1)).toEqual({pathname: '/', types: ['backward']});
+    });
+    await act(() => router.navigate(1));
+    await waitFor(() => {
+      expect(transitionProbe.routerUpdates.at(-1)).toEqual({pathname: `${AppRoute.Offer}/${offer.id}`, types: ['forward']});
+    });
+  });
+
+  it('does not type query updates and converges on the last city', async () => {
+    const addType = vi.mocked(React.addTransitionType).mockClear();
+    const router = renderRoute(AppRoute.Main);
+    await act(() => router.navigate('/?q=beautiful', {replace: true}));
+    expect(addType).not.toHaveBeenCalled();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('link', {name: 'Paris'}));
+    await user.click(screen.getByRole('link', {name: 'Cologne'}));
+    expect(screen.getByRole('heading', {level: 2})).toHaveTextContent('Cologne');
+    expect(addType).toHaveBeenLastCalledWith('forward');
+    addType.mockClear();
+    await user.click(screen.getByRole('link', {name: 'Cologne'}));
+    expect(addType).not.toHaveBeenCalled();
+    expect(router.state.location.search).toBe('?q=beautiful');
+    addType.mockClear();
+  });
+
+  it('keeps the last batched city consistent with Redux, selection and cards', () => {
+    const store = createStore();
+    store.dispatch(fillOffers(offers));
+    store.dispatch(changeCity('Cologne'));
+    const router = createMemoryRouter(createAppRoutes(), {initialEntries: ['/']});
+    render(<App router={router} store={store} />);
+
+    act(() => {
+      fireEvent.click(screen.getByRole('link', {name: 'Paris'}));
+      fireEvent.click(screen.getByRole('link', {name: 'Brussels'}));
+      fireEvent.click(screen.getByRole('link', {name: 'Paris'}));
+    });
+
+    expect(store.getState().offers.city).toBe('Paris');
+    expect(screen.getByRole('link', {name: 'Paris'})).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', {name: 'Brussels'})).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('heading', {level: 2})).toHaveTextContent(`${String(offers.length)} places to stay in Paris`);
+    expect(screen.getAllByRole('article')).toHaveLength(offers.length);
+    for (const item of offers) {
+      expect(screen.getByRole('link', {name: item.title})).toBeInTheDocument();
+    }
+  });
+
+  it('keeps query REPLACE, PUSH and POP urgent after returning from an offer', async () => {
+    const addType = vi.mocked(React.addTransitionType).mockClear();
+    const router = renderRoute(AppRoute.Main);
+    await act(() => router.navigate(`${AppRoute.Offer}/${offer.id}`));
+    await act(() => router.navigate(-1));
+    await screen.findByRole('searchbox');
+    addType.mockClear();
+    transitionProbe.routerUpdates = [];
+
+    await act(() => router.navigate('/?q=Wood', {replace: true}));
+    expect(screen.getByRole('searchbox')).toHaveValue('Wood');
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    await act(() => router.navigate('/?q=Canal&sort=price-asc'));
+    expect(screen.getByRole('searchbox')).toHaveValue('Canal');
+    expect(screen.getByRole('button', {name: 'Sort by Price: low to high'})).toBeInTheDocument();
+    await act(() => router.navigate(-1));
+    expect(screen.getByRole('searchbox')).toHaveValue('Wood');
+    expect(screen.getByRole('button', {name: 'Sort by Popular'})).toBeInTheDocument();
+    await act(() => router.navigate(1));
+    expect(screen.getByRole('searchbox')).toHaveValue('Canal');
+    expect(addType).not.toHaveBeenCalled();
+    expect(transitionProbe.routerUpdates).toHaveLength(4);
+    expect(transitionProbe.routerUpdates.every(({types}) => types.length === 0)).toBe(true);
+  });
+
+
+  it('delivers pathname POP after the native event task', async () => {
+    const router = renderRoute(AppRoute.Main);
+    await act(() => router.navigate(`${AppRoute.Offer}/${offer.id}`));
+    vi.useFakeTimers();
+    try {
+      transitionProbe.routerUpdates = [];
+      await act(() => router.navigate(-1));
+      expect(transitionProbe.routerUpdates).toEqual([]);
+      expect(screen.getByRole('heading', {level: 1, name: offer.title})).toBeInTheDocument();
+      await act(() => vi.runOnlyPendingTimersAsync());
+      expect(transitionProbe.routerUpdates.at(-1)).toEqual({pathname: '/', types: ['backward']});
+      expect(screen.getByRole('heading', {level: 2})).toHaveTextContent(DEFAULT_CITY);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('cancels a pending POP when a newer navigation arrives', async () => {
+    const router = renderRoute(AppRoute.Main);
+    await act(() => router.navigate(`${AppRoute.Offer}/${offer.id}`));
+    vi.useFakeTimers();
+    try {
+      transitionProbe.routerUpdates = [];
+      await act(() => router.navigate(-1));
+      await act(() => router.navigate('/login'));
+      expect(screen.getByRole('heading', {level: 1, name: 'Sign in'})).toBeInTheDocument();
+      await act(() => vi.runOnlyPendingTimersAsync());
+      expect(transitionProbe.routerUpdates.map(({pathname}) => pathname)).toEqual(['/login']);
+      expect(screen.getByRole('heading', {level: 1, name: 'Sign in'})).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('cancels a pending POP when RouterProvider unsubscribes', async () => {
+    const router = renderRoute(AppRoute.Main);
+    await act(() => router.navigate(`${AppRoute.Offer}/${offer.id}`));
+    vi.useFakeTimers();
+    try {
+      transitionProbe.routerUpdates = [];
+      await act(() => router.navigate(-1));
+      cleanup();
+      await act(() => vi.runOnlyPendingTimersAsync());
+      expect(transitionProbe.routerUpdates).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
 });
