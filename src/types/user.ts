@@ -4,7 +4,10 @@ export interface Host {
   isPro: boolean;
 }
 
-export type AuthInfo = Host & {
+export type UserProfile = Host & {
   email: string;
-  token: string;
+
 };
+
+export type AuthInfo = UserProfile & {token: string};
+export interface Credentials {email: string; password: string}

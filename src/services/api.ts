@@ -1,5 +1,6 @@
 import axios, {type AxiosInstance} from 'axios';
 import {API_JITTER_MAX_MS, REQUEST_TIMEOUT_MS, BACKEND_URL} from '../const';
+import {getToken} from './token';
 import type {ApiError} from '../types/api-error';
 
 export function normalizeApiError(error: unknown): ApiError {
@@ -30,6 +31,15 @@ export function createAPI(): AxiosInstance {
   const api = axios.create({
     baseURL: import.meta.env.VITE_API_URL ?? BACKEND_URL,
     timeout: REQUEST_TIMEOUT_MS,
+  });
+  api.interceptors.request.use((config) => {
+    const token = getToken();
+    if (token) {
+      config.headers.set('X-Token', token);
+    } else {
+      config.headers.delete('X-Token');
+    }
+    return config;
   });
   api.interceptors.response.use(async (response) => {
     if (import.meta.env.DEV && import.meta.env.VITE_API_JITTER === 'true') {

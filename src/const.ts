@@ -44,7 +44,7 @@ export type CityName = typeof CITIES[number];
 // При первом открытии выбран Paris (course/PROJECT.md §3.1).
 export const DEFAULT_CITY: CityName = 'Paris';
 
-export const NameSpace = {Offers: 'offers'} as const;
+export const NameSpace = {Offers: 'offers', User: 'user', Notifications: 'notifications'} as const;
 
 export const SortType = {
   Popular: 'Popular',
@@ -198,7 +198,11 @@ export const RESET_SEARCH_NAVIGATION = 'reset-search';
 export const BACKEND_URL = 'https://14.design.htmlacademy.pro/six-cities';
 export const REQUEST_TIMEOUT_MS = 5000;
 export const API_JITTER_MAX_MS = 2000;
-export const APIRoute = {Offers: '/offers'} as const;
+export const APIRoute = {Offers: '/offers', Login: '/login', Logout: '/logout'} as const;
 export const RequestStatus = {
   Idle: 'idle', Loading: 'loading', Success: 'success', Error: 'error',
 } as const;
+
+export const TOKEN_KEY = 'six-cities-token';
+export const TOAST_TIMEOUT_MS = 5000;
+export const AuthText = {EmailError: 'Enter a valid email', LoginError: 'Could not sign in. Try again', LogoutError: 'Could not sign out. Try again', Close: 'Close notification'} as const;
