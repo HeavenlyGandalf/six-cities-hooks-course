@@ -3,6 +3,7 @@ import {describe, expect, it} from 'vitest';
 import {renderWithRouter} from '../../mocks/render-with-router';
 import type {AuthInfo} from '../../types/user';
 import Header from './header';
+import mainStyles from '../../styles/main.css?raw';
 
 const user: AuthInfo = {
   name: 'Test',
@@ -13,6 +14,19 @@ const user: AuthInfo = {
 };
 
 describe('Header', () => {
+  it('keeps the sign-out action free of native button borders and background', () => {
+    const style = document.createElement('style');
+    style.textContent = mainStyles;
+    document.head.append(style);
+    try {
+      renderWithRouter(<Header user={user} favoriteCount={0} />);
+      const computed = getComputedStyle(screen.getByRole('button', {name: 'Sign out'}));
+      expect(computed.borderTopWidth).toBe('0px');
+      expect(computed.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    } finally {
+      style.remove();
+    }
+  });
   it('shows email, favorites count and Sign out for a signed-in user', () => {
     renderWithRouter(<Header user={user} favoriteCount={7} />);
 

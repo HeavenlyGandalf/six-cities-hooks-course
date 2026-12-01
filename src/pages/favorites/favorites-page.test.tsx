@@ -23,6 +23,15 @@ vi.mock('../../mocks/user', () => ({stubUser: signedInUser}));
 const favoriteOffers = offers.filter((offer) => offer.isFavorite);
 
 describe('FavoritesPage', () => {
+  it('uses the same Redux favorite count in the tab title and header', () => {
+    const store = createStore();
+    store.dispatch(fillOffers([{...offers[0], isFavorite: true}]));
+    store.dispatch(login.pending('test', {email: '', password: ''}));
+    store.dispatch(login.fulfilled(signedInUser, 'test', {email: '', password: ''}));
+    renderWithRouter(<FavoritesPage />, {store});
+    expect(document.title).toBe('Six Cities - Favorites (1)');
+    expect(screen.getByLabelText('В избранном: 1')).toBeInTheDocument();
+  });
   it('shows the favorites count in the tab title', () => {
     const store = createStore();
     store.dispatch(fillOffers(offers));

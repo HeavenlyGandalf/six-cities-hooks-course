@@ -15,7 +15,7 @@ afterEach(dropToken);
 it('finishes public offers when the startup guest check returns 401 first', async () => {
   const api = createAPI();
   const mock = new MockAdapter(api);
-  let finishOffers = (_reply: [number, typeof offers]) => {};
+  let finishOffers = (_reply: [number, typeof offers]) => { throw new Error('Request has not started'); };
   mock.onGet(APIRoute.Offers).reply(() => new Promise((resolve) => {
     finishOffers = resolve;
   }));
@@ -28,14 +28,14 @@ it('finishes public offers when the startup guest check returns 401 first', asyn
   expect(store.getState().offers.status).toBe(RequestStatus.Success);
   expect(store.getState().offers.offers).toHaveLength(offers.length);
   expect(store.getState().offers.offers.every((offer) => !offer.isFavorite)).toBe(true);
-  expect(mock.history.get.filter((request) => request.url === APIRoute.Offers)).toHaveLength(1);
+  expect(mock.history.get.filter((config) => config.url === APIRoute.Offers)).toHaveLength(1);
   mock.restore();
 });
 
 it('does not let a superseded offers 401 revoke a newer login', async () => {
   const api = createAPI();
   const mock = new MockAdapter(api);
-  let finishOldOffers = (_reply: [number, object]) => {};
+  let finishOldOffers = (_reply: [number, object]) => { throw new Error('Request has not started'); };
   mock.onGet(APIRoute.Offers).replyOnce(() => new Promise((resolve) => {
     finishOldOffers = resolve;
   }));
@@ -57,7 +57,7 @@ it('does not let a superseded offers 401 revoke a newer login', async () => {
 it('keeps a settled public list usable when logout finishes before an authenticated refresh', async () => {
   const api = createAPI();
   const mock = new MockAdapter(api);
-  let finishOffers = (_reply: [number, typeof offers]) => {};
+  let finishOffers = (_reply: [number, typeof offers]) => { throw new Error('Request has not started'); };
   mock.onGet(APIRoute.Offers).reply(() => new Promise((resolve) => {
     finishOffers = resolve;
   }));
@@ -69,9 +69,39 @@ it('keeps a settled public list usable when logout finishes before an authentica
   await store.dispatch(logout());
   finishOffers([200, offers]);
   // The refresh is started inside login; drain its response and reducer work.
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => { setTimeout(resolve, 0); });
   expect(store.getState().offers.status).toBe(RequestStatus.Success);
   expect(store.getState().user.authStatus).toBe(AuthStatus.NoAuth);
   expect(store.getState().offers.offers.every((offer) => !offer.isFavorite)).toBe(true);
+  mock.restore();
+});
+
+it('clears the profile when a session recheck fails on the network', async () => {
+  const api = createAPI();
+  const mock = new MockAdapter(api);
+  mock.onPost(APIRoute.Login).reply(200, authInfo);
+  mock.onGet(APIRoute.Offers).reply(200, offers);
+  mock.onGet(APIRoute.Login).networkError();
+  const store = createStore(api);
+  await store.dispatch(login({email: authInfo.email, password: 'abc1'}));
+  await store.dispatch(checkAuth());
+  expect(store.getState().user.authStatus).toBe(AuthStatus.NoAuth);
+  expect(store.getState().user.profile).toBeNull();
+  mock.restore();
+});
+
+it('preserves the authenticated profile when a recheck is aborted', async () => {
+  const api = createAPI();
+  const mock = new MockAdapter(api);
+  mock.onPost(APIRoute.Login).reply(200, authInfo);
+  mock.onGet(APIRoute.Offers).reply(200, offers);
+  mock.onGet(APIRoute.Login).reply(() => new Promise(() => { /* Await cancellation. */ }));
+  const store = createStore(api);
+  await store.dispatch(login({email: authInfo.email, password: 'abc1'}));
+  const request = store.dispatch(checkAuth());
+  request.abort();
+  await request;
+  expect(store.getState().user.authStatus).toBe(AuthStatus.Auth);
+  expect(store.getState().user.profile?.email).toBe(authInfo.email);
   mock.restore();
 });
