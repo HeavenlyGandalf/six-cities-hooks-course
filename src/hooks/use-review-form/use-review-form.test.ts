@@ -1,3 +1,6 @@
+import {createElement, type PropsWithChildren} from 'react';
+import {Provider} from 'react-redux';
+import {createStore} from '../../store/store';
 import {act, renderHook} from '@testing-library/react';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {sendReview} from '../../services/review-api';
@@ -35,7 +38,12 @@ function deferSend() {
 }
 
 function renderReviewForm(offerId = OFFER_ID) {
-  return renderHook(({id}) => useReviewForm(id), {initialProps: {id: offerId}});
+  const store = createStore();
+  const wrapper = ({children}: PropsWithChildren) => {
+    const props = {store, children};
+    return createElement(Provider, props);
+  };
+  return renderHook(({id}) => useReviewForm(id), {initialProps: {id: offerId}, wrapper});
 }
 
 function renderFilledForm() {
@@ -102,7 +110,7 @@ describe('useReviewForm: submit', () => {
       result.current.submit();
     });
 
-    expect(sendReview).toHaveBeenCalledWith(OFFER_ID, {rating: RATING, text: VALID_TEXT});
+    expect(sendReview).toHaveBeenCalledWith(OFFER_ID, {rating: RATING, text: VALID_TEXT}, expect.any(Function));
     expect(result.current.isSubmitting).toBe(true);
   });
 
@@ -117,7 +125,7 @@ describe('useReviewForm: submit', () => {
       result.current.submit();
     });
 
-    expect(sendReview).toHaveBeenCalledWith(OFFER_ID, {rating: RATING, text: VALID_TEXT});
+    expect(sendReview).toHaveBeenCalledWith(OFFER_ID, {rating: RATING, text: VALID_TEXT}, expect.any(Function));
   });
 
   it('clears the form and removes the draft after success', async () => {

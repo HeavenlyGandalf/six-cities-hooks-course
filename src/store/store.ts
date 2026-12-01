@@ -10,6 +10,10 @@ import {checkAuth, login} from './user/thunks';
 import {fetchOffers} from './offers/api-actions';
 import {dropToken} from '../services/token';
 import {offersSlice} from './offers/offers';
+import {offerSlice} from './offer/offer';
+import {reviewsSlice} from './reviews/reviews';
+import {fetchOffer, fetchNearby} from './offer/thunks';
+import {fetchReviews, postReview} from './reviews/thunks';
 
 export function createStore(api: AxiosInstance = createAPI()) {
   const listener = createListenerMiddleware<RootState>();
@@ -23,17 +27,31 @@ export function createStore(api: AxiosInstance = createAPI()) {
       if (fetchOffers.rejected.match(action) && previous.offers.requestId !== action.meta.requestId) {
         return;
       }
+      if (fetchOffer.rejected.match(action) && previous.offer.sessionRequestId !== action.meta.requestId) {
+        return;
+      }
+      if (fetchNearby.rejected.match(action) && previous.offer.nearbySessionRequestId !== action.meta.requestId) {
+        return;
+      }
+      if (fetchReviews.rejected.match(action) && previous.reviews.sessionRequestId !== action.meta.requestId) {
+        return;
+      }
+      if (postReview.rejected.match(action) && previous.reviews.postSessionRequestId !== action.meta.requestId) {
+        return;
+      }
       dropToken(); dispatch(sessionEnded());
     },
   });
   return configureStore({
-    reducer: {[NameSpace.Offers]: offersSlice.reducer, user: userSlice.reducer, notifications: notificationsSlice.reducer},
+    reducer: {[NameSpace.Offers]: offersSlice.reducer, user: userSlice.reducer, notifications: notificationsSlice.reducer, offer: offerSlice.reducer, reviews: reviewsSlice.reducer},
     middleware: (getDefaultMiddleware) => getDefaultMiddleware({thunk: {extraArgument: api}}).prepend(listener.middleware),
   });
 }
 
 export type AppStore = ReturnType<typeof createStore>;
 export interface RootState {
+  offer: ReturnType<typeof offerSlice.reducer>;
+  reviews: ReturnType<typeof reviewsSlice.reducer>;
   offers: ReturnType<typeof offersSlice.reducer>;
   user: ReturnType<typeof userSlice.reducer>;
   notifications: ReturnType<typeof notificationsSlice.reducer>;

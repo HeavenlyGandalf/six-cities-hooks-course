@@ -2,6 +2,8 @@ import {checkAuth} from '../../store/user/thunks';
 import {authInfo} from '../../mocks/user';
 import {sessionEnded} from '../../store/user/session';
 import {createStore} from '../../store/store';
+import {createAPI} from '../../services/api';
+import {mockOfferApi} from '../../mocks/mock-offer-api';
 import {changeCity, fillOffers} from '../../store/offers/offers';
 import {offers} from '../../mocks/offers';
 import * as React from 'react';
@@ -69,7 +71,9 @@ const [offer] = fullOffers;
 
 function renderRoute(route: string, routes: RouteObject[] = createAppRoutes()) {
   const router = createMemoryRouter(routes, {initialEntries: [route]});
-  const store = createStore();
+  const api = createAPI();
+  mockOfferApi(api);
+  const store = createStore(api);
   store.dispatch(sessionEnded());
   store.dispatch(fillOffers(offers));
   render(<App router={router} store={store} />);
@@ -102,17 +106,17 @@ describe('App routes', () => {
     expect(screen.getByRole('heading', {level: 1, name: 'Sign in'})).toBeInTheDocument();
   });
 
-  it('renders the offer page for an id from the mocks', () => {
+  it('renders the offer page from the server', async () => {
     renderRoute(`${AppRoute.Offer}/${offer.id}`);
 
-    expect(screen.getByRole('heading', {level: 1, name: offer.title})).toBeInTheDocument();
+    expect(await screen.findByRole('heading', {level: 1, name: offer.title})).toBeInTheDocument();
     expect(document.title).toBe(`Six Cities - ${offer.title}`);
   });
 
-  it.each(['/offer/unknown', '/abc'])('renders the 404 page at %s', (route) => {
+  it.each(['/offer/unknown', '/abc'])('renders the 404 page at %s', async (route) => {
     renderRoute(route);
 
-    expect(screen.getByRole('heading', {level: 1})).toHaveTextContent('404 Not Found');
+    expect(await screen.findByRole('heading', {level: 1, name: '404 Not Found'})).toBeInTheDocument();
   });
 
   it('opens an offer by its card title without reloading the document', async () => {
@@ -122,7 +126,7 @@ describe('App routes', () => {
     await user.click(screen.getByRole('link', {name: offer.title}));
 
     expect(router.state.location.pathname).toBe(`${AppRoute.Offer}/${offer.id}`);
-    expect(screen.getByRole('heading', {level: 1, name: offer.title})).toBeInTheDocument();
+    expect(await screen.findByRole('heading', {level: 1, name: offer.title})).toBeInTheDocument();
   });
 
   it('scrolls to the top when an offer opens from a card', async () => {
@@ -170,7 +174,7 @@ describe('transition navigation with the data router', () => {
     const router = renderRoute(AppRoute.Main);
     await act(() => router.navigate(`${AppRoute.Offer}/${offer.id}`));
     expect(addType).toHaveBeenLastCalledWith('forward');
-    expect(screen.getByRole('heading', {level: 1, name: offer.title})).toBeInTheDocument();
+    expect(await screen.findByRole('heading', {level: 1, name: offer.title})).toBeInTheDocument();
     await act(() => router.navigate(-1));
     await waitFor(() => {
       expect(addType).toHaveBeenLastCalledWith('backward');
@@ -179,7 +183,7 @@ describe('transition navigation with the data router', () => {
     await act(() => router.navigate(1));
     await waitFor(() => expect(screen.getByRole('heading', {level: 1, name: offer.title})).toBeInTheDocument());
     expect(addType).toHaveBeenLastCalledWith('forward');
-    expect(screen.getByRole('heading', {level: 1, name: offer.title})).toBeInTheDocument();
+    expect(await screen.findByRole('heading', {level: 1, name: offer.title})).toBeInTheDocument();
     addType.mockClear();
   });
 
@@ -267,6 +271,7 @@ describe('transition navigation with the data router', () => {
   it('delivers pathname POP after the native event task', async () => {
     const router = renderRoute(AppRoute.Main);
     await act(() => router.navigate(`${AppRoute.Offer}/${offer.id}`));
+    await screen.findByRole('heading', {level: 1, name: offer.title});
     vi.useFakeTimers();
     try {
       transitionProbe.routerUpdates = [];
@@ -284,6 +289,7 @@ describe('transition navigation with the data router', () => {
   it('cancels a pending POP when a newer navigation arrives', async () => {
     const router = renderRoute(AppRoute.Main);
     await act(() => router.navigate(`${AppRoute.Offer}/${offer.id}`));
+    await screen.findByRole('heading', {level: 1, name: offer.title});
     vi.useFakeTimers();
     try {
       transitionProbe.routerUpdates = [];
@@ -301,6 +307,7 @@ describe('transition navigation with the data router', () => {
   it('cancels a pending POP when RouterProvider unsubscribes', async () => {
     const router = renderRoute(AppRoute.Main);
     await act(() => router.navigate(`${AppRoute.Offer}/${offer.id}`));
+    await screen.findByRole('heading', {level: 1, name: offer.title});
     vi.useFakeTimers();
     try {
       transitionProbe.routerUpdates = [];

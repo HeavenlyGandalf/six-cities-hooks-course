@@ -1,4 +1,5 @@
-import {useReducer, useRef} from 'react';
+import {useEffect, useReducer, useRef} from 'react';
+import {useAppDispatch} from '../use-app-store/use-app-store';
 import {sendReview} from '../../services/review-api';
 import {EMPTY_REVIEW_DRAFT, isReviewDraft, isReviewTextValid, isReviewValid} from '../../utils/review';
 import {getReviewDraftKey} from '../../utils/storage-keys';
@@ -25,6 +26,7 @@ export interface ReviewFormControls {
 // Форма отзыва к предложению offerId. Оценка и текст - черновик в localStorage (H6),
 // статус отправки - конечный автомат на useReducer (review-form-reducer.ts).
 export function useReviewForm(offerId: string): ReviewFormControls {
+  const appDispatch = useAppDispatch();
   const [draft, setDraft, removeDraft] = usePersistentState(
     getReviewDraftKey(offerId),
     EMPTY_REVIEW_DRAFT,
@@ -34,6 +36,14 @@ export function useReviewForm(offerId: string): ReviewFormControls {
   // dispatch применится только к следующему рендеру, поэтому два Submit в одном такте
   // видят один и тот же status. ref меняется сразу и не даёт отправить отзыв дважды.
   const isSendingRef = useRef(false);
+  const ownerRef = useRef({active: true});
+  useEffect(() => {
+    const owner = {active: true};
+    ownerRef.current = owner;
+    return () => {
+      owner.active = false;
+    };
+  }, [offerId]);
 
   const {rating, text} = draft;
   const isValid = isReviewValid(rating, text);
@@ -66,13 +76,20 @@ export function useReviewForm(offerId: string): ReviewFormControls {
     isSendingRef.current = true;
     dispatch({type: 'submit'});
 
-    sendReview(offerId, {rating, text: text.trim()})
+    const owner = ownerRef.current;
+    sendReview(offerId, {rating, text: text.trim()}, appDispatch)
       .then(
         () => {
+          if (!owner.active) {
+            return;
+          }
           removeDraft();
           dispatch({type: 'succeed'});
         },
         () => {
+          if (!owner.active) {
+            return;
+          }
           dispatch({type: 'fail'});
         },
       )

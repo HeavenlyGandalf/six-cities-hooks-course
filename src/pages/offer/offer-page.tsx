@@ -1,4 +1,4 @@
-import type {JSX} from 'react';
+import {useEffect, useState, type JSX} from 'react';
 import {useParams} from 'react-router';
 import Footer from '../../components/footer/footer';
 import Header from '../../components/header/connected-header';
@@ -7,25 +7,31 @@ import OfferGallery from '../../components/offer-gallery/offer-gallery';
 import OfferHost from '../../components/offer-host/offer-host';
 import OfferReviews from '../../components/offer-reviews/offer-reviews';
 import OffersList from '../../components/offers-list/offers-list';
-import {CURRENCY_SIGN, NEARBY_COUNT, UiText} from '../../const';
-import {fullOffers} from '../../mocks/offer';
-import {offers} from '../../mocks/offers';
-import {reviews} from '../../mocks/reviews';
-import {stubUser} from '../../mocks/user';
-import type {Offer} from '../../types/offer';
+import {AuthStatus, RequestStatus, CURRENCY_SIGN, NEARBY_COUNT, UiText} from '../../const';
+import type {Offer, OfferPreview} from '../../types/offer';
+import type {Review} from '../../types/review';
+import type {UserProfile} from '../../types/user';
+import {useAppDispatch, useAppSelector} from '../../hooks/use-app-store/use-app-store';
+import {fetchOffer, fetchNearby} from '../../store/offer/thunks';
+import {fetchReviews} from '../../store/reviews/thunks';
+import {selectOfferState} from '../../store/offer/selectors';
+import {selectReviewsState} from '../../store/reviews/selectors';
+import {selectAuthStatus, selectUser} from '../../store/user/selectors';
+import ErrorScreen from '../../components/error-screen/error-screen';
+import Loader from '../../components/loader/loader';
 import {capitalize, formatPageTitle, pluralize} from '../../utils/format';
-import {getNearOffers} from '../../utils/offers';
 import {getRatingWidth} from '../../utils/rating';
 import NotFoundPage from '../not-found/not-found-page';
 
 interface OfferContentProps {
   offer: Offer;
+  nearOffers: OfferPreview[];
+  reviews: Review[];
+  user: UserProfile | null;
 }
 
-// Предложение, отзывы и соседние пока из моков; загрузка с сервера - этап 7.
-function OfferContent({offer}: OfferContentProps): JSX.Element {
+function OfferContent({offer, nearOffers, reviews, user}: OfferContentProps): JSX.Element {
   const {title, type, price, isFavorite, isPremium, rating, description, bedrooms, goods, host, images, maxAdults} = offer;
-  const nearOffers = getNearOffers(offers, offer.id, NEARBY_COUNT);
   const bookmarkClassName = `bookmark offer-summary__bookmark${isFavorite ? ' bookmark--active' : ''}`;
 
   return (
@@ -87,7 +93,7 @@ function OfferContent({offer}: OfferContentProps): JSX.Element {
               <OfferHost host={host} description={description} />
             </section>
 
-            <OfferReviews offerId={offer.id} reviews={reviews} user={stubUser} />
+            <OfferReviews offerId={offer.id} reviews={reviews} user={user} />
           </div>
         </div>
 
@@ -106,17 +112,63 @@ function OfferContent({offer}: OfferContentProps): JSX.Element {
   );
 }
 
-// id берётся из адреса /offer/:id. Неизвестный id - та же 404, что и для неизвестного адреса.
+// Все три ответа должны принадлежать id из адреса; старое содержимое скрыто сразу.
 function OfferPage(): JSX.Element {
   const {id} = useParams();
-  const offer = fullOffers.find((item) => item.id === id);
+  const dispatch = useAppDispatch();
+  const offer = useAppSelector(selectOfferState);
+  const reviews = useAppSelector(selectReviewsState);
+  const user = useAppSelector(selectUser);
+  const authStatus = useAppSelector(selectAuthStatus);
+  const [attempt, setAttempt] = useState(0);
+  // Store может ещё содержать успех прежнего mount с тем же id.
+  const [loadRun, setLoadRun] = useState<{id: string; attempt: number} | null>(null);
 
-  if (!offer) {
+  useEffect(() => {
+    if (!id) {
+      return undefined;
+    }
+    const requests = [dispatch(fetchOffer(id)), dispatch(fetchNearby(id)), dispatch(fetchReviews(id))];
+    let active = true;
+    void requests[0].then(() => {
+      if (active) {
+        setLoadRun({id, attempt});
+      }
+    });
+    return () => {
+      active = false;
+      requests.forEach((request) => {
+        request.abort();
+      });
+    };
+  }, [dispatch, id, attempt]);
+
+  if (!id) {
     return <NotFoundPage />;
   }
-
-  // key={offer.id}: при переходе на другое предложение состояние содержимого создаётся заново.
-  return <OfferContent key={offer.id} offer={offer} />;
+  if (loadRun?.id !== id || loadRun.attempt !== attempt) {
+    return <Loader />;
+  }
+  const matchesId = offer.offerId === id && reviews.offerId === id;
+  if (matchesId && offer.status === RequestStatus.NotFound) {
+    return <NotFoundPage />;
+  }
+  if (!matchesId || offer.status === RequestStatus.Idle || offer.status === RequestStatus.Loading) {
+    return <Loader />;
+  }
+  if ([offer.status, offer.nearbyStatus, reviews.status].includes(RequestStatus.Error)) {
+    return (
+      <ErrorScreen
+        onRetry={() => {
+          setAttempt((previous) => previous + 1);
+        }}
+      />
+    );
+  }
+  if (!offer.data || [offer.status, offer.nearbyStatus, reviews.status].some((status) => status !== RequestStatus.Success)) {
+    return <Loader />;
+  }
+  return <OfferContent key={id} offer={offer.data} nearOffers={offer.nearby.slice(0, NEARBY_COUNT)} reviews={reviews.data} user={authStatus === AuthStatus.Auth ? user : null} />;
 }
 
 export default OfferPage;
