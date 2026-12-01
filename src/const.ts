@@ -198,9 +198,9 @@ export const RESET_SEARCH_NAVIGATION = 'reset-search';
 export const BACKEND_URL = 'https://14.design.htmlacademy.pro/six-cities';
 export const REQUEST_TIMEOUT_MS = 5000;
 export const API_JITTER_MAX_MS = 2000;
-export const APIRoute = {Offers: '/offers', Login: '/login', Logout: '/logout'} as const;
+export const APIRoute = {Offers: '/offers', Comments: '/comments', Nearby: '/nearby', Login: '/login', Logout: '/logout'} as const;
 export const RequestStatus = {
-  Idle: 'idle', Loading: 'loading', Success: 'success', Error: 'error',
+  Idle: 'idle', Loading: 'loading', Success: 'success', Error: 'error', NotFound: 'not-found',
 } as const;
 
 export const TOKEN_KEY = 'six-cities-token';
