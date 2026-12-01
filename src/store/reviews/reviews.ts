@@ -22,7 +22,9 @@ export const reviewsSlice = createSlice({
   name: 'reviews', initialState, reducers: {},
   extraReducers: (builder) => {
     builder.addCase(fetchReviews.pending, (state, action) => {
-      if (state.offerId !== action.meta.arg) { Object.assign(state, initialState); }
+      if (state.offerId !== action.meta.arg) {
+        Object.assign(state, initialState);
+      }
       state.offerId = action.meta.arg;
       state.data = [];
       state.status = RequestStatus.Loading;
@@ -30,22 +32,32 @@ export const reviewsSlice = createSlice({
       state.requestId = action.meta.requestId;
       state.sessionRequestId = action.meta.requestId;
     }).addCase(fetchReviews.fulfilled, (state, action) => {
-      if (state.offerId !== action.meta.arg || state.requestId !== action.meta.requestId) { return; }
+      if (state.offerId !== action.meta.arg || state.requestId !== action.meta.requestId) {
+        return;
+      }
       state.data = action.payload;
       state.status = RequestStatus.Success;
       state.requestId = null;
     }).addCase(fetchReviews.rejected, (state, action) => {
-      if (state.offerId !== action.meta.arg || state.requestId !== action.meta.requestId) { return; }
+      if (state.offerId !== action.meta.arg || state.requestId !== action.meta.requestId) {
+        return;
+      }
       state.requestId = null;
       state.status = action.meta.aborted ? RequestStatus.Idle : RequestStatus.Error;
       state.error = action.meta.aborted ? null : action.payload ?? null;
     }).addCase(postReview.pending, (state, action) => {
-      if (state.offerId !== action.meta.arg.offerId) { return; }
+      if (state.offerId !== action.meta.arg.offerId) {
+        return;
+      }
       state.postRequestId = action.meta.requestId;
       state.postSessionRequestId = action.meta.requestId;
     }).addCase(postReview.fulfilled, (state, action) => {
-      if (state.offerId !== action.meta.arg.offerId || state.postRequestId !== action.meta.requestId) { return; }
-      if (!state.data.some((review) => review.id === action.payload.id)) { state.data.push(action.payload); }
+      if (state.offerId !== action.meta.arg.offerId || state.postRequestId !== action.meta.requestId) {
+        return;
+      }
+      if (!state.data.some((review) => review.id === action.payload.id)) {
+        state.data.push(action.payload);
+      }
       state.postRequestId = null;
     }).addCase(postReview.rejected, (state, action) => {
       if (state.offerId === action.meta.arg.offerId && state.postRequestId === action.meta.requestId) {

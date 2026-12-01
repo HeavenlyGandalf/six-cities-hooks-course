@@ -30,7 +30,9 @@ export const offerSlice = createSlice({
   name: 'offer', initialState, reducers: {},
   extraReducers: (builder) => {
     builder.addCase(fetchOffer.pending, (state, action) => {
-      if (state.offerId !== action.meta.arg) { Object.assign(state, initialState); }
+      if (state.offerId !== action.meta.arg) {
+        Object.assign(state, initialState);
+      }
       state.offerId = action.meta.arg;
       state.data = null;
       state.error = null;
@@ -38,35 +40,54 @@ export const offerSlice = createSlice({
       state.requestId = action.meta.requestId;
       state.sessionRequestId = action.meta.requestId;
     }).addCase(fetchNearby.pending, (state, action) => {
-      if (state.offerId !== action.meta.arg) { Object.assign(state, initialState); }
+      if (state.offerId !== action.meta.arg) {
+        Object.assign(state, initialState);
+      }
       state.offerId = action.meta.arg;
       state.nearby = [];
       state.nearbyStatus = RequestStatus.Loading;
       state.nearbyRequestId = action.meta.requestId;
       state.nearbySessionRequestId = action.meta.requestId;
     }).addCase(fetchOffer.fulfilled, (state, action) => {
-      if (state.offerId !== action.meta.arg || state.requestId !== action.meta.requestId) { return; }
+      if (state.offerId !== action.meta.arg || state.requestId !== action.meta.requestId) {
+        return;
+      }
       state.data = {...action.payload, isFavorite: state.resetFavoriteRequestId === action.meta.requestId ? false : action.payload.isFavorite};
       state.status = RequestStatus.Success;
       state.requestId = null;
     }).addCase(fetchNearby.fulfilled, (state, action) => {
-      if (state.offerId !== action.meta.arg || state.nearbyRequestId !== action.meta.requestId) { return; }
+      if (state.offerId !== action.meta.arg || state.nearbyRequestId !== action.meta.requestId) {
+        return;
+      }
       state.nearby = action.payload.map((offer) => ({...offer, isFavorite: state.resetNearbyRequestId === action.meta.requestId ? false : offer.isFavorite}));
       state.nearbyStatus = RequestStatus.Success;
       state.nearbyRequestId = null;
     }).addCase(fetchOffer.rejected, (state, action) => {
-      if (state.offerId !== action.meta.arg || state.requestId !== action.meta.requestId) { return; }
+      if (state.offerId !== action.meta.arg || state.requestId !== action.meta.requestId) {
+        return;
+      }
       state.requestId = null;
-      state.status = action.meta.aborted ? RequestStatus.Idle : action.payload?.kind === 'not-found' ? RequestStatus.NotFound : RequestStatus.Error;
+      state.status = RequestStatus.Error;
+      if (action.meta.aborted) {
+        state.status = RequestStatus.Idle;
+      } else if (action.payload?.kind === 'not-found') {
+        state.status = RequestStatus.NotFound;
+      }
       state.error = action.meta.aborted ? null : action.payload ?? null;
     }).addCase(fetchNearby.rejected, (state, action) => {
-      if (state.offerId !== action.meta.arg || state.nearbyRequestId !== action.meta.requestId) { return; }
+      if (state.offerId !== action.meta.arg || state.nearbyRequestId !== action.meta.requestId) {
+        return;
+      }
       state.nearbyRequestId = null;
       state.nearbyStatus = action.meta.aborted ? RequestStatus.Idle : RequestStatus.Error;
       state.error = action.meta.aborted ? null : action.payload ?? null;
     }).addMatcher(isAnyOf(sessionEnded, login.pending), (state) => {
-      if (state.data) { state.data.isFavorite = false; }
-      state.nearby.forEach((offer) => { offer.isFavorite = false; });
+      if (state.data) {
+        state.data.isFavorite = false;
+      }
+      state.nearby.forEach((offer) => {
+        offer.isFavorite = false;
+      });
       state.resetFavoriteRequestId = state.requestId;
       state.resetNearbyRequestId = state.nearbyRequestId;
       state.sessionRequestId = null;

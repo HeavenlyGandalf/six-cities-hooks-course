@@ -16,7 +16,9 @@ export const fetchOffer = createAsyncThunk<Offer, string, ApiThunkConfig>('offer
   try {
     return (await extra.get<Offer>(`${APIRoute.Offers}/${id}`, {signal})).data;
   } catch (error) {
-    if (axios.isCancel(error)) { throw error; }
+    if (axios.isCancel(error)) {
+      throw error;
+    }
     return rejectWithValue(apiFailure(error));
   }
 });
@@ -24,7 +26,9 @@ export const fetchNearby = createAsyncThunk<OfferPreview[], string, ApiThunkConf
   try {
     return (await extra.get<OfferPreview[]>(`${APIRoute.Offers}/${id}${APIRoute.Nearby}`, {signal})).data;
   } catch (error) {
-    if (axios.isCancel(error)) { throw error; }
+    if (axios.isCancel(error)) {
+      throw error;
+    }
     return rejectWithValue(apiFailure(error));
   }
 });

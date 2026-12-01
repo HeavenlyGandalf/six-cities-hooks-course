@@ -9,7 +9,9 @@ export const fetchReviews = createAsyncThunk<Review[], string, ApiThunkConfig>('
   try {
     return (await extra.get<Review[]>(`${APIRoute.Comments}/${id}`, {signal})).data;
   } catch (error) {
-    if (axios.isCancel(error)) { throw error; }
+    if (axios.isCancel(error)) {
+      throw error;
+    }
     return rejectWithValue(apiFailure(error));
   }
 });
@@ -17,7 +19,9 @@ export const postReview = createAsyncThunk<Review, ReviewSubmission, ApiThunkCon
   try {
     return (await extra.post<Review>(`${APIRoute.Comments}/${offerId}`, {comment: comment.trim(), rating}, {signal})).data;
   } catch (error) {
-    if (axios.isCancel(error)) { throw error; }
+    if (axios.isCancel(error)) {
+      throw error;
+    }
     return rejectWithValue(apiFailure(error));
   }
 });

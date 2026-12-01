@@ -123,16 +123,32 @@ function OfferPage(): JSX.Element {
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (!id) { return; }
+    if (!id) {
+      return undefined;
+    }
     const requests = [dispatch(fetchOffer(id)), dispatch(fetchNearby(id)), dispatch(fetchReviews(id))];
-    return () => { requests.forEach((request) => request.abort()); };
+    return () => {
+      requests.forEach((request) => {
+        request.abort();
+      });
+    };
   }, [dispatch, id, attempt]);
 
-  if (!id) { return <NotFoundPage />; }
+  if (!id) {
+    return <NotFoundPage />;
+  }
   const matchesId = offer.offerId === id && reviews.offerId === id;
-  if (matchesId && offer.status === RequestStatus.NotFound) { return <NotFoundPage />; }
+  if (matchesId && offer.status === RequestStatus.NotFound) {
+    return <NotFoundPage />;
+  }
   if (matchesId && [offer.status, offer.nearbyStatus, reviews.status].includes(RequestStatus.Error)) {
-    return <ErrorScreen onRetry={() => setAttempt((previous) => previous + 1)} />;
+    return (
+      <ErrorScreen
+        onRetry={() => {
+          setAttempt((previous) => previous + 1);
+        }}
+      />
+    );
   }
   if (!matchesId || !offer.data || [offer.status, offer.nearbyStatus, reviews.status].some((status) => status !== RequestStatus.Success)) {
     return <Loader />;

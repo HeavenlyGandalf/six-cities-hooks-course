@@ -10,7 +10,14 @@ export const notificationsSlice = createSlice({
   extraReducers: (builder) => {
     builder.addMatcher(isAnyOf(login.rejected, logout.rejected, postReview.rejected), (state, action) => {
       if (!action.meta.aborted) {
-        state.push({id: action.meta.requestId, message: postReview.rejected.match(action) ? UiText.ReviewSubmitError : login.rejected.match(action) ? AuthText.LoginError : AuthText.LogoutError});
+        let message: string = UiText.ReviewSubmitError;
+        if (login.rejected.match(action)) {
+          message = AuthText.LoginError;
+        }
+        if (logout.rejected.match(action)) {
+          message = AuthText.LogoutError;
+        }
+        state.push({id: action.meta.requestId, message});
       }
     });
   },

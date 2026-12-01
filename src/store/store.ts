@@ -27,10 +27,18 @@ export function createStore(api: AxiosInstance = createAPI()) {
       if (fetchOffers.rejected.match(action) && previous.offers.requestId !== action.meta.requestId) {
         return;
       }
-      if (fetchOffer.rejected.match(action) && previous.offer.sessionRequestId !== action.meta.requestId) { return; }
-      if (fetchNearby.rejected.match(action) && previous.offer.nearbySessionRequestId !== action.meta.requestId) { return; }
-      if (fetchReviews.rejected.match(action) && previous.reviews.sessionRequestId !== action.meta.requestId) { return; }
-      if (postReview.rejected.match(action) && previous.reviews.postSessionRequestId !== action.meta.requestId) { return; }
+      if (fetchOffer.rejected.match(action) && previous.offer.sessionRequestId !== action.meta.requestId) {
+        return;
+      }
+      if (fetchNearby.rejected.match(action) && previous.offer.nearbySessionRequestId !== action.meta.requestId) {
+        return;
+      }
+      if (fetchReviews.rejected.match(action) && previous.reviews.sessionRequestId !== action.meta.requestId) {
+        return;
+      }
+      if (postReview.rejected.match(action) && previous.reviews.postSessionRequestId !== action.meta.requestId) {
+        return;
+      }
       dropToken(); dispatch(sessionEnded());
     },
   });

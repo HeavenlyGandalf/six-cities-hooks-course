@@ -39,7 +39,10 @@ function deferSend() {
 
 function renderReviewForm(offerId = OFFER_ID) {
   const store = createStore();
-  const wrapper = ({children}: PropsWithChildren) => createElement(Provider, {store, children});
+  const wrapper = ({children}: PropsWithChildren) => {
+    const props = {store, children};
+    return createElement(Provider, props);
+  };
   return renderHook(({id}) => useReviewForm(id), {initialProps: {id: offerId}, wrapper});
 }
 
