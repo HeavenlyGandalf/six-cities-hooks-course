@@ -46,8 +46,9 @@ export const userSlice = createSlice({
         }
         state.requestId = null;
         state.status = action.meta.aborted ? RequestStatus.Idle : RequestStatus.Error;
-        if (checkAuth.rejected.match(action)) {
+        if (checkAuth.rejected.match(action) && !action.meta.aborted) {
           state.authStatus = AuthStatus.NoAuth;
+          state.profile = null;
         }
       });
   },

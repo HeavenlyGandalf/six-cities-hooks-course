@@ -7,15 +7,18 @@ import {AppRoute, PageTitle, UiText} from '../../const';
 import {offers} from '../../mocks/offers';
 import {formatPageTitle} from '../../utils/format';
 import {groupByCity} from '../../utils/offers';
+import {useAppSelector} from '../../hooks/use-app-store/use-app-store';
+import {selectFavoriteCount} from '../../store/offers/selectors';
 
 // Пустое состояние (favorites-empty.html) появится в истории 8.2.
 function FavoritesPage(): JSX.Element {
+  const favoriteCount = useAppSelector(selectFavoriteCount);
   const favoriteOffers = offers.filter((offer) => offer.isFavorite);
   const groups = groupByCity(favoriteOffers);
 
   return (
     <div className="page">
-      <title>{formatPageTitle(`${PageTitle.Favorites} (${String(favoriteOffers.length)})`)}</title>
+      <title>{formatPageTitle(`${PageTitle.Favorites} (${String(favoriteCount)})`)}</title>
       <Header />
 
       <main className="page__main">
