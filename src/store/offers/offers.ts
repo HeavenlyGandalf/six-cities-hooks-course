@@ -92,7 +92,7 @@ export const offersSlice = createSlice({
         state.requestId = null;
       })
       .addCase(fetchOffers.rejected, (state, action) => {
-      forgetFavoriteFetch(state.sync, action.meta.requestId);
+        forgetFavoriteFetch(state.sync, action.meta.requestId);
         if (state.requestId !== action.meta.requestId) {
           return;
         }
