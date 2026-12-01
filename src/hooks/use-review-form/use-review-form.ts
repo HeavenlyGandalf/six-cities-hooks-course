@@ -1,10 +1,38 @@
-import {useEffect, useReducer, useRef} from 'react';
+import {startTransition, useActionState, use, useEffect, useRef, useState} from 'react';
+import {NavigationRouterContext} from '../../contexts/navigation-router-context';
+import type {ReviewDraft} from '../../types/review';
 import {useAppDispatch} from '../use-app-store/use-app-store';
 import {sendReview} from '../../services/review-api';
 import {EMPTY_REVIEW_DRAFT, isReviewDraft, isReviewTextValid, isReviewValid} from '../../utils/review';
 import {getReviewDraftKey} from '../../utils/storage-keys';
 import {usePersistentState} from '../use-persistent-state/use-persistent-state';
-import {initialReviewFormState, reviewFormReducer} from './review-form-reducer';
+
+interface SubmissionOwner {
+  active: boolean;
+  cancelled: Promise<void>;
+  cancel: () => void;
+}
+
+function createSubmissionOwner(): SubmissionOwner {
+  let cancel: () => void = () => undefined;
+  const cancelled = new Promise<void>((resolve) => {
+    cancel = resolve;
+  });
+  return {active: true, cancelled, cancel};
+}
+
+interface Submission {
+  rating: number;
+  draft: ReviewDraft;
+  owner: SubmissionOwner;
+  finish: () => void;
+}
+
+interface SubmissionResult {
+  draft: ReviewDraft;
+  owner: SubmissionOwner;
+  isError: boolean;
+}
 
 export interface ReviewFormControls {
   rating: number | null;
@@ -21,29 +49,47 @@ export interface ReviewFormControls {
   changeText: (text: string) => void;
   blurText: () => void;
   submit: () => void;
+  formAction: () => Promise<void>;
 }
 
 // Форма отзыва к предложению offerId. Оценка и текст - черновик в localStorage (H6),
-// статус отправки - конечный автомат на useReducer (review-form-reducer.ts).
+// результат и ожидание отправки - useActionState.
 export function useReviewForm(offerId: string): ReviewFormControls {
   const appDispatch = useAppDispatch();
+  const router = use(NavigationRouterContext);
   const [draft, setDraft, removeDraft] = usePersistentState(
     getReviewDraftKey(offerId),
     EMPTY_REVIEW_DRAFT,
     isReviewDraft,
   );
-  const [state, dispatch] = useReducer(reviewFormReducer, initialReviewFormState);
+  const [isTextTouched, setIsTextTouched] = useState(false);
   // dispatch применится только к следующему рендеру, поэтому два Submit в одном такте
   // видят один и тот же status. ref меняется сразу и не даёт отправить отзыв дважды.
   const isSendingRef = useRef(false);
-  const ownerRef = useRef({active: true});
+  const [initialOwner] = useState(createSubmissionOwner);
+  const ownerRef = useRef(initialOwner);
   useEffect(() => {
-    const owner = {active: true};
+    const owner = createSubmissionOwner();
     ownerRef.current = owner;
+    const pathname = router?.state.location.pathname;
+    // Ожидающий action и переход маршрута разделяют React transition. Завершаем
+    // владение до commit навигации: иначе commit ожидал бы POST, а cleanup — commit.
+    const unsubscribe = router?.subscribe(({location}) => {
+      const currentOwner = ownerRef.current;
+      if (location.pathname !== pathname) {
+        currentOwner.active = false;
+        currentOwner.cancel();
+      } else if (!currentOwner.active) {
+        // Быстрый уход и возврат могут произойти до размонтирования формы.
+        ownerRef.current = createSubmissionOwner();
+      }
+    });
     return () => {
-      owner.active = false;
+      unsubscribe?.();
+      ownerRef.current.active = false;
+      ownerRef.current.cancel();
     };
-  }, [offerId]);
+  }, [offerId, router]);
 
   const {rating, text} = draft;
   const isValid = isReviewValid(rating, text);
@@ -53,7 +99,6 @@ export function useReviewForm(offerId: string): ReviewFormControls {
       return;
     }
     setDraft({...draft, rating: nextRating});
-    dispatch({type: 'edit'});
   };
 
   const changeText = (nextText: string) => {
@@ -61,53 +106,68 @@ export function useReviewForm(offerId: string): ReviewFormControls {
       return;
     }
     setDraft({...draft, text: nextText});
-    dispatch({type: 'edit'});
   };
 
+  const [result, dispatchAction, isPending] = useActionState<SubmissionResult | null, Submission>(
+    async (_previousResult, submission) => {
+      const {draft: submittedDraft, rating: submittedRating, owner, finish} = submission;
+      try {
+        // Уход завершает React action, но не отменяет POST и его правила Redux.
+        // Поздний ответ уже не владеет черновиком.
+        await Promise.race([sendReview(offerId, {
+          rating: submittedRating,
+          text: submittedDraft.text.trim(),
+        }, appDispatch), owner.cancelled]);
+        if (owner.active) {
+          removeDraft();
+          setIsTextTouched(false);
+        }
+        return {draft: submittedDraft, owner, isError: false};
+      } catch {
+        return {draft: submittedDraft, owner, isError: true};
+      } finally {
+        isSendingRef.current = false;
+        finish();
+      }
+    },
+    null,
+  );
+
   const blurText = () => {
-    dispatch({type: 'blurText'});
+    if (!isSendingRef.current) {
+      setIsTextTouched(true);
+    }
+  };
+
+  const formAction = (): Promise<void> => {
+    if (isSendingRef.current || !ownerRef.current.active || rating === null || !isValid) {
+      return Promise.resolve();
+    }
+    // Резервируем отправку до dispatch: React ставит actions в очередь, поэтому
+    // проверка только внутри action пропустила бы повтор после первого ответа.
+    isSendingRef.current = true;
+    return new Promise<void>((finish) => {
+      dispatchAction({draft, rating, owner: ownerRef.current, finish});
+    });
   };
 
   const submit = () => {
-    // rating === null уже входит в !isValid, проверка нужна TypeScript, чтобы сузить тип.
-    if (isSendingRef.current || rating === null || !isValid) {
-      return;
-    }
-    isSendingRef.current = true;
-    dispatch({type: 'submit'});
-
-    const owner = ownerRef.current;
-    sendReview(offerId, {rating, text: text.trim()}, appDispatch)
-      .then(
-        () => {
-          if (!owner.active) {
-            return;
-          }
-          removeDraft();
-          dispatch({type: 'succeed'});
-        },
-        () => {
-          if (!owner.active) {
-            return;
-          }
-          dispatch({type: 'fail'});
-        },
-      )
-      .finally(() => {
-        isSendingRef.current = false;
-      });
+    startTransition(() => {
+      void formAction();
+    });
   };
 
   return {
     rating,
     text,
     isValid,
-    isSubmitting: state.status === 'submitting',
-    isError: state.status === 'error',
-    hasTextError: state.isTextTouched && text !== '' && !isReviewTextValid(text),
+    isSubmitting: isPending,
+    isError: !isPending && result?.isError === true && result.owner.active && result.draft === draft,
+    hasTextError: isTextTouched && text !== '' && !isReviewTextValid(text),
     changeRating,
     changeText,
     blurText,
     submit,
+    formAction,
   };
 }

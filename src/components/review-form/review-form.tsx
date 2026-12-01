@@ -1,5 +1,6 @@
-import type {ChangeEvent, JSX, SubmitEvent} from 'react';
+import type {ChangeEvent, JSX} from 'react';
 import {RATING_TITLES, ReviewLength, UiText} from '../../const';
+import ReviewSubmitButton from './review-submit-button';
 import {useReviewForm} from '../../hooks/use-review-form/use-review-form';
 
 // Строк в поле отзыва, как в вёрстке (course/markup/offer.html).
@@ -13,12 +14,13 @@ interface ReviewFormProps {
   offerId: string;
 }
 
-// Оценка и текст - черновик в localStorage (H6), отправка - конечный автомат (H8).
+// Оценка и текст управляются черновиком H6; React action отправляет отзыв.
+// Нативный reset после action отменён: только успешный POST очищает черновик.
 // Во время отправки fieldset блокирует всё внутри, повторный Submit ничего не отправляет.
 function ReviewForm({offerId}: ReviewFormProps): JSX.Element {
   const {
     rating, text, isValid, isSubmitting, isError, hasTextError,
-    changeRating, changeText, blurText, submit,
+    changeRating, changeText, blurText, formAction,
   } = useReviewForm(offerId);
 
   const handleRatingChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -29,13 +31,15 @@ function ReviewForm({offerId}: ReviewFormProps): JSX.Element {
     changeText(event.target.value);
   };
 
-  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    submit();
-  };
-
   return (
-    <form className="review-form" action="#" method="post" aria-busy={isSubmitting || undefined} onSubmit={handleSubmit}>
+    <form
+      className="review-form"
+      action={formAction}
+      aria-busy={isSubmitting || undefined}
+      onReset={(event) => {
+        event.preventDefault();
+      }}
+    >
       <h3 className="review-form__title">{UiText.YourReview}</h3>
       {/* disabled на fieldset блокирует звёзды, текст и кнопку разом (course/markup/states.html). */}
       <fieldset className="review-form__body" disabled={isSubmitting}>
@@ -82,16 +86,7 @@ function ReviewForm({offerId}: ReviewFormProps): JSX.Element {
           <p className="review-form__hint" id={HINT_ID}>
             {UiText.ReviewHint} <b>{UiText.ReviewHintMin}</b>.
           </p>
-          <button
-            className="button review-form__submit"
-            type="submit"
-            disabled={!isValid}
-            aria-busy={isSubmitting || undefined}
-            aria-describedby={isError ? SUBMIT_ERROR_ID : undefined}
-          >
-            {isSubmitting && <span className="spinner spinner--small" aria-hidden="true" />}
-            {isSubmitting ? UiText.Sending : UiText.Submit}
-          </button>
+          <ReviewSubmitButton isValid={isValid} errorId={isError ? SUBMIT_ERROR_ID : undefined} />
         </div>
         {isError && <p className="form-error" id={SUBMIT_ERROR_ID} role="alert">{UiText.ReviewSubmitError}</p>}
       </fieldset>
