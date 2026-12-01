@@ -1,0 +1,56 @@
+import type {ActionReducerMapBuilder} from '@reduxjs/toolkit';
+import type {Offer, OfferPreview} from '../../types/offer';
+import {toggleFavorite} from './thunks';
+
+interface PendingFavorite {requestId: string; previous: boolean}
+export interface FavoriteSync {
+  pending: Record<string, PendingFavorite>;
+  flags: Record<string, {value: boolean; revision: number}>;
+  revision: number;
+  snapshots: Record<string, number>;
+}
+export const createFavoriteSync = (): FavoriteSync => ({pending: {}, flags: {}, revision: 0, snapshots: {}});
+type FavoriteItem = Pick<OfferPreview | Offer, 'id' | 'isFavorite'>;
+export function rememberFavoriteFetch(sync: FavoriteSync, requestId: string) {
+  sync.snapshots[requestId] = sync.revision;
+}
+export function mergeFavoriteFlags<T extends FavoriteItem>(sync: FavoriteSync, items: T[], requestId: string): T[] {
+  const revision = sync.snapshots[requestId] ?? sync.revision;
+  delete sync.snapshots[requestId];
+  return items.map((item) => {
+    const flag = sync.flags[item.id];
+    return flag && (flag.revision > revision || sync.pending[item.id]) ? {...item, isFavorite: flag.value} : item;
+  });
+}
+interface SyncedState {sync: FavoriteSync}
+// Each slice owns its own guards: a late lifecycle action cannot revive an old session.
+export function addFavoriteCases<S extends SyncedState>(builder: ActionReducerMapBuilder<S>, items: (state: S) => FavoriteItem[]) {
+  builder.addCase(toggleFavorite.pending, (draft, action) => {
+    const state = draft as S;
+    const {offerId, status} = action.meta.arg;
+    const entries = items(state);
+    state.sync.pending[offerId] = {requestId: action.meta.requestId, previous: entries.find((item) => item.id === offerId)?.isFavorite ?? !status};
+    state.sync.flags[offerId] = {value: status, revision: ++state.sync.revision};
+    entries.filter((item) => item.id === offerId).forEach((item) => { item.isFavorite = status; });
+  }).addCase(toggleFavorite.fulfilled, (draft, action) => {
+    const state = draft as S;
+    const {offerId} = action.meta.arg;
+    if (state.sync.pending[offerId]?.requestId !== action.meta.requestId) {
+      return;
+    }
+    const value = action.payload.isFavorite;
+    state.sync.flags[offerId] = {value, revision: ++state.sync.revision};
+    items(state).filter((item) => item.id === offerId).forEach((item) => { item.isFavorite = value; });
+    delete state.sync.pending[offerId];
+  }).addCase(toggleFavorite.rejected, (draft, action) => {
+    const state = draft as S;
+    const {offerId} = action.meta.arg;
+    const pending = state.sync.pending[offerId];
+    if (pending?.requestId !== action.meta.requestId) {
+      return;
+    }
+    state.sync.flags[offerId] = {value: pending.previous, revision: ++state.sync.revision};
+    items(state).filter((item) => item.id === offerId).forEach((item) => { item.isFavorite = pending.previous; });
+    delete state.sync.pending[offerId];
+  });
+}

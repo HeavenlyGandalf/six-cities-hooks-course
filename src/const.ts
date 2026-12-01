@@ -141,6 +141,9 @@ export const UiText = {
   NotFoundBackText: 'Let\u2019s get you back to the places to stay.',
   BackToMain: 'Back to main page',
   FavoritesTitle: 'Saved listing',
+  FavoritesEmpty: 'Nothing yet saved',
+  FavoritesEmptyText: 'Save properties to narrow down search or plan your future trips.',
+  FavoriteError: 'Could not add to favorites. Try again',
   PhotosLabel: 'Photos',
   Photo: 'photo',
   BookingLabel: 'Booking',
@@ -195,7 +198,7 @@ export const RESET_SEARCH_NAVIGATION = 'reset-search';
 export const BACKEND_URL = 'https://14.design.htmlacademy.pro/six-cities';
 export const REQUEST_TIMEOUT_MS = 5000;
 export const API_JITTER_MAX_MS = 2000;
-export const APIRoute = {Offers: '/offers', Comments: '/comments', Nearby: '/nearby', Login: '/login', Logout: '/logout'} as const;
+export const APIRoute = {Offers: '/offers', Favorite: '/favorite', Comments: '/comments', Nearby: '/nearby', Login: '/login', Logout: '/logout'} as const;
 export const RequestStatus = {
   Idle: 'idle', Loading: 'loading', Success: 'success', Error: 'error', NotFound: 'not-found',
 } as const;
