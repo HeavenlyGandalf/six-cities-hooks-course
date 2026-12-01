@@ -1,3 +1,4 @@
+import {NavigationRouterContext} from '../../contexts/navigation-router-context';
 import ToastRegion from '../toast-region/toast-region';
 import {Provider} from 'react-redux';
 import type {AppStore} from '../../store/store';
@@ -74,7 +75,14 @@ function App({router, store}: AppProps): JSX.Element {
     });
   }, [router]);
 
-  return <Provider store={store}><ToastRegion /><RouterProvider router={transitionRouter} useTransitions={false} /></Provider>;
+  return (
+    <Provider store={store}>
+      <ToastRegion />
+      <NavigationRouterContext value={router}>
+        <RouterProvider router={transitionRouter} useTransitions={false} />
+      </NavigationRouterContext>
+    </Provider>
+  );
 }
 
 export default App;
