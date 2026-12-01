@@ -2,7 +2,7 @@ import {createStore} from '../../store/store';
 import {changeCity, fillOffers} from '../../store/offers/offers';
 import {offers} from '../../mocks/offers';
 import * as React from 'react';
-import {act, fireEvent, render, screen} from '@testing-library/react';
+import {act, cleanup, fireEvent, render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {createMemoryRouter, type DataRouter, type RouteObject} from 'react-router';
 import {afterEach, describe, expect, it, vi} from 'vitest';
@@ -248,6 +248,56 @@ describe('transition navigation with the data router', () => {
     expect(addType).not.toHaveBeenCalled();
     expect(transitionProbe.routerUpdates).toHaveLength(4);
     expect(transitionProbe.routerUpdates.every(({types}) => types.length === 0)).toBe(true);
+  });
+
+
+  it('delivers pathname POP after the native event task', async () => {
+    const router = renderRoute(AppRoute.Main);
+    await act(() => router.navigate(`${AppRoute.Offer}/${offer.id}`));
+    vi.useFakeTimers();
+    try {
+      transitionProbe.routerUpdates = [];
+      await act(() => router.navigate(-1));
+      expect(transitionProbe.routerUpdates).toEqual([]);
+      expect(screen.getByRole('heading', {level: 1, name: offer.title})).toBeInTheDocument();
+      await act(() => vi.runOnlyPendingTimersAsync());
+      expect(transitionProbe.routerUpdates.at(-1)).toEqual({pathname: '/', types: ['backward']});
+      expect(screen.getByRole('heading', {level: 2})).toHaveTextContent(DEFAULT_CITY);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('cancels a pending POP when a newer navigation arrives', async () => {
+    const router = renderRoute(AppRoute.Main);
+    await act(() => router.navigate(`${AppRoute.Offer}/${offer.id}`));
+    vi.useFakeTimers();
+    try {
+      transitionProbe.routerUpdates = [];
+      await act(() => router.navigate(-1));
+      await act(() => router.navigate('/login'));
+      expect(screen.getByRole('heading', {level: 1, name: 'Sign in'})).toBeInTheDocument();
+      await act(() => vi.runOnlyPendingTimersAsync());
+      expect(transitionProbe.routerUpdates.map(({pathname}) => pathname)).toEqual(['/login']);
+      expect(screen.getByRole('heading', {level: 1, name: 'Sign in'})).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('cancels a pending POP when RouterProvider unsubscribes', async () => {
+    const router = renderRoute(AppRoute.Main);
+    await act(() => router.navigate(`${AppRoute.Offer}/${offer.id}`));
+    vi.useFakeTimers();
+    try {
+      transitionProbe.routerUpdates = [];
+      await act(() => router.navigate(-1));
+      cleanup();
+      await act(() => vi.runOnlyPendingTimersAsync());
+      expect(transitionProbe.routerUpdates).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
 });
