@@ -1,7 +1,7 @@
 import {createSlice, isAnyOf, type PayloadAction} from '@reduxjs/toolkit';
 import {DEFAULT_CITY, NameSpace, RequestStatus, type CityName} from '../../const';
 import {login} from '../user/thunks';
-import {addFavoriteCases, createFavoriteSync, mergeFavoriteFlags, rememberFavoriteFetch, type FavoriteSync} from '../favorites/sync';
+import {addFavoriteCases, createFavoriteSync, forgetFavoriteFetch, mergeFavoriteFlags, rememberFavoriteFetch, type FavoriteSync} from '../favorites/sync';
 import {fetchFavorites} from '../favorites/thunks';
 import {sessionEnded} from '../user/session';
 import {fetchOffers} from './api-actions';
@@ -38,13 +38,18 @@ export const offersSlice = createSlice({
   extraReducers: (builder) => {
     addFavoriteCases(builder, (state) => state.offers);
     builder.addCase(fetchFavorites.pending, (state, action) => {
+      if (state.sync.favoriteRequestId) {
+        forgetFavoriteFetch(state.sync, state.sync.favoriteRequestId);
+      }
       state.sync.favoriteRequestId = action.meta.requestId;
       rememberFavoriteFetch(state.sync, action.meta.requestId);
     }).addCase(fetchFavorites.fulfilled, (state, action) => {
       if (state.sync.favoriteRequestId !== action.meta.requestId) {
+        forgetFavoriteFetch(state.sync, action.meta.requestId);
         return;
       }
       const revision = state.sync.snapshots[action.meta.requestId] ?? state.sync.revision;
+      forgetFavoriteFetch(state.sync, action.meta.requestId);
       const membership = new Set(action.payload.map((offer) => offer.id));
       const ids = new Set([...state.offers.map((offer) => offer.id), ...Object.keys(state.sync.flags), ...membership]);
       const nextRevision = ++state.sync.revision;
@@ -59,11 +64,15 @@ export const offersSlice = createSlice({
       });
       state.sync.favoriteRequestId = null;
     }).addCase(fetchFavorites.rejected, (state, action) => {
+      forgetFavoriteFetch(state.sync, action.meta.requestId);
       if (state.sync.favoriteRequestId === action.meta.requestId) {
         state.sync.favoriteRequestId = null;
       }
     });
     builder.addCase(fetchOffers.pending, (state, action) => {
+      if (state.requestId) {
+        forgetFavoriteFetch(state.sync, state.requestId);
+      }
       rememberFavoriteFetch(state.sync, action.meta.requestId);
       state.status = RequestStatus.Loading;
       state.error = null;
@@ -71,6 +80,7 @@ export const offersSlice = createSlice({
     })
       .addCase(fetchOffers.fulfilled, (state, action) => {
         if (state.requestId !== action.meta.requestId) {
+          forgetFavoriteFetch(state.sync, action.meta.requestId);
           return;
         }
         state.offers = mergeFavoriteFlags(state.sync, action.payload, action.meta.requestId);
@@ -82,6 +92,7 @@ export const offersSlice = createSlice({
         state.requestId = null;
       })
       .addCase(fetchOffers.rejected, (state, action) => {
+      forgetFavoriteFetch(state.sync, action.meta.requestId);
         if (state.requestId !== action.meta.requestId) {
           return;
         }

@@ -15,9 +15,12 @@ type FavoriteItem = Pick<OfferPreview | Offer, 'id' | 'isFavorite'>;
 export function rememberFavoriteFetch(sync: FavoriteSync, requestId: string) {
   sync.snapshots[requestId] = sync.revision;
 }
+export function forgetFavoriteFetch(sync: FavoriteSync, requestId: string) {
+  Reflect.deleteProperty(sync.snapshots, requestId);
+}
 export function mergeFavoriteFlags<T extends FavoriteItem>(sync: FavoriteSync, items: T[], requestId: string): T[] {
   const revision = sync.snapshots[requestId] ?? sync.revision;
-  sync.snapshots[requestId] = undefined;
+  forgetFavoriteFetch(sync, requestId);
   return items.map((item) => {
     const flag = sync.flags[item.id];
     return flag && (flag.revision > revision || sync.pending[item.id]) ? {...item, isFavorite: flag.value} : item;

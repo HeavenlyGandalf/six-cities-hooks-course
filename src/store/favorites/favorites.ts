@@ -5,7 +5,7 @@ import type {ApiError} from '../../types/api-error';
 import {sessionEnded} from '../user/session';
 import {login} from '../user/thunks';
 import {fetchFavorites} from './thunks';
-import {addFavoriteCases, createFavoriteSync, mergeFavoriteFlags, rememberFavoriteFetch, type FavoriteSync} from './sync';
+import {addFavoriteCases, createFavoriteSync, forgetFavoriteFetch, mergeFavoriteFlags, rememberFavoriteFetch, type FavoriteSync} from './sync';
 
 interface FavoritesState {
   items: OfferPreview[];
@@ -20,12 +20,16 @@ export const favoritesSlice = createSlice({
   extraReducers: (builder) => {
     addFavoriteCases(builder, (state) => state.items);
     builder.addCase(fetchFavorites.pending, (state, action) => {
+      if (state.requestId) {
+        forgetFavoriteFetch(state.sync, state.requestId);
+      }
       state.status = RequestStatus.Loading;
       state.error = null;
       state.requestId = action.meta.requestId;
       rememberFavoriteFetch(state.sync, action.meta.requestId);
     }).addCase(fetchFavorites.fulfilled, (state, action) => {
       if (state.requestId !== action.meta.requestId) {
+        forgetFavoriteFetch(state.sync, action.meta.requestId);
         return;
       }
       const revision = state.sync.snapshots[action.meta.requestId] ?? state.sync.revision;
@@ -41,6 +45,7 @@ export const favoritesSlice = createSlice({
       state.status = RequestStatus.Success;
       state.requestId = null;
     }).addCase(fetchFavorites.rejected, (state, action) => {
+      forgetFavoriteFetch(state.sync, action.meta.requestId);
       if (state.requestId !== action.meta.requestId) {
         return;
       }

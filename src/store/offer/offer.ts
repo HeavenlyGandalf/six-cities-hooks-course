@@ -1,5 +1,5 @@
 import {createSlice, isAnyOf} from '@reduxjs/toolkit';
-import {addFavoriteCases, createFavoriteSync, mergeFavoriteFlags, rememberFavoriteFetch, type FavoriteSync} from '../favorites/sync';
+import {addFavoriteCases, createFavoriteSync, forgetFavoriteFetch, mergeFavoriteFlags, rememberFavoriteFetch, type FavoriteSync} from '../favorites/sync';
 import {RequestStatus} from '../../const';
 import type {Offer, OfferPreview} from '../../types/offer';
 import type {ApiError} from '../../types/api-error';
@@ -33,6 +33,9 @@ export const offerSlice = createSlice({
   extraReducers: (builder) => {
     addFavoriteCases(builder, (state) => [...(state.data ? [state.data] : []), ...state.nearby]);
     builder.addCase(fetchOffer.pending, (state, action) => {
+      if (state.requestId) {
+        forgetFavoriteFetch(state.sync, state.requestId);
+      }
       if (state.offerId !== action.meta.arg) {
         Object.assign(state, initialState, {sync: state.sync});
       }
@@ -44,6 +47,9 @@ export const offerSlice = createSlice({
       state.requestId = action.meta.requestId;
       state.sessionRequestId = action.meta.requestId;
     }).addCase(fetchNearby.pending, (state, action) => {
+      if (state.nearbyRequestId) {
+        forgetFavoriteFetch(state.sync, state.nearbyRequestId);
+      }
       if (state.offerId !== action.meta.arg) {
         Object.assign(state, initialState, {sync: state.sync});
       }
@@ -55,6 +61,7 @@ export const offerSlice = createSlice({
       state.nearbySessionRequestId = action.meta.requestId;
     }).addCase(fetchOffer.fulfilled, (state, action) => {
       if (state.offerId !== action.meta.arg || state.requestId !== action.meta.requestId) {
+        forgetFavoriteFetch(state.sync, action.meta.requestId);
         return;
       }
       const [offer] = mergeFavoriteFlags(state.sync, [action.payload], action.meta.requestId);
@@ -63,12 +70,14 @@ export const offerSlice = createSlice({
       state.requestId = null;
     }).addCase(fetchNearby.fulfilled, (state, action) => {
       if (state.offerId !== action.meta.arg || state.nearbyRequestId !== action.meta.requestId) {
+        forgetFavoriteFetch(state.sync, action.meta.requestId);
         return;
       }
       state.nearby = mergeFavoriteFlags(state.sync, action.payload, action.meta.requestId).map((offer) => ({...offer, isFavorite: state.resetNearbyRequestId === action.meta.requestId ? false : offer.isFavorite}));
       state.nearbyStatus = RequestStatus.Success;
       state.nearbyRequestId = null;
     }).addCase(fetchOffer.rejected, (state, action) => {
+      forgetFavoriteFetch(state.sync, action.meta.requestId);
       if (state.offerId !== action.meta.arg || state.requestId !== action.meta.requestId) {
         return;
       }
@@ -81,6 +90,7 @@ export const offerSlice = createSlice({
       }
       state.error = action.meta.aborted ? null : action.payload ?? null;
     }).addCase(fetchNearby.rejected, (state, action) => {
+      forgetFavoriteFetch(state.sync, action.meta.requestId);
       if (state.offerId !== action.meta.arg || state.nearbyRequestId !== action.meta.requestId) {
         return;
       }
