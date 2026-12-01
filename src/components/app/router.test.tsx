@@ -1,3 +1,5 @@
+import {checkAuth} from '../../store/user/thunks';
+import {authInfo} from '../../mocks/user';
 import {sessionEnded} from '../../store/user/session';
 import {createStore} from '../../store/store';
 import {changeCity, fillOffers} from '../../store/offers/offers';
@@ -311,4 +313,36 @@ describe('transition navigation with the data router', () => {
     }
   });
 
+});
+
+it('waits on a direct favorites visit and stays there when startup authentication succeeds', async () => {
+  const store = createStore();
+  store.dispatch(fillOffers(offers));
+  store.dispatch(checkAuth.pending('startup', undefined));
+  const router = createMemoryRouter(createAppRoutes(), {initialEntries: ['/favorites']});
+  render(<App router={router} store={store} />);
+  expect(screen.getByRole('status')).toHaveClass('loader');
+  expect(screen.queryByRole('link', {name: 'Sign in'})).not.toBeInTheDocument();
+  await act(async () => {
+    await Promise.resolve();
+    store.dispatch(checkAuth.fulfilled(authInfo, 'startup', undefined));
+  });
+  expect(router.state.location.pathname).toBe('/favorites');
+  expect(screen.getByRole('heading', {name: 'Saved listing'})).toBeInTheDocument();
+  expect(screen.getByRole('button', {name: 'Sign out'})).toBeInTheDocument();
+});
+
+it('redirects the authenticated login visitor through the connected guest route', async () => {
+  const store = createStore();
+  store.dispatch(sessionEnded());
+  store.dispatch(fillOffers(offers));
+  const router = createMemoryRouter(createAppRoutes(), {initialEntries: ['/login']});
+  render(<App router={router} store={store} />);
+  await act(async () => {
+    await Promise.resolve();
+    store.dispatch(checkAuth.pending('startup', undefined));
+    store.dispatch(checkAuth.fulfilled(authInfo, 'startup', undefined));
+  });
+  expect(router.state.location.pathname).toBe('/');
+  expect(screen.getByText(authInfo.email)).toBeInTheDocument();
 });
