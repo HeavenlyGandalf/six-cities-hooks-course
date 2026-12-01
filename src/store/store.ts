@@ -6,14 +6,23 @@ import {userSlice} from './user/user';
 import {notificationsSlice} from './notifications/notifications';
 import {isUnauthorized, sessionEnded} from './user/session';
 import {logout} from './user/thunks';
+import {checkAuth, login} from './user/thunks';
+import {fetchOffers} from './offers/api-actions';
 import {dropToken} from '../services/token';
 import {offersSlice} from './offers/offers';
 
 export function createStore(api: AxiosInstance = createAPI()) {
-  const listener = createListenerMiddleware();
+  const listener = createListenerMiddleware<RootState>();
   listener.startListening({
     predicate: (action) => isUnauthorized(action) || logout.fulfilled.match(action),
-    effect: (_, {dispatch}) => {
+    effect: (action, {dispatch, getOriginalState}) => {
+      const previous = getOriginalState();
+      if ((checkAuth.rejected.match(action) || login.rejected.match(action) || logout.fulfilled.match(action) || logout.rejected.match(action)) && previous.user.requestId !== action.meta.requestId) {
+        return;
+      }
+      if (fetchOffers.rejected.match(action) && previous.offers.requestId !== action.meta.requestId) {
+        return;
+      }
       dropToken(); dispatch(sessionEnded());
     },
   });
@@ -24,5 +33,9 @@ export function createStore(api: AxiosInstance = createAPI()) {
 }
 
 export type AppStore = ReturnType<typeof createStore>;
-export type RootState = ReturnType<AppStore['getState']>;
+export interface RootState {
+  offers: ReturnType<typeof offersSlice.reducer>;
+  user: ReturnType<typeof userSlice.reducer>;
+  notifications: ReturnType<typeof notificationsSlice.reducer>;
+}
 export type AppDispatch = AppStore['dispatch'];

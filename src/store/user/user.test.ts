@@ -93,7 +93,8 @@ describe('session lifecycle', () => {
     expect(getToken()).toBeNull();
     expect(store.getState().user.authStatus).toBe(AuthStatus.NoAuth);
     expect(store.getState().user.profile).toBeNull();
-    expect(store.getState().offers.offers).toEqual([]);
+    expect(store.getState().offers.offers).toEqual(offers.map((offer) => ({...offer, isFavorite: false})));
+    expect(store.getState().offers.status).toBe(RequestStatus.Success);
   });
   it('ignores canceled auth and creates no notification', async () => {
     const {mock, store} = setup();

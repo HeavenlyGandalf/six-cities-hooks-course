@@ -11,9 +11,10 @@ interface OffersState {
   status: typeof RequestStatus[keyof typeof RequestStatus];
   error: ApiError | null;
   requestId: string | null;
+  resetFavoriteRequestId: string | null;
 }
 
-const initialState: OffersState = {city: DEFAULT_CITY, offers: [], status: RequestStatus.Idle, error: null, requestId: null};
+const initialState: OffersState = {city: DEFAULT_CITY, offers: [], status: RequestStatus.Idle, error: null, requestId: null, resetFavoriteRequestId: null};
 
 export const offersSlice = createSlice({
   name: NameSpace.Offers,
@@ -27,6 +28,7 @@ export const offersSlice = createSlice({
       state.status = RequestStatus.Success;
       state.error = null;
       state.requestId = null;
+      state.resetFavoriteRequestId = null;
     },
   },
   extraReducers: (builder) => {
@@ -35,10 +37,8 @@ export const offersSlice = createSlice({
         state.offers.forEach((offer) => {
           offer.isFavorite = false;
         });
-        state.requestId = null;
-        if (state.status === RequestStatus.Loading) {
-          state.status = RequestStatus.Idle;
-        }
+        // The public list can still finish; its old session's favorite flags cannot.
+        state.resetFavoriteRequestId = state.requestId;
       })
       .addCase(fetchOffers.pending, (state, action) => {
         state.status = RequestStatus.Loading;
@@ -50,6 +50,10 @@ export const offersSlice = createSlice({
           return;
         }
         state.offers = action.payload;
+        if (state.resetFavoriteRequestId === action.meta.requestId) {
+          state.offers = action.payload.map((offer) => ({...offer, isFavorite: false}));
+        }
+        state.resetFavoriteRequestId = null;
         state.status = RequestStatus.Success;
         state.requestId = null;
       })

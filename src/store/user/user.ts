@@ -19,11 +19,15 @@ export const userSlice = createSlice({
       state.profile = null;
       state.requestId = null;
       state.status = RequestStatus.Idle;
-    }).addCase(logout.pending, (state) => {
-      state.status = RequestStatus.Loading; state.requestId = null;
+    }).addCase(logout.pending, (state, action) => {
+      state.status = RequestStatus.Loading; state.requestId = action.meta.requestId;
     })
-      .addCase(logout.rejected, (state) => {
-        state.status = RequestStatus.Error;
+      .addCase(logout.rejected, (state, action) => {
+        if (state.requestId !== action.meta.requestId) {
+          return;
+        }
+        state.status = action.meta.aborted ? RequestStatus.Idle : RequestStatus.Error;
+        state.requestId = null;
       })
       .addMatcher(isAnyOf(checkAuth.pending, login.pending), (state, action) => {
         state.requestId = action.meta.requestId;
