@@ -2,7 +2,7 @@ import {createStore} from '../../store/store';
 import {changeCity, fillOffers} from '../../store/offers/offers';
 import {offers} from '../../mocks/offers';
 import * as React from 'react';
-import {act, cleanup, fireEvent, render, screen} from '@testing-library/react';
+import {act, cleanup, fireEvent, render, screen, waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {createMemoryRouter, type DataRouter, type RouteObject} from 'react-router';
 import {afterEach, describe, expect, it, vi} from 'vitest';
@@ -168,9 +168,12 @@ describe('transition navigation with the data router', () => {
     expect(addType).toHaveBeenLastCalledWith('forward');
     expect(screen.getByRole('heading', {level: 1, name: offer.title})).toBeInTheDocument();
     await act(() => router.navigate(-1));
-    expect(addType).toHaveBeenLastCalledWith('backward');
+    await waitFor(() => {
+      expect(addType).toHaveBeenLastCalledWith('backward');
+    });
     expect(screen.getByRole('heading', {level: 2})).toHaveTextContent(DEFAULT_CITY);
     await act(() => router.navigate(1));
+    await waitFor(() => expect(screen.getByRole('heading', {level: 1, name: offer.title})).toBeInTheDocument());
     expect(addType).toHaveBeenLastCalledWith('forward');
     expect(screen.getByRole('heading', {level: 1, name: offer.title})).toBeInTheDocument();
     addType.mockClear();
@@ -181,9 +184,13 @@ describe('transition navigation with the data router', () => {
     await act(() => router.navigate(`${AppRoute.Offer}/${offer.id}`));
     transitionProbe.routerUpdates = [];
     await act(() => router.navigate(-1));
-    expect(transitionProbe.routerUpdates.at(-1)).toEqual({pathname: '/', types: ['backward']});
+    await waitFor(() => {
+      expect(transitionProbe.routerUpdates.at(-1)).toEqual({pathname: '/', types: ['backward']});
+    });
     await act(() => router.navigate(1));
-    expect(transitionProbe.routerUpdates.at(-1)).toEqual({pathname: `${AppRoute.Offer}/${offer.id}`, types: ['forward']});
+    await waitFor(() => {
+      expect(transitionProbe.routerUpdates.at(-1)).toEqual({pathname: `${AppRoute.Offer}/${offer.id}`, types: ['forward']});
+    });
   });
 
   it('does not type query updates and converges on the last city', async () => {
@@ -231,6 +238,7 @@ describe('transition navigation with the data router', () => {
     const router = renderRoute(AppRoute.Main);
     await act(() => router.navigate(`${AppRoute.Offer}/${offer.id}`));
     await act(() => router.navigate(-1));
+    await screen.findByRole('searchbox');
     addType.mockClear();
     transitionProbe.routerUpdates = [];
 
