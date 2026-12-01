@@ -1,7 +1,7 @@
 import type {JSX} from 'react';
 import {useParams} from 'react-router';
 import Footer from '../../components/footer/footer';
-import Header from '../../components/header/header';
+import Header from '../../components/header/connected-header';
 import Map from '../../components/map/map';
 import OfferGallery from '../../components/offer-gallery/offer-gallery';
 import OfferHost from '../../components/offer-host/offer-host';
@@ -26,13 +26,12 @@ interface OfferContentProps {
 function OfferContent({offer}: OfferContentProps): JSX.Element {
   const {title, type, price, isFavorite, isPremium, rating, description, bedrooms, goods, host, images, maxAdults} = offer;
   const nearOffers = getNearOffers(offers, offer.id, NEARBY_COUNT);
-  const favoriteCount = offers.filter((item) => item.isFavorite).length;
   const bookmarkClassName = `bookmark offer-summary__bookmark${isFavorite ? ' bookmark--active' : ''}`;
 
   return (
     <div className="page">
       <title>{formatPageTitle(title)}</title>
-      <Header user={stubUser} favoriteCount={favoriteCount} />
+      <Header />
 
       <main className="page__main offer">
         <div className="container">

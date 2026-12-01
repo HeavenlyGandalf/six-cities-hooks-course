@@ -1,5 +1,6 @@
 import {createSlice, type PayloadAction} from '@reduxjs/toolkit';
 import {DEFAULT_CITY, NameSpace, RequestStatus, type CityName} from '../../const';
+import {sessionEnded} from '../user/session';
 import {fetchOffers} from './api-actions';
 import type {ApiError} from '../../types/api-error';
 import type {OfferPreview} from '../../types/offer';
@@ -30,6 +31,11 @@ export const offersSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
+      .addCase(sessionEnded, (state) => {
+        state.offers.forEach((offer) => { offer.isFavorite = false; });
+        state.requestId = null;
+        if (state.status === RequestStatus.Loading) { state.status = RequestStatus.Idle; }
+      })
       .addCase(fetchOffers.pending, (state, action) => {
         state.status = RequestStatus.Loading;
         state.error = null;

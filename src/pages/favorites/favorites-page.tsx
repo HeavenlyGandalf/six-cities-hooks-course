@@ -1,11 +1,10 @@
 import type {JSX} from 'react';
 import {Link} from 'react-router';
 import Footer from '../../components/footer/footer';
-import Header from '../../components/header/header';
+import Header from '../../components/header/connected-header';
 import OffersList from '../../components/offers-list/offers-list';
 import {AppRoute, PageTitle, UiText} from '../../const';
 import {offers} from '../../mocks/offers';
-import {stubUser} from '../../mocks/user';
 import {formatPageTitle} from '../../utils/format';
 import {groupByCity} from '../../utils/offers';
 
@@ -17,7 +16,7 @@ function FavoritesPage(): JSX.Element {
   return (
     <div className="page">
       <title>{formatPageTitle(`${PageTitle.Favorites} (${String(favoriteOffers.length)})`)}</title>
-      <Header user={stubUser} favoriteCount={favoriteOffers.length} />
+      <Header />
 
       <main className="page__main">
         <div className="container favorites">

@@ -1,7 +1,7 @@
 import type {JSX} from 'react';
 import {Link} from 'react-router';
 import Footer from '../../components/footer/footer';
-import Header from '../../components/header/header';
+import Header from '../../components/header/connected-header';
 import {AppRoute, DEFAULT_CITY, LOGIN_CITY_IMAGE, PageTitle, UiText} from '../../const';
 import {formatPageTitle} from '../../utils/format';
 
@@ -17,7 +17,7 @@ function LoginPage(): JSX.Element {
   return (
     <div className="page">
       <title>{formatPageTitle(PageTitle.Login)}</title>
-      <Header user={null} favoriteCount={0} isSignInCurrent />
+      <Header isSignInCurrent />
 
       <main className="page__main">
         <div className="container login">
