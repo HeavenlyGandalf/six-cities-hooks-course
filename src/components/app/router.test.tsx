@@ -1,3 +1,4 @@
+import {sessionEnded} from '../../store/user/session';
 import {createStore} from '../../store/store';
 import {changeCity, fillOffers} from '../../store/offers/offers';
 import {offers} from '../../mocks/offers';
@@ -67,6 +68,7 @@ const [offer] = fullOffers;
 function renderRoute(route: string, routes: RouteObject[] = createAppRoutes()) {
   const router = createMemoryRouter(routes, {initialEntries: [route]});
   const store = createStore();
+  store.dispatch(sessionEnded());
   store.dispatch(fillOffers(offers));
   render(<App router={router} store={store} />);
   return router;
@@ -212,6 +214,7 @@ describe('transition navigation with the data router', () => {
 
   it('keeps the last batched city consistent with Redux, selection and cards', () => {
     const store = createStore();
+    store.dispatch(sessionEnded());
     store.dispatch(fillOffers(offers));
     store.dispatch(changeCity('Cologne'));
     const router = createMemoryRouter(createAppRoutes(), {initialEntries: ['/']});

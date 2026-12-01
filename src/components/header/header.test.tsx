@@ -19,7 +19,7 @@ describe('Header', () => {
     expect(screen.getByText('test.user@example.com')).toBeInTheDocument();
     expect(screen.getByLabelText('В избранном: 7')).toHaveTextContent('7');
     expect(screen.getByText('test.user@example.com').closest('a')).toHaveAttribute('href', '/favorites');
-    expect(screen.getByRole('link', {name: 'Sign out'})).toHaveAttribute('href', '/');
+    expect(screen.getByRole('button', {name: 'Sign out'})).toBeEnabled();
     expect(screen.queryByRole('link', {name: 'Sign in'})).not.toBeInTheDocument();
   });
 
@@ -35,7 +35,7 @@ describe('Header', () => {
     const label = screen.getByText('Sign out');
     label.style.display = 'none';
 
-    expect(screen.getByRole('link', {name: 'Sign out'})).toHaveAttribute('href', '/');
+    expect(screen.getByRole('button', {name: 'Sign out'})).toBeEnabled();
   });
 
   it('shows a Sign in link to /login for a guest', () => {

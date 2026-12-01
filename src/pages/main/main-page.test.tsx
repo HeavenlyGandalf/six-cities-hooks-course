@@ -1,3 +1,4 @@
+import {sessionEnded} from '../../store/user/session';
 import MockAdapter from 'axios-mock-adapter';
 import {APIRoute} from '../../const';
 import {createAPI} from '../../services/api';
@@ -725,6 +726,7 @@ describe('server offers lifecycle', () => {
     const mock = new MockAdapter(api);
     mock.onGet(APIRoute.Offers).reply(200, fixtureOffers);
     const store = createStore(api);
+    store.dispatch(sessionEnded());
     renderWithRouter(<MainPage />, {store});
     expect(screen.getByRole('status')).toHaveClass('loader');
     expect(screen.queryByText(/0 places to stay/)).not.toBeInTheDocument();
@@ -744,6 +746,7 @@ describe('server offers lifecycle', () => {
     mock.onGet(APIRoute.Offers).networkErrorOnce();
     mock.onGet(APIRoute.Offers).reply(200, []);
     const store = createStore(api);
+    store.dispatch(sessionEnded());
     await store.dispatch(fetchOffers());
     renderWithRouter(<MainPage />, {store});
     expect(screen.getByRole('alert')).toHaveTextContent(UiText.ServerErrorTitle);

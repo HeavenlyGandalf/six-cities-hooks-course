@@ -18,8 +18,8 @@ interface RenderWithRouterOptions {
 export function renderWithRouter(ui: ReactElement, {route = AppRoute.Main, store}: RenderWithRouterOptions = {}): RenderResult {
   const appStore = store ?? createStore();
   if (!store) {
-    appStore.dispatch(fillOffers(offers));
     appStore.dispatch(sessionEnded());
+    appStore.dispatch(fillOffers(offers));
   }
   return render(<Provider store={appStore}><MemoryRouter initialEntries={[route]}>{ui}</MemoryRouter></Provider>);
 }
