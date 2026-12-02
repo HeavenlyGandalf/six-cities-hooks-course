@@ -50,6 +50,15 @@ vi.mock('../../components/map/map', () => ({
 
 vi.mock('../../mocks/offers', () => ({offers: fixtureOffers, PARIS: fixtureOffers[0].city}));
 
+function QueryProbe() {
+  return <output aria-label="applied-query">{useLocation().search}</output>;
+}
+function advanceSearchTime(milliseconds: number) {
+  act(() => {
+    vi.advanceTimersByTime(milliseconds);
+  });
+}
+
 describe('MainPage', () => {
   it('shows the empty city illustrations without a live map, then restores cards after choosing another city', () => {
     renderWithRouter(<MainPage />);
@@ -292,6 +301,33 @@ describe('MainPage', () => {
         setWidth(width);
       });
     }
+
+    it('debounces visible search on an empty phone view even when Map is remembered', () => {
+      vi.useFakeTimers();
+      installMatchMedia(TestWidth.Phone);
+      renderWithRouter(<><MainPage /><QueryProbe /></>);
+      chooseView(UiText.ViewMap);
+      fireEvent.click(screen.getByRole('link', {name: 'Cologne'}));
+      fireEvent.change(getSearchField(), {target: {value: 'missing'}});
+      expect(screen.getByLabelText('applied-query')).toBeEmptyDOMElement();
+      advanceSearchTime(DEBOUNCE_DELAY_MS - 1);
+      expect(screen.getByLabelText('applied-query')).not.toHaveTextContent('missing');
+      advanceSearchTime(1);
+      expect(screen.getByLabelText('applied-query')).toHaveTextContent('q=missing');
+    });
+
+    it('returns search focus to the remembered Map selector when clearing restores results', () => {
+      renderOnPhoneWithFakeTimers();
+      chooseView(UiText.ViewMap);
+      fireEvent.click(screen.getByRole('link', {name: 'Cologne'}));
+      fireEvent.change(getSearchField(), {target: {value: 'missing'}});
+      waitForDelay();
+      fireEvent.click(screen.getByRole('link', {name: 'Paris'}));
+      const field = getSearchField();
+      field.focus();
+      fireEvent.change(field, {target: {value: ''}});
+      expect(screen.getByRole('radio', {name: UiText.ViewMap})).toHaveFocus();
+    });
 
     it('shows an empty city even with Map selected and restores the selected view when cards return', () => {
       renderOnPhoneWithFakeTimers();
