@@ -2,6 +2,8 @@ import {Provider} from 'react-redux';
 import {act, renderHook} from '@testing-library/react';
 import {describe, expect, it, vi} from 'vitest';
 import type {ReactNode} from 'react';
+import {createMemoryRouter} from 'react-router';
+import {NavigationRouterContext} from '../../contexts/navigation-router-context';
 import {createStore} from '../../store/store';
 import {saveCatalogSnapshot, saveScrollPosition} from '../../store/city/city';
 import {useScrollRestoration} from './use-scroll-restoration';
@@ -60,5 +62,32 @@ describe('useScrollRestoration', () => {
     unmount();
     expect(store.getState().city.scrollPositions.fallback).toBe(123);
     expect(store.getState().city.catalogSnapshots.fallback).toBeUndefined();
+  });
+
+  it('captures updated metadata on navigation after a bfcache pageshow', async () => {
+    const store = createStore();
+    const router = createMemoryRouter([{path: '*', element: null}], {initialEntries: [{pathname: '/', key: 'entry'}]});
+    const wrapper = ({children}: {children: ReactNode}) => <Provider store={store}><NavigationRouterContext value={router}>{children}</NavigationRouterContext></Provider>;
+    const {result, unmount} = renderHook(() => useScrollRestoration('entry'), {wrapper});
+    const scrollY = vi.spyOn(window, 'scrollY', 'get').mockReturnValue(620);
+    act(() => {
+      result.current.updateCatalog({listKey: 'catalog', ids: ['a', 'b'], pageCount: 2});
+      window.dispatchEvent(new PageTransitionEvent('pagehide', {persisted: true}));
+    });
+    expect(store.getState().city.catalogSnapshots.entry?.scrollY).toBe(620);
+    act(() => {
+      window.dispatchEvent(new PageTransitionEvent('pageshow', {persisted: true}));
+      result.current.updateCatalog({listKey: 'catalog', ids: ['a', 'b', 'c'], pageCount: 3});
+    });
+    scrollY.mockReturnValue(980);
+    await act(async () => {
+      await router.navigate('/next');
+    });
+    expect(store.getState().city.catalogSnapshots.entry).toEqual({listKey: 'catalog', ids: ['a', 'b', 'c'], pageCount: 3, scrollY: 980});
+    unmount();
+    const state = store.getState();
+    window.dispatchEvent(new PageTransitionEvent('pageshow', {persisted: true}));
+    window.dispatchEvent(new Event('pagehide'));
+    expect(store.getState()).toBe(state);
   });
 });

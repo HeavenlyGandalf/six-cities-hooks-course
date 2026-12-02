@@ -173,4 +173,75 @@ describe('catalog navigation', () => {
     });
     expect(window.history.scrollRestoration).toBe('manual');
   });
+
+  it('resumes paging on actual scroll movement after POP, ignoring the restoration scroll event', async () => {
+    const {router} = setup();
+    nextPage();
+    nextPage();
+    const scrollY = vi.spyOn(window, 'scrollY', 'get').mockReturnValue(740);
+    await act(async () => {
+      await router.navigate('/login');
+      await router.navigate(-1);
+    });
+    await waitFor(() => {
+      expect(screen.getAllByRole('article')).toHaveLength(12);
+    });
+    fireEvent.scroll(window);
+    expect(document.querySelector('.catalog-sentinel')).not.toBeInTheDocument();
+    scrollY.mockReturnValue(741);
+    fireEvent.scroll(window);
+    expect(document.querySelector('.catalog-sentinel')).toBeInTheDocument();
+    nextPage();
+    expect(screen.getAllByRole('article')).toHaveLength(16);
+  });
+
+  it.each([
+    ['/login', '/login#login%2Demail', 'login-email'],
+    ['/?q=missing', '/?q=missing#places-empty-title', 'places-empty-title'],
+  ])('restores an existing hash target after commit from %s', async (initial, destination, targetId) => {
+    const {router} = setup(initial);
+    const target = document.getElementById(targetId);
+    expect(target).not.toBeNull();
+    const scrollIntoView = vi.fn();
+    if (target) {
+      target.scrollIntoView = scrollIntoView;
+    }
+    const scroll = vi.spyOn(window, 'scrollTo');
+    scroll.mockClear();
+    await act(async () => {
+      await router.navigate(destination);
+    });
+    expect(scrollIntoView).toHaveBeenCalledOnce();
+    expect(scroll).not.toHaveBeenCalled();
+    await act(async () => {
+      await router.navigate(`${initial}#missing-target`);
+    });
+    expect(scroll).toHaveBeenCalledWith(0, 0);
+  });
+
+  it('rejects a snapshot with a matching list context but reordered ids', async () => {
+    const {store, router} = setup();
+    nextPage();
+    nextPage();
+    const key = router.state.location.key;
+    await act(async () => {
+      await router.navigate('/login');
+    });
+    const saved = store.getState().city.catalogSnapshots[key];
+    expect(saved).toBeDefined();
+    if (saved) {
+      store.dispatch(saveCatalogSnapshot({key, snapshot: {...saved, ids: [...saved.ids].reverse(), scrollY: 900}}));
+    }
+    const scroll = vi.spyOn(window, 'scrollTo');
+    scroll.mockClear();
+    await act(async () => {
+      await router.navigate(-1);
+    });
+    await waitFor(() => {
+      expect(screen.getAllByRole('article')).toHaveLength(4);
+    });
+    expect(scroll).toHaveBeenCalledWith(0, 0);
+    expect(scroll).not.toHaveBeenCalledWith(0, 900);
+    expect(store.getState().city.catalogSnapshots[key]).toBeUndefined();
+  });
 });
