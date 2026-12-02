@@ -175,6 +175,30 @@ describe('useOptimisticFavorite public behavior', () => {
     expect(result.current).toMatchObject({isFavorite: true, isPending: false});
   });
 
+  it('rolls back only a failed id while another id remains pending and succeeds', async () => {
+    const {store, queue, mount} = setup();
+    const first = mount();
+    const second = mount(offers[1].id);
+    act(() => {
+      first.result.current.toggle(); second.result.current.toggle();
+    });
+    expect(selectFavoriteCount(store.getState())).toBe(2);
+    await act(async () => {
+      queue[0].finish(500); await Promise.resolve();
+    });
+    expect(first.result.current).toMatchObject({isFavorite: false, isPending: false});
+    expect(second.result.current).toMatchObject({isFavorite: true, isPending: true});
+    expect(selectFavoriteCount(store.getState())).toBe(1);
+    expect(store.getState().notifications).toHaveLength(1);
+    await act(async () => {
+      queue[1].finish(); await Promise.resolve();
+    });
+    expect(second.result.current).toMatchObject({isFavorite: true, isPending: false});
+    expect(first.result.current.isFavorite).toBe(false);
+    expect(selectFavoriteCount(store.getState())).toBe(1);
+    expect(store.getState().notifications).toHaveLength(1);
+  });
+
   it('shares one queue across consumers and remounts, preserves intent over GET and runs different ids independently', async () => {
     const {store, queue, server, mount} = setup();
     const first = mount();
@@ -261,15 +285,28 @@ describe('useOptimisticFavorite public behavior', () => {
       authenticate('new');
       saveToken('new-token');
     });
+    act(() => {
+      result.current.toggle();
+    });
+    const newIntent = store.getState().favorites.sync.intents[offers[0].id];
+    const newRequest = store.getState().favorites.sync.pending[offers[0].id];
+    expect(result.current).toMatchObject({isFavorite: true, isPending: true});
     await act(async () => {
       queue[0].finish(code);
       await Promise.resolve();
     });
-    expect(queue).toHaveLength(1);
+    expect(queue).toHaveLength(2);
+    expect(store.getState().favorites.sync.intents[offers[0].id]).toEqual(newIntent);
+    expect(store.getState().favorites.sync.pending[offers[0].id]).toEqual(newRequest);
+    expect(result.current).toMatchObject({isFavorite: true, isPending: true});
     expect(getToken()).toBe('new-token');
     expect(store.getState().user.authStatus).toBe('auth');
     expect(store.getState().notifications).toHaveLength(0);
-    expect(result.current).toMatchObject({isFavorite: false, isPending: false});
+    await act(async () => {
+      queue[1].finish(); await Promise.resolve();
+    });
+    expect(result.current).toMatchObject({isFavorite: true, isPending: false});
+    expect(selectFavoriteCount(store.getState())).toBe(1);
   });
 
   it('redirects guests without POST and ends the current session on 401', async () => {
