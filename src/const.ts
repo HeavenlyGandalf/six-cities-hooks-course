@@ -173,6 +173,7 @@ export const UiText = {
   ReviewSubmitError: 'Could not send the review. Try again',
   NearMapLabel: 'Map of places nearby',
   NearPlacesTitle: 'Other places in the neighbourhood',
+  Offline: 'No connection. Some actions are unavailable.',
   Loading: 'Loading\u2026',
   ServerErrorTitle: 'Server is unavailable',
   ServerErrorText: 'We could not load the data. Check your connection and try again in a minute.',
