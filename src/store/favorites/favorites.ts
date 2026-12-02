@@ -37,7 +37,7 @@ export const favoritesSlice = createSlice({
       // Keep pending and newer restored rows at their original positions.
       state.items.forEach((item, index) => {
         const newer = (state.sync.flags[item.id]?.revision ?? 0) > revision;
-        if ((state.sync.pending[item.id] || (newer && item.isFavorite)) && !items.some((candidate) => candidate.id === item.id)) {
+        if ((state.sync.pending[item.id] || state.sync.intents[item.id] || (newer && item.isFavorite)) && !items.some((candidate) => candidate.id === item.id)) {
           items.splice(index, 0, item);
         }
       });

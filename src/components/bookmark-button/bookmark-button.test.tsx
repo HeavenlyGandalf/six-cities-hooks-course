@@ -47,7 +47,7 @@ describe('shared bookmark button', () => {
     expect(screen.getByText('/login')).toBeInTheDocument();
     expect(mock.history.post).toEqual([]);
   });
-  it('updates both icons immediately, disables both pending buttons, then enables them after success', async () => {
+  it('accepts a second busy button click and serializes the compensating removal', async () => {
     const {store, mock} = setup();
     let finish: (response: [number, object]) => void = () => {
       throw new Error('POST did not start');
@@ -55,19 +55,38 @@ describe('shared bookmark button', () => {
     mock.onPost(`/favorite/${offers[0].id}/1`).reply(() => new Promise((resolve) => {
       finish = resolve;
     }));
+    let finishRemoval: (response: [number, object]) => void = () => {
+      throw new Error('Removal did not start');
+    };
+    mock.onPost(`/favorite/${offers[0].id}/0`).reply(() => new Promise((resolve) => {
+      finishRemoval = resolve;
+    }));
     renderWithRouter(<Buttons />, {store});
     await userEvent.click(screen.getAllByRole('button')[0]);
     screen.getAllByRole('button', {name: 'Remove from favorites'}).forEach((button) => {
-      expect(button).toBeDisabled();
+      expect(button).toBeEnabled();
+      expect(button).toHaveAttribute('aria-busy', 'true');
       expect(button).toHaveAttribute('aria-pressed', 'true');
       expect(button).toHaveClass('bookmark--active');
     });
     await userEvent.click(screen.getAllByRole('button')[1]);
+    for (const button of screen.getAllByRole('button')) {
+      expect(button).toHaveAttribute('aria-pressed', 'false');
+      expect(button).toHaveAttribute('aria-busy', 'true');
+      expect(button).not.toHaveClass('bookmark--active');
+    }
     expect(mock.history.post).toHaveLength(1);
     finish([200, {...fullOffers[0], isFavorite: true}]);
     await waitFor(() => {
+      expect(mock.history.post).toHaveLength(2);
+    });
+    expect(mock.history.post[1].url).toBe(`/favorite/${offers[0].id}/0`);
+    finishRemoval([200, {...fullOffers[0], isFavorite: false}]);
+    await waitFor(() => {
       for (const button of screen.getAllByRole('button')) {
-        expect(button).toBeEnabled();
+        expect(button).toHaveAttribute('aria-busy', 'false');
+        expect(button).toHaveAttribute('aria-pressed', 'false');
+        expect(button).not.toHaveClass('bookmark--active');
       }
     });
   });

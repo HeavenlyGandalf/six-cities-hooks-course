@@ -48,7 +48,8 @@ describe('OfferPage favorite wiring', () => {
     const untouchedFlag = untouched.getAttribute('aria-pressed');
     await userEvent.click(button);
     expect(button).toHaveAttribute('aria-pressed', String(!target.isFavorite));
-    expect(button).toBeDisabled();
+    expect(button).toBeEnabled();
+    expect(button).toHaveAttribute('aria-busy', 'true');
     expect(untouched).toHaveAttribute('aria-pressed', untouchedFlag);
     expect(untouched).toBeEnabled();
     expect(mock.history.post).toHaveLength(1);
@@ -58,6 +59,7 @@ describe('OfferPage favorite wiring', () => {
     finish([500, {}]);
     await waitFor(() => {
       expect(button).toBeEnabled();
+      expect(button).toHaveAttribute('aria-busy', 'false');
       expect(button).toHaveAttribute('aria-pressed', String(target.isFavorite));
     });
     expect(untouched).toHaveAttribute('aria-pressed', untouchedFlag);

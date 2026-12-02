@@ -55,7 +55,7 @@ export const offersSlice = createSlice({
       const nextRevision = ++state.sync.revision;
       ids.forEach((id) => {
         const flag = state.sync.flags[id];
-        if (!state.sync.pending[id] && (!flag || flag.revision <= revision)) {
+        if (!state.sync.pending[id] && !state.sync.intents[id] && (!flag || flag.revision <= revision)) {
           state.sync.flags[id] = {value: membership.has(id), revision: nextRevision};
         }
       });
