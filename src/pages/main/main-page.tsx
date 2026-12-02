@@ -5,7 +5,7 @@ import {fetchOffers} from '../../store/offers/api-actions';
 import Loader from '../../components/loader/loader';
 import ErrorScreen from '../../components/error-screen/error-screen';
 import {CITY_CENTERS} from '../../mocks/cities';
-import {addTransitionType, startTransition, ViewTransition, useEffect, useState, type JSX} from 'react';
+import {addTransitionType, startTransition, ViewTransition, useEffect, useLayoutEffect, useRef, useState, type JSX} from 'react';
 import {Link, NavigationType, useLocation, useNavigationType} from 'react-router';
 import Footer from '../../components/footer/footer';
 import Header from '../../components/header/connected-header';
@@ -26,6 +26,8 @@ import {cityDirection, transitionClasses, transitionName} from '../../utils/view
 // чтобы стили вёрстки (:has(#view-map:checked) в pages/main.css) работали как раньше.
 // Вид хранится и на планшете: при возврате на телефон выбор не сбрасывается.
 function MainPage(): JSX.Element {
+  const viewSwitchRef = useRef<HTMLDivElement | null>(null);
+  const searchFocusedRef = useRef(false);
   const [activeOfferId, setActiveOfferId] = useState<string | null>(null);
   // searchText - что набрано в поле, searchQuery - строка, уже применённая к списку после задержки.
   const location = useLocation();
@@ -86,14 +88,22 @@ function MainPage(): JSX.Element {
       setActiveOfferId(null);
     }
   }
-  useEffect(() => {
-    if (!isListShown && searchText !== searchQuery) {
-      setSearchQuery(searchText, {replace: true});
-    }
-  }, [isListShown, searchText, searchQuery, setSearchQuery]);
   const cityOffers = offers.filter((offer) => offer.city.name === activeCity);
   // При непустом поиске заголовок считает найденные предложения (FR-2).
   const foundOffers = sortOffers(filterByTitle(cityOffers, searchQuery), sort);
+  const isEmpty = foundOffers.length === 0;
+  const isSearchShown = isEmpty || isListShown;
+  useEffect(() => {
+    if (!isSearchShown && searchText !== searchQuery) {
+      setSearchQuery(searchText, {replace: true});
+    }
+  }, [isSearchShown, searchText, searchQuery, setSearchQuery]);
+  useLayoutEffect(() => {
+    if (!isSearchShown && searchFocusedRef.current) {
+      viewSwitchRef.current?.querySelector<HTMLInputElement>('input:checked')?.focus();
+      searchFocusedRef.current = false;
+    }
+  }, [isSearchShown]);
 
   if (status === RequestStatus.Idle || status === RequestStatus.Loading) {
     return <Loader />;
@@ -143,10 +153,18 @@ function MainPage(): JSX.Element {
           </div>
         </nav>
 
+        <p className="visually-hidden" aria-live="polite" aria-atomic="true">
+          {isEmpty ? `${UiText.NoPlaces}: ${activeCity}` : `${String(foundOffers.length)} ${UiText.PlacesToStayIn} ${activeCity}`}
+        </p>
         <ViewTransition name={transitionName('city', 'content', 'main')} update={transitionClasses}>
-          <div className="container places-layout">
-            {isPhone && (
-              <div className="view-switch" role="radiogroup" aria-label={UiText.ViewLabel}>
+          <div
+            className={`container places-layout${isEmpty ? ' places-layout--empty' : ''}`}
+            onFocusCapture={(event) => {
+              searchFocusedRef.current = event.target instanceof HTMLInputElement && event.target.type === 'search';
+            }}
+          >
+            {isPhone && !isEmpty && (
+              <div className="view-switch" role="radiogroup" aria-label={UiText.ViewLabel} ref={viewSwitchRef}>
                 <input
                   className="view-switch__input"
                   type="radio"
@@ -172,18 +190,26 @@ function MainPage(): JSX.Element {
               </div>
             )}
 
-            {isMapShown && (
+            {isEmpty ? (
+              <div className="places-layout__map" aria-hidden="true">
+                <div className="map-placeholder">
+                  <img className="map-placeholder__image" src="/img/map-placeholder.svg" width="400" height="400" alt="" />
+                </div>
+              </div>
+            ) : isMapShown && (
               <section className="places-layout__map" aria-label={UiText.MapLabel}>
                 <Map city={CITY_CENTERS[activeCity]} offers={foundOffers} activeOfferId={activeOfferId} />
               </section>
             )}
 
-            {isListShown && (
+            {(isEmpty || isListShown) && (
               <section className="places places-layout__list">
                 <div className="places__head">
-                  <h2 className="places__title">
-                    {foundOffers.length} {UiText.PlacesToStayIn} {activeCity}
-                  </h2>
+                  {!isEmpty && (
+                    <h2 className="places__title">
+                      {foundOffers.length} {UiText.PlacesToStayIn} {activeCity}
+                    </h2>
+                  )}
                   <div className="places__tools">
                     <SearchField key={searchResetKey} value={searchText} onValueChange={setSearchText} onSearch={applySearch} />
                     <SortMenu
@@ -194,7 +220,13 @@ function MainPage(): JSX.Element {
                   </div>
                 </div>
 
-                <OffersList offers={foundOffers} transitionContext="main" activeOfferId={activeOfferId} onCardHover={setActiveOfferId} />
+                {isEmpty ? (
+                  <div className="empty places__empty">
+                    <img className="empty__image" src="/img/no-places.svg" width="160" height="160" alt="" />
+                    <h2 className="empty__title" id="places-empty-title">{UiText.NoPlaces}</h2>
+                    <p className="empty__text">{UiText.NoPlacesText} {activeCity}</p>
+                  </div>
+                ) : <OffersList offers={foundOffers} transitionContext="main" activeOfferId={activeOfferId} onCardHover={setActiveOfferId} />}
               </section>
             )}
           </div>
