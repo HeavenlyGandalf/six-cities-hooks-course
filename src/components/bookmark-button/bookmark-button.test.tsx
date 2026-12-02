@@ -47,7 +47,7 @@ describe('shared bookmark button', () => {
     expect(screen.getByText('/login')).toBeInTheDocument();
     expect(mock.history.post).toEqual([]);
   });
-  it('updates both icons immediately, disables both pending buttons, then enables them after success', async () => {
+  it('updates both icons immediately, keeps both pending buttons available, then clears busy after success', async () => {
     const {store, mock} = setup();
     let finish: (response: [number, object]) => void = () => {
       throw new Error('POST did not start');
@@ -58,16 +58,16 @@ describe('shared bookmark button', () => {
     renderWithRouter(<Buttons />, {store});
     await userEvent.click(screen.getAllByRole('button')[0]);
     screen.getAllByRole('button', {name: 'Remove from favorites'}).forEach((button) => {
-      expect(button).toBeDisabled();
+      expect(button).toBeEnabled();
+      expect(button).toHaveAttribute('aria-busy', 'true');
       expect(button).toHaveAttribute('aria-pressed', 'true');
       expect(button).toHaveClass('bookmark--active');
     });
-    await userEvent.click(screen.getAllByRole('button')[1]);
     expect(mock.history.post).toHaveLength(1);
     finish([200, {...fullOffers[0], isFavorite: true}]);
     await waitFor(() => {
       for (const button of screen.getAllByRole('button')) {
-        expect(button).toBeEnabled();
+        expect(button).toHaveAttribute('aria-busy', 'false');
       }
     });
   });

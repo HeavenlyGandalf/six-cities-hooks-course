@@ -1,32 +1,20 @@
 import type {JSX} from 'react';
-import {useNavigate} from 'react-router';
-import {AppRoute, AuthStatus, UiText} from '../../const';
-import {useAppDispatch, useAppSelector} from '../../hooks/use-app-store/use-app-store';
-import {selectFavoritePending} from '../../store/favorites/selectors';
-import {toggleFavorite} from '../../store/favorites/thunks';
+import {UiText} from '../../const';
+import {useOptimisticFavorite} from '../../hooks/use-optimistic-favorite/use-optimistic-favorite';
 
 interface BookmarkButtonProps {offerId: string; isFavorite: boolean; className: string}
 function BookmarkButton({offerId, isFavorite, className}: BookmarkButtonProps): JSX.Element {
-  const dispatch = useAppDispatch();
-  const navigate = useNavigate();
-  const authStatus = useAppSelector((state) => state.user.authStatus);
-  const pending = useAppSelector((state) => selectFavoritePending(state, offerId));
+  const {isFavorite: value, isPending, toggle} = useOptimisticFavorite(offerId, isFavorite);
   return (
     <button
-      className={`bookmark ${className}${isFavorite ? ' bookmark--active' : ''}`}
+      className={`bookmark ${className}${value ? ' bookmark--active' : ''}`}
       type="button"
-      aria-pressed={isFavorite}
-      disabled={pending}
-      onClick={() => {
-        if (authStatus !== AuthStatus.Auth) {
-          void navigate(AppRoute.Login);
-          return;
-        }
-        void dispatch(toggleFavorite({offerId, status: !isFavorite}));
-      }}
+      aria-pressed={value}
+      aria-busy={isPending}
+      onClick={toggle}
     >
       <svg aria-hidden="true"><use href="#icon-bookmark" /></svg>
-      <span className="visually-hidden">{isFavorite ? UiText.RemoveFromFavorites : UiText.AddToFavorites}</span>
+      <span className="visually-hidden">{value ? UiText.RemoveFromFavorites : UiText.AddToFavorites}</span>
     </button>
   );
 }

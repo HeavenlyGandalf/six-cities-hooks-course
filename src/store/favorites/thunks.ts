@@ -1,12 +1,13 @@
-import {createAsyncThunk} from '@reduxjs/toolkit';
+import {createAsyncThunk, nanoid} from '@reduxjs/toolkit';
 import axios from 'axios';
 import {APIRoute, AuthStatus} from '../../const';
 import type {Offer, OfferPreview} from '../../types/offer';
-import type {RootState} from '../store';
+import type {AppDispatch, RootState} from '../store';
+import {favoriteIntent, favoriteSettled} from './intent';
 import {apiFailure, type ApiThunkConfig} from '../offer/thunks';
 
 type Config = ApiThunkConfig & {state: RootState};
-export interface FavoriteChange {offerId: string; status: boolean}
+export interface FavoriteChange {offerId: string; status: boolean; coordinated?: boolean}
 export const fetchFavorites = createAsyncThunk<OfferPreview[], undefined, Config>('favorites/fetch', async (_, {extra, signal, rejectWithValue}) => {
   try {
     return (await extra.get<OfferPreview[]>(APIRoute.Favorite, {signal})).data;
@@ -30,3 +31,37 @@ export const toggleFavorite = createAsyncThunk<Offer, FavoriteChange, Config>('f
   const state = getState();
   return state.user.authStatus === AuthStatus.Auth && !state.favorites.sync.pending[offerId];
 }});
+
+// The running thunk owns no global registry: ownership and the latest intent live in Redux.
+export const requestFavoriteToggle = (offerId: string, fallback: boolean) => async (dispatch: AppDispatch, getState: () => RootState) => {
+  const state = getState();
+  if (state.user.authStatus !== AuthStatus.Auth) {
+    return;
+  }
+  const previous = state.favorites.sync.intents[offerId];
+  const owner = previous?.owner ?? nanoid();
+  const current = state.favorites.sync.flags[offerId]?.value ?? fallback;
+  dispatch(favoriteIntent({offerId, owner, status: !current, confirmed: current}));
+  if (previous) {
+    return;
+  }
+  for (;;) {
+    const intent = getState().favorites.sync.intents[offerId];
+    if (intent?.owner !== owner) {
+      return;
+    }
+    if (intent.desired === intent.confirmed) {
+      dispatch(favoriteSettled({offerId, owner, failed: false}));
+      return;
+    }
+    const result = await dispatch(toggleFavorite({offerId, status: intent.desired, coordinated: true}));
+    const latest = getState().favorites.sync.intents[offerId];
+    if (latest?.owner !== owner) {
+      return;
+    }
+    if (toggleFavorite.rejected.match(result) && latest.version === intent.version) {
+      dispatch(favoriteSettled({offerId, owner, failed: !result.meta.aborted}));
+      return;
+    }
+  }
+};
