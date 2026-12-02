@@ -8,3 +8,6 @@ export const STORAGE_PREFIX = 'sc-alpha';
 
 // Дополнительный пакет загрузки предложения (H2), вариант 1.
 export const RETRIES = 1;
+
+// Число карточек в порции каталога (H7), вариант 1.
+export const PAGE_SIZE = 4;

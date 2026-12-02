@@ -1,4 +1,5 @@
-import {ScrollRestoration, type RouteObject} from 'react-router';
+import {type RouteObject} from 'react-router';
+import ScrollManager from '../scroll-manager/scroll-manager';
 import {AppRoute} from '../../const';
 import PrivateRoute from '../../hocs/private-route/connected-route';
 import FavoritesPage from '../../pages/favorites/favorites-page';
@@ -17,7 +18,7 @@ export function createAppRoutes(): RouteObject[] {
       path: AppRoute.Main,
       element: (
         <>
-          <ScrollRestoration />
+          <ScrollManager />
           <PageTransition />
         </>
       ),

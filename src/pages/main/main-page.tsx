@@ -11,7 +11,7 @@ import {Link, NavigationType, useLocation, useNavigationType} from 'react-router
 import Footer from '../../components/footer/footer';
 import Header from '../../components/header/connected-header';
 import Map from '../../components/map/map';
-import OffersList from '../../components/offers-list/offers-list';
+import PagedCatalog from '../../components/paged-catalog/paged-catalog';
 import SearchField from '../../components/search-field/search-field';
 import SortMenu from '../../components/sort-menu/sort-menu';
 import {useMediaQuery} from '../../hooks/use-media-query/use-media-query';
@@ -199,8 +199,14 @@ function MainPage(): JSX.Element {
               </section>
             )}
 
-            {(isEmpty || isListShown) && (
-              <section className="places places-layout__list">
+            <PagedCatalog
+              listKey={JSON.stringify([activeCity, sortCode, searchQuery])}
+              offers={foundOffers}
+              shown={isEmpty || isListShown}
+              activeOfferId={activeOfferId}
+              onCardHover={setActiveOfferId}
+            >
+              {(isEmpty || isListShown) && (
                 <div className="places__head">
                   {!isEmpty && (
                     <h2 className="places__title">
@@ -216,16 +222,16 @@ function MainPage(): JSX.Element {
                     />
                   </div>
                 </div>
+              )}
 
-                {isEmpty ? (
-                  <div className="empty places__empty">
-                    <img className="empty__image" src="/img/no-places.svg" width="160" height="160" alt="" />
-                    <h2 className="empty__title" id="places-empty-title">{UiText.NoPlaces}</h2>
-                    <p className="empty__text">{UiText.NoPlacesText} {activeCity}</p>
-                  </div>
-                ) : <OffersList offers={foundOffers} transitionContext="main" activeOfferId={activeOfferId} onCardHover={setActiveOfferId} />}
-              </section>
-            )}
+              {isEmpty ? (
+                <div className="empty places__empty">
+                  <img className="empty__image" src="/img/no-places.svg" width="160" height="160" alt="" />
+                  <h2 className="empty__title" id="places-empty-title">{UiText.NoPlaces}</h2>
+                  <p className="empty__text">{UiText.NoPlacesText} {activeCity}</p>
+                </div>
+              ) : null}
+            </PagedCatalog>
           </div>
         </ViewTransition>
       </main>
