@@ -47,6 +47,11 @@ describe('FavoritesPage', () => {
     expect(mock.history.get).toHaveLength(2);
     finish([200, []]);
     await screen.findByRole('heading', {name: 'Nothing yet saved'});
+    expect(screen.getByRole('heading', {level: 1, name: 'Favorites (empty)'})).toHaveClass('visually-hidden');
+    expect(screen.getByRole('region', {name: 'Nothing yet saved'})).toHaveClass('favorites__empty');
+    expect(document.querySelector('.empty__image')).toHaveAttribute('src', '/img/nothing-saved.svg');
+    expect(screen.getByRole('link', {name: 'Find a place'})).toHaveAttribute('href', '/');
+    expect(document.querySelector('.favorites')).toHaveClass('favorites--empty');
     view.unmount();
   });
   it('uses the same Redux favorite count in the tab title and header', async () => {

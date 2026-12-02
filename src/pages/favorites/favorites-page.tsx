@@ -53,7 +53,7 @@ function FavoritesPage(): JSX.Element {
 
       <main className="page__main">
         <div
-          className="container favorites"
+          className={`container favorites${status === RequestStatus.Success && favoriteOffers.length === 0 ? ' favorites--empty' : ''}`}
           onKeyDownCapture={(event) => {
             if ((event.key === 'Enter' || event.key === ' ') && event.target instanceof HTMLButtonElement && event.target.classList.contains('bookmark')) {
               removedButtonRef.current = event.target;
@@ -71,10 +71,15 @@ function FavoritesPage(): JSX.Element {
             </div>
           )}
           {status === RequestStatus.Success && favoriteOffers.length === 0 && (
-            <div className="empty">
-              <h1 className="empty__title" tabIndex={-1} ref={headingRef}>{UiText.FavoritesEmpty}</h1>
-              <p className="empty__text">{UiText.FavoritesEmptyText}</p>
-            </div>
+            <>
+              <h1 className="visually-hidden">{UiText.FavoritesEmptyHeading}</h1>
+              <section className="empty favorites__empty" aria-labelledby="favorites-empty-title">
+                <img className="empty__image" src="/img/nothing-saved.svg" width="160" height="160" alt="" />
+                <h2 className="empty__title" id="favorites-empty-title" tabIndex={-1} ref={headingRef}>{UiText.FavoritesEmpty}</h2>
+                <p className="empty__text">{UiText.FavoritesEmptyText}</p>
+                <Link className="button favorites__find" to={AppRoute.Main}>{UiText.FindAPlace}</Link>
+              </section>
+            </>
           )}
           {status === RequestStatus.Success && favoriteOffers.length > 0 && (
             <>

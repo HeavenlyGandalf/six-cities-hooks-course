@@ -94,6 +94,7 @@ function MainPage(): JSX.Element {
   const cityOffers = offers.filter((offer) => offer.city.name === activeCity);
   // При непустом поиске заголовок считает найденные предложения (FR-2).
   const foundOffers = sortOffers(filterByTitle(cityOffers, searchQuery), sort);
+  const isEmpty = foundOffers.length === 0;
 
   if (status === RequestStatus.Idle || status === RequestStatus.Loading) {
     return <Loader />;
@@ -144,8 +145,8 @@ function MainPage(): JSX.Element {
         </nav>
 
         <ViewTransition name={transitionName('city', 'content', 'main')} update={transitionClasses}>
-          <div className="container places-layout">
-            {isPhone && (
+          <div className={`container places-layout${isEmpty ? ' places-layout--empty' : ''}`}>
+            {isPhone && !isEmpty && (
               <div className="view-switch" role="radiogroup" aria-label={UiText.ViewLabel}>
                 <input
                   className="view-switch__input"
@@ -172,18 +173,26 @@ function MainPage(): JSX.Element {
               </div>
             )}
 
-            {isMapShown && (
+            {isEmpty ? (
+              <div className="places-layout__map" aria-hidden="true">
+                <div className="map-placeholder">
+                  <img className="map-placeholder__image" src="/img/map-placeholder.svg" width="400" height="400" alt="" />
+                </div>
+              </div>
+            ) : isMapShown && (
               <section className="places-layout__map" aria-label={UiText.MapLabel}>
                 <Map city={CITY_CENTERS[activeCity]} offers={foundOffers} activeOfferId={activeOfferId} />
               </section>
             )}
 
-            {isListShown && (
+            {(isEmpty || isListShown) && (
               <section className="places places-layout__list">
                 <div className="places__head">
-                  <h2 className="places__title">
-                    {foundOffers.length} {UiText.PlacesToStayIn} {activeCity}
-                  </h2>
+                  {!isEmpty && (
+                    <h2 className="places__title">
+                      {foundOffers.length} {UiText.PlacesToStayIn} {activeCity}
+                    </h2>
+                  )}
                   <div className="places__tools">
                     <SearchField key={searchResetKey} value={searchText} onValueChange={setSearchText} onSearch={applySearch} />
                     <SortMenu
@@ -194,7 +203,13 @@ function MainPage(): JSX.Element {
                   </div>
                 </div>
 
-                <OffersList offers={foundOffers} transitionContext="main" activeOfferId={activeOfferId} onCardHover={setActiveOfferId} />
+                {isEmpty ? (
+                  <div className="empty places__empty">
+                    <img className="empty__image" src="/img/no-places.svg" width="160" height="160" alt="" />
+                    <h2 className="empty__title" id="places-empty-title">{UiText.NoPlaces}</h2>
+                    <p className="empty__text">{UiText.NoPlacesText} {activeCity}</p>
+                  </div>
+                ) : <OffersList offers={foundOffers} transitionContext="main" activeOfferId={activeOfferId} onCardHover={setActiveOfferId} />}
               </section>
             )}
           </div>

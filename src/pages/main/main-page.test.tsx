@@ -51,6 +51,19 @@ vi.mock('../../components/map/map', () => ({
 vi.mock('../../mocks/offers', () => ({offers: fixtureOffers, PARIS: fixtureOffers[0].city}));
 
 describe('MainPage', () => {
+  it('shows the empty city illustrations without a live map, then restores cards after choosing another city', () => {
+    renderWithRouter(<MainPage />);
+    fireEvent.click(screen.getByRole('link', {name: 'Cologne'}));
+    expect(screen.getByRole('heading', {name: UiText.NoPlaces})).toBeInTheDocument();
+    expect(document.querySelector('.empty__image')).toHaveAttribute('src', '/img/no-places.svg');
+    expect(document.querySelector('.map-placeholder__image')).toHaveAttribute('src', '/img/map-placeholder.svg');
+    expect(screen.queryByTestId('map')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('link', {name: 'Paris'}));
+    expect(screen.getAllByRole('article')).toHaveLength(2);
+    expect(screen.queryByText(UiText.NoPlaces)).not.toBeInTheDocument();
+    expect(screen.getByTestId('map')).toBeInTheDocument();
+  });
+
   it('puts the active city into the tab title', () => {
     renderWithRouter(<MainPage />);
 
@@ -280,6 +293,20 @@ describe('MainPage', () => {
       });
     }
 
+    it('shows an empty city even with Map selected and restores the selected view when cards return', () => {
+      renderOnPhoneWithFakeTimers();
+      chooseView(UiText.ViewMap);
+      fireEvent.click(screen.getByRole('link', {name: 'Cologne'}));
+      expect(screen.getByRole('heading', {name: UiText.NoPlaces})).toBeInTheDocument();
+      expect(screen.queryByRole('radiogroup', {name: UiText.ViewLabel})).not.toBeInTheDocument();
+      expect(screen.queryByTestId('map')).not.toBeInTheDocument();
+      expect(getSearchField()).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('link', {name: 'Paris'}));
+      expect(screen.getByRole('radio', {name: UiText.ViewMap})).toBeChecked();
+      expect(screen.getByTestId('map')).toBeInTheDocument();
+      expect(screen.queryByText(UiText.NoPlaces)).not.toBeInTheDocument();
+    });
+
     it('keeps the search text and resets the active card after narrowing from a tablet with Map chosen', () => {
       renderOnPhoneWithFakeTimers();
       chooseView(UiText.ViewMap);
@@ -364,6 +391,19 @@ describe('MainPage', () => {
       expect(screen.getByRole('heading', {level: 2})).toHaveTextContent('1 places to stay in Paris');
     });
 
+    it('keeps search available on no matches and restores cards and the live map after clearing', () => {
+      vi.useFakeTimers();
+      renderWithRouter(<MainPage />);
+      search('no-match-anywhere');
+      waitForSearchDelay();
+      expect(screen.getByRole('heading', {name: UiText.NoPlaces})).toBeInTheDocument();
+      expect(screen.queryByTestId('map')).not.toBeInTheDocument();
+      search('');
+      waitForSearchDelay();
+      expect(screen.getAllByRole('article')).toHaveLength(2);
+      expect(screen.getByTestId('map')).toBeInTheDocument();
+    });
+
     it('searches only inside the active city', () => {
       vi.useFakeTimers();
       renderWithRouter(<MainPage />);
@@ -372,7 +412,7 @@ describe('MainPage', () => {
       waitForSearchDelay();
 
       expect(screen.queryAllByRole('article')).toHaveLength(0);
-      expect(screen.getByRole('heading', {level: 2})).toHaveTextContent('0 places to stay in Paris');
+      expect(screen.getByRole('heading', {level: 2})).toHaveTextContent('No places to stay available');
     });
   });
 });
@@ -384,14 +424,19 @@ describe('city and sorting integration', () => {
       fireEvent.mouseEnter(screen.getAllByRole('article')[0]);
       fireEvent.click(screen.getByRole('link', {name: city}));
       const count = fixtureOffers.filter((offer) => offer.city.name === city).length;
-      expect(screen.getByRole('heading', {level: 2})).toHaveTextContent(`${String(count)} places to stay in ${city}`);
+      expect(screen.getByRole('heading', {level: 2})).toHaveTextContent(count === 0 ? UiText.NoPlaces : `${String(count)} places to stay in ${city}`);
       expect(screen.queryAllByRole('article')).toHaveLength(count);
       expect(screen.getByRole('link', {name: city})).toHaveClass('cities__link--active');
-      expect(mapRender).toHaveBeenLastCalledWith({
-        city: CITY_CENTERS[city],
-        offers: fixtureOffers.filter((offer) => offer.city.name === city),
-        activeOfferId: city === 'Paris' ? 'paris-1' : null,
-      });
+      if (count === 0) {
+        expect(screen.queryByTestId('map')).not.toBeInTheDocument();
+        expect(screen.getByText(`${UiText.NoPlacesText} ${city}`)).toBeInTheDocument();
+      } else {
+        expect(mapRender).toHaveBeenLastCalledWith({
+          city: CITY_CENTERS[city],
+          offers: fixtureOffers.filter((offer) => offer.city.name === city),
+          activeOfferId: city === 'Paris' ? 'paris-1' : null,
+        });
+      }
     });
 
   it('opens and closes the menu and updates cards and map in all four orders', () => {
@@ -434,7 +479,8 @@ describe('city and sorting integration', () => {
         vi.advanceTimersByTime(DEBOUNCE_DELAY_MS);
       });
       expect(screen.queryAllByRole('article')).toHaveLength(0);
-      expect(mapRender.mock.lastCall?.[0]).toEqual({city: CITY_CENTERS.Amsterdam, offers: [], activeOfferId: null});
+      expect(screen.queryByTestId('map')).not.toBeInTheDocument();
+      expect(screen.getByRole('heading', {name: UiText.NoPlaces})).toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }
@@ -752,7 +798,7 @@ describe('server offers lifecycle', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(UiText.ServerErrorTitle);
     fireEvent.click(screen.getByRole('button', {name: UiText.TryAgain}));
     expect(screen.getByRole('status')).toBeInTheDocument();
-    expect(await screen.findByRole('heading', {level: 2})).toHaveTextContent('0 places to stay in Paris');
+    expect(await screen.findByRole('heading', {level: 2})).toHaveTextContent(UiText.NoPlaces);
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(mock.history.get).toHaveLength(2);
     mock.restore();
