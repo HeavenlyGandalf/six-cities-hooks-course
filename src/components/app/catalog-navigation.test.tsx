@@ -244,4 +244,64 @@ describe('catalog navigation', () => {
     expect(scroll).not.toHaveBeenCalledWith(0, 900);
     expect(store.getState().city.catalogSnapshots[key]).toBeUndefined();
   });
+
+  it.each([
+    ['/login', '/login#login-email'],
+    ['/?q=missing', '/?q=missing#places-empty-title'],
+  ])('prefers the saved POP coordinate to the fragment on %s', async (initial, destination) => {
+    const {router} = setup(initial);
+    const getElementById = document.getElementById.bind(document);
+    const scrollIntoView = vi.fn();
+    vi.spyOn(document, 'getElementById').mockImplementation((id) => {
+      const target = getElementById(id);
+      if (target) {
+        target.scrollIntoView = scrollIntoView;
+      }
+      return target;
+    });
+    await act(async () => {
+      await router.navigate(destination);
+    });
+    expect(scrollIntoView).toHaveBeenCalledOnce();
+    vi.spyOn(window, 'scrollY', 'get').mockReturnValue(620);
+    await act(async () => {
+      await router.navigate('/missing');
+    });
+    const scroll = vi.spyOn(window, 'scrollTo');
+    scroll.mockClear();
+    scrollIntoView.mockClear();
+    await act(async () => {
+      await router.navigate(-1);
+    });
+    await waitFor(() => {
+      expect(scroll).toHaveBeenCalledWith(0, 620);
+    });
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    await act(async () => {
+      await router.navigate(`${initial}#%E0%A4%A`);
+    });
+    expect(scroll).toHaveBeenLastCalledWith(0, 0);
+  });
+
+  it('preserves the outgoing snapshot when the catalog was entered through a PUSH query update', async () => {
+    const {store, router} = setup();
+    await act(async () => {
+      await router.navigate('/?q=Paris&sort=price-asc');
+    });
+    nextPage();
+    nextPage();
+    const key = router.state.location.key;
+    vi.spyOn(window, 'scrollY', 'get').mockReturnValue(620);
+    fireEvent.click(screen.getByRole('link', {name: 'Paris flat 0'}));
+    await screen.findByRole('heading', {level: 1, name: fullOffers[0].title});
+    expect(store.getState().city.catalogSnapshots[key]?.pageCount).toBe(3);
+    await act(async () => {
+      await router.navigate(-1);
+    });
+    await waitFor(() => {
+      expect(screen.getAllByRole('article')).toHaveLength(12);
+    });
+    expect(window.scrollTo).toHaveBeenCalledWith(0, 620);
+    expect(router.state.location.search).toBe('?q=Paris&sort=price-asc');
+  });
 });
