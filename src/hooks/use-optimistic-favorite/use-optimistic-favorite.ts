@@ -8,7 +8,7 @@ export function useOptimisticFavorite(offerId: string, isFavorite: boolean) {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const authenticated = useAppSelector((state) => state.user.authStatus === AuthStatus.Auth);
-  const value = useAppSelector((state) => state.favorites.sync.flags[offerId]?.value ?? isFavorite);
+  const value = useAppSelector((state) => state.favorites.sync.intents[offerId]?.desired ?? (state.favorites.sync.pending[offerId] ? state.favorites.sync.flags[offerId]?.value ?? isFavorite : isFavorite));
   const isPending = useAppSelector((state) => selectFavoritePending(state, offerId));
   const toggle = () => {
     if (!authenticated) {

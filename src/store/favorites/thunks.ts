@@ -40,7 +40,7 @@ export const requestFavoriteToggle = (offerId: string, fallback: boolean) => asy
   }
   const previous = state.favorites.sync.intents[offerId];
   const owner = previous?.owner ?? nanoid();
-  const current = state.favorites.sync.flags[offerId]?.value ?? fallback;
+  const current = previous?.desired ?? fallback;
   dispatch(favoriteIntent({offerId, owner, status: !current, confirmed: current}));
   if (previous) {
     return;
