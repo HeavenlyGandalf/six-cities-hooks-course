@@ -10,7 +10,7 @@ import {fillOffers} from '../../store/offers/offers';
 import {selectFavoriteCount} from '../../store/offers/selectors';
 import {fetchFavorites} from '../../store/favorites/thunks';
 import {fetchOffers} from '../../store/offers/api-actions';
-import {login} from '../../store/user/thunks';
+import {login, logout} from '../../store/user/thunks';
 import {sessionEnded} from '../../store/user/session';
 import {saveToken, getToken} from '../../services/token';
 import {offers} from '../../mocks/offers';
@@ -196,6 +196,43 @@ describe('useOptimisticFavorite public behavior', () => {
     expect(server.get(offers[0].id)).toBe(false);
     expect(server.get(offers[1].id)).toBe(true);
     expect(returned.result.current.isPending).toBe(false);
+  });
+
+  it('stops queued writes when a deferred logout starts and permits a new click after logout fails', async () => {
+    const {store, mock, queue, mount} = setup();
+    let finishLogout: (response: [number, object]) => void = () => {
+      throw new Error('Logout did not start');
+    };
+    mock.onDelete('/logout').reply(() => new Promise((resolve) => {
+      finishLogout = resolve;
+    }));
+    const {result} = mount();
+    act(() => {
+      result.current.toggle(); result.current.toggle();
+    });
+    const logoutRequest = store.dispatch(logout());
+    await act(async () => {
+      queue[0].finish(); await Promise.resolve();
+    });
+    expect(queue).toHaveLength(1);
+    expect(result.current).toMatchObject({isFavorite: true, isPending: false});
+    act(() => {
+      result.current.toggle();
+    });
+    expect(queue).toHaveLength(1);
+    await act(async () => {
+      finishLogout([500, {}]); await logoutRequest;
+    });
+    expect(store.getState().user.authStatus).toBe('auth');
+    act(() => {
+      result.current.toggle();
+    });
+    expect(queue).toHaveLength(2);
+    expect(queue[1].status).toBe(false);
+    await act(async () => {
+      queue[1].finish(); await Promise.resolve();
+    });
+    expect(result.current).toMatchObject({isFavorite: false, isPending: false});
   });
 
   it.each([200, 401])('drops old ownership across logout/login and ignores old %s completion', async (code) => {
