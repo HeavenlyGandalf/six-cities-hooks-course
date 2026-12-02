@@ -16,6 +16,7 @@ import {saveToken, getToken} from '../../services/token';
 import {offers} from '../../mocks/offers';
 import {fullOffers} from '../../mocks/offer';
 import {authInfo} from '../../mocks/user';
+import {useAppSelector} from '../use-app-store/use-app-store';
 import {useOptimisticFavorite} from './use-optimistic-favorite';
 
 function setup(authenticated = true) {
@@ -46,11 +47,41 @@ function setup(authenticated = true) {
   function wrapper({children}: {children: ReactNode}) {
     return <Provider store={store}><MemoryRouter>{children}</MemoryRouter></Provider>;
   }
-  const mount = (id = offers[0].id) => renderHook(() => ({...useOptimisticFavorite(id, false), path: useLocation().pathname}), {wrapper});
+  const mount = (id = offers[0].id) => renderHook(() => {
+    const value = useAppSelector((state) => state.offers.offers.find((offer) => offer.id === id)?.isFavorite ?? false);
+    return {...useOptimisticFavorite(id, value), path: useLocation().pathname};
+  }, {wrapper});
   return {store, mock, queue, server, mount, authenticate};
 }
 
 describe('useOptimisticFavorite public behavior', () => {
+  it('uses a fresh server base after a settled toggle and inverts that base on the next click', async () => {
+    const {store, queue, mount} = setup();
+    const {result} = mount();
+    act(() => {
+      result.current.toggle();
+    });
+    await act(async () => {
+      queue[0].finish(); await Promise.resolve();
+    });
+    expect(result.current).toMatchObject({isFavorite: true, isPending: false});
+    const snapshot = offers.map((offer) => ({...offer, isFavorite: false}));
+    act(() => {
+      store.dispatch(fetchOffers.pending('fresh', undefined));
+      store.dispatch(fetchOffers.fulfilled(snapshot, 'fresh', undefined));
+    });
+    expect(result.current.isFavorite).toBe(false);
+    act(() => {
+      result.current.toggle();
+    });
+    expect(queue[1].status).toBe(true);
+    expect(result.current.isFavorite).toBe(true);
+    await act(async () => {
+      queue[1].finish(); await Promise.resolve();
+    });
+    expect(result.current).toMatchObject({isFavorite: true, isPending: false});
+  });
+
   it.each([2, 3])('serializes %s same-tick clicks, updates count immediately and leaves server at the last intent', async (clicks) => {
     const {store, queue, server, mount} = setup();
     const {result} = mount();
