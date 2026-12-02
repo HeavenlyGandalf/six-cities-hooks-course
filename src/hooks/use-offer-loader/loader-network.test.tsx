@@ -12,7 +12,9 @@ import {useOfferLoader} from './use-offer-loader';
 const [offer, other] = fullOffers;
 function network(online: boolean) {
   vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(online);
-  act(() => { window.dispatchEvent(new Event(online ? 'online' : 'offline')); });
+  act(() => {
+    window.dispatchEvent(new Event(online ? 'online' : 'offline'));
+  });
 }
 async function flush() {
   await act(async () => {
@@ -66,7 +68,9 @@ describe('offer loader network recovery', () => {
     network(true);
     await flush();
     expect(mock.history.get).toHaveLength(9);
-    act(() => { result.current.retry(); });
+    act(() => {
+      result.current.retry();
+    });
     await flush();
     expect(mock.history.get).toHaveLength(12);
   });
@@ -75,12 +79,16 @@ describe('offer loader network recovery', () => {
     network(false);
     const {mock, start, success} = setup();
     let finish: ((response: [number]) => void) | undefined;
-    mock.onGet(`/offers/${offer.id}`).replyOnce(() => new Promise((resolve) => { finish = resolve; }));
+    mock.onGet(`/offers/${offer.id}`).replyOnce(() => new Promise((resolve) => {
+      finish = resolve;
+    }));
     success(false);
     const {result} = start();
     await flush();
     network(true);
-    act(() => { finish?.([400]); });
+    act(() => {
+      finish?.([400]);
+    });
     await flush();
     expect(result.current.status).toBe('success');
     expect(mock.history.get).toHaveLength(6);

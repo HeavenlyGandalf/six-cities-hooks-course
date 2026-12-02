@@ -6,6 +6,7 @@ import {fetchOffer, fetchNearby} from '../../store/offer/thunks';
 import {fetchReviews} from '../../store/reviews/thunks';
 import {selectOfferState} from '../../store/offer/selectors';
 import {selectReviewsState} from '../../store/reviews/selectors';
+import {getOnlineSnapshot, subscribeOnlineStatus} from '../use-online-status/use-online-status';
 import {useAppDispatch, useAppSelector} from '../use-app-store/use-app-store';
 
 type Status = typeof RequestStatus[keyof typeof RequestStatus];
@@ -33,10 +34,14 @@ export function useOfferLoader(offerId: string | undefined) {
       return undefined;
     }
     let active = true;
+    let online = getOnlineSnapshot();
+    let recoveryPending = false;
+    let lifecycleStatus: Status = RequestStatus.Loading;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let abort: (() => void) | undefined;
     const update = (nextStatus: Status, error: ApiError | null = null) => {
       if (active) {
+        lifecycleStatus = nextStatus;
         setRun({id: offerId, attempt, status: nextStatus, error});
       }
     };
@@ -51,6 +56,7 @@ export function useOfferLoader(offerId: string | undefined) {
       // Detail 404 is authoritative even while auxiliary requests are pending.
       void detail.then((result) => {
         if (fetchOffer.rejected.match(result) && result.payload?.kind === 'not-found') {
+          recoveryPending = false;
           update(RequestStatus.NotFound, result.payload);
         }
       });
@@ -72,6 +78,7 @@ export function useOfferLoader(offerId: string | undefined) {
           failures.push(reviewResult.payload);
         }
         if (failures.length === 0) {
+          recoveryPending = false;
           update(RequestStatus.Success);
         } else if (remaining > 0 && failures.every((error) => error?.kind === 'network' || error?.kind === 'server')) {
           timer = setTimeout(() => {
@@ -79,14 +86,31 @@ export function useOfferLoader(offerId: string | undefined) {
           }, RETRY_DELAY_MS);
         } else {
           update(RequestStatus.Error, failures.find((error) => error !== undefined) ?? null);
+          if (recoveryPending && getOnlineSnapshot()) {
+            recoveryPending = false;
+            load(RETRIES);
+          }
         }
       });
     };
+    const unsubscribe = subscribeOnlineStatus(() => {
+      const nextOnline = getOnlineSnapshot();
+      if (!online && nextOnline && (lifecycleStatus === RequestStatus.Loading || lifecycleStatus === RequestStatus.Error)) {
+        // Keep a reconnect until this run reaches its terminal result, including H2 retries.
+        recoveryPending = true;
+        if (lifecycleStatus === RequestStatus.Error) {
+          recoveryPending = false;
+          load(RETRIES);
+        }
+      }
+      online = nextOnline;
+    });
     // Starting a new run must invalidate a completed A before a later A→B→A navigation.
     // eslint-disable-next-line @eslint-react/set-state-in-effect -- only lifecycle metadata is reset; server data remains in Redux
     load(RETRIES);
     return () => {
       active = false;
+      unsubscribe();
       clearTimeout(timer);
       abort?.();
     };

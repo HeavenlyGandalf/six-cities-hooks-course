@@ -4,7 +4,9 @@ import {useOnlineStatus} from './use-online-status';
 
 function network(online: boolean) {
   vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(online);
-  act(() => { window.dispatchEvent(new Event(online ? 'online' : 'offline')); });
+  act(() => {
+    window.dispatchEvent(new Event(online ? 'online' : 'offline'));
+  });
 }
 
 afterEach(() => vi.restoreAllMocks());

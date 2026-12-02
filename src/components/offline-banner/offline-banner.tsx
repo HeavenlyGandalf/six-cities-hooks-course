@@ -9,7 +9,7 @@ export default function OfflineBanner() {
   return (
     <div className="offline-bar" role="status">
       <svg className="offline-bar__icon" aria-hidden="true"><use href="#icon-alert" /></svg>
-      {UiText.Offline}
+      <span>{UiText.Offline}</span>
     </div>
   );
 }

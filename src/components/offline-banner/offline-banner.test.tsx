@@ -10,11 +10,15 @@ it('shows the course status markup only while offline', () => {
   const {container} = render(<OfflineBanner />);
   expect(screen.queryByRole('status')).not.toBeInTheDocument();
   online.mockReturnValue(false);
-  act(() => { window.dispatchEvent(new Event('offline')); });
+  act(() => {
+    window.dispatchEvent(new Event('offline'));
+  });
   expect(screen.getByRole('status')).toHaveTextContent(UiText.Offline);
   expect(screen.getByRole('status')).toHaveClass('offline-bar');
   expect(container.querySelector('svg.offline-bar__icon')).toHaveAttribute('aria-hidden', 'true');
   online.mockReturnValue(true);
-  act(() => { window.dispatchEvent(new Event('online')); });
+  act(() => {
+    window.dispatchEvent(new Event('online'));
+  });
   expect(screen.queryByRole('status')).not.toBeInTheDocument();
 });
