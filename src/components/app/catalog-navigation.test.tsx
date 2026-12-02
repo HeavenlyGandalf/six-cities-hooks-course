@@ -1,0 +1,176 @@
+import {act, fireEvent, render, screen, waitFor} from '@testing-library/react';
+import {afterEach, describe, expect, it, vi} from 'vitest';
+import {createMemoryRouter} from 'react-router';
+import {createAPI} from '../../services/api';
+import {createStore} from '../../store/store';
+import {fillOffers} from '../../store/offers/offers';
+import {sessionEnded} from '../../store/user/session';
+import {changeCity, saveCatalogSnapshot} from '../../store/city/city';
+import {fetchOffers} from '../../store/offers/api-actions';
+import {fullOffers} from '../../mocks/offer';
+import {mockOfferApi} from '../../mocks/mock-offer-api';
+import {MockIntersectionObserver} from '../../mocks/intersection-observer';
+import {setWidth, TestWidth} from '../../mocks/match-media';
+import type {OfferPreview} from '../../types/offer';
+import {UiText} from '../../const';
+import {PAGE_SIZE} from '../../variant';
+import App from './app';
+import {createAppRoutes} from './router';
+
+const catalog: OfferPreview[] = Array.from({length: 16}, (_, index) => ({...fullOffers[0], previewImage: '/img/offers/1.jpg', id: index === 0 ? fullOffers[0].id : `paris-${String(index)}`, title: `Paris flat ${String(index)}`, city: {...fullOffers[0].city, name: 'Paris'}}));
+const map = vi.fn<(props: {offers: OfferPreview[]}) => void>();
+vi.mock('../map/map', () => ({default: (props: {offers: OfferPreview[]}) => {
+  map(props);
+  return <div data-testid="map" />;
+}}));
+
+function setup(route = '/') {
+  const api = createAPI();
+  mockOfferApi(api);
+  const store = createStore(api);
+  store.dispatch(sessionEnded());
+  store.dispatch(fillOffers(catalog));
+  const router = createMemoryRouter(createAppRoutes(), {initialEntries: [route]});
+  render(<App store={store} router={router} />);
+  return {store, router};
+}
+
+function nextPage() {
+  act(() => {
+    MockIntersectionObserver.instances.at(-1)?.intersect();
+  });
+}
+
+describe('catalog navigation', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('commits three pages before restoring scroll on a real offer POP without loading a fourth', async () => {
+    const {store, router} = setup();
+    expect(screen.getAllByRole('article')).toHaveLength(PAGE_SIZE);
+    expect(screen.getByRole('heading', {level: 2})).toHaveTextContent('16 places to stay in Paris');
+    expect(map.mock.lastCall?.[0].offers).toHaveLength(16);
+    nextPage();
+    nextPage();
+    expect(screen.getAllByRole('article')).toHaveLength(12);
+    const entryKey = router.state.location.key;
+    vi.spyOn(window, 'scrollY', 'get').mockReturnValue(740);
+    const oldObserver = MockIntersectionObserver.instances.at(-1);
+    const restoreCounts: number[] = [];
+    vi.spyOn(window, 'scrollTo').mockImplementation((_x, y) => {
+      if (y === 740) {
+        restoreCounts.push(document.querySelectorAll('.places-grid > article').length);
+      }
+    });
+    fireEvent.click(screen.getByRole('link', {name: 'Paris flat 0'}));
+    await screen.findByRole('heading', {level: 1, name: fullOffers[0].title});
+    expect(store.getState().city.catalogSnapshots[entryKey]?.pageCount).toBe(3);
+    expect(store.getState().city.catalogSnapshots[entryKey]?.scrollY).toBe(740);
+    await act(async () => {
+      await router.navigate(-1);
+    });
+    await waitFor(() => {
+      expect(screen.getAllByRole('article')).toHaveLength(12);
+    });
+    expect(restoreCounts).toEqual([12]);
+    act(() => {
+      oldObserver?.intersect();
+    });
+    expect(screen.getAllByRole('article')).toHaveLength(12);
+    expect(document.querySelector('.catalog-sentinel')).not.toBeInTheDocument();
+    fireEvent.pointerDown(window);
+    nextPage();
+    expect(screen.getAllByRole('article')).toHaveLength(16);
+  });
+
+  it('keeps pages and fresh favorite fields for the same ids, and resets city/sort/query contexts', async () => {
+    const {store, router} = setup();
+    nextPage();
+    const favorites = catalog.map((offer) => ({...offer, isFavorite: true}));
+    act(() => {
+      store.dispatch(fillOffers(favorites));
+    });
+    expect(screen.getAllByRole('article')).toHaveLength(8);
+    expect(screen.getAllByRole('button', {name: UiText.RemoveFromFavorites})).toHaveLength(8);
+    await act(async () => {
+      await router.navigate('/?sort=price-asc');
+    });
+    expect(screen.getAllByRole('article')).toHaveLength(4);
+    nextPage();
+    await act(async () => {
+      await router.navigate('/?sort=price-asc&q=Paris');
+    });
+    expect(screen.getAllByRole('article')).toHaveLength(4);
+    nextPage();
+    const twoCities = [...catalog, ...catalog.map((offer) => ({...offer, city: {...offer.city, name: 'Amsterdam'}}))];
+    act(() => {
+      store.dispatch(fillOffers(twoCities));
+    });
+    act(() => {
+      store.dispatch(changeCity('Amsterdam'));
+    });
+    expect(screen.getAllByRole('article')).toHaveLength(4);
+  });
+
+  it('waits for loaded data, discards incompatible snapshots and handles empty lists', async () => {
+    const {store, router} = setup();
+    await act(async () => {
+      await router.navigate('/login');
+    });
+    const key = Object.keys(store.getState().city.catalogSnapshots)[0];
+    store.dispatch(saveCatalogSnapshot({key, snapshot: {listKey: 'wrong', ids: ['wrong'], pageCount: 3, scrollY: 900}}));
+    act(() => {
+      store.dispatch(fetchOffers.pending('reload', undefined));
+    });
+    const scroll = vi.spyOn(window, 'scrollTo');
+    scroll.mockClear();
+    await act(async () => {
+      await router.navigate(-1);
+    });
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/');
+    });
+    await screen.findByRole('status');
+    expect(screen.queryByRole('article')).not.toBeInTheDocument();
+    expect(scroll).not.toHaveBeenCalled();
+    act(() => {
+      store.dispatch(fillOffers(catalog));
+    });
+    expect(screen.getAllByRole('article')).toHaveLength(4);
+    expect(scroll).toHaveBeenCalledWith(0, 0);
+    expect(store.getState().city.catalogSnapshots[key]).toBeUndefined();
+    act(() => {
+      store.dispatch(fillOffers([]));
+    });
+    expect(screen.getByRole('heading', {name: UiText.NoPlaces})).toBeInTheDocument();
+    expect(document.querySelector('.catalog-sentinel')).not.toBeInTheDocument();
+  });
+
+  it('disconnects observers in phone Map mode and preserves other route POP positions', async () => {
+    const {router} = setup();
+    const observer = MockIntersectionObserver.instances.at(-1);
+    act(() => {
+      setWidth(TestWidth.Phone);
+    });
+    fireEvent.click(screen.getByRole('radio', {name: UiText.ViewMap}));
+    expect(observer?.disconnect).toHaveBeenCalled();
+    expect(document.querySelector('.catalog-sentinel')).not.toBeInTheDocument();
+    await act(async () => {
+      await router.navigate('/login');
+    });
+    vi.spyOn(window, 'scrollY', 'get').mockReturnValue(130);
+    await act(async () => {
+      await router.navigate('/missing');
+    });
+    const scroll = vi.spyOn(window, 'scrollTo');
+    scroll.mockClear();
+    await act(async () => {
+      await router.navigate(-1);
+    });
+    await waitFor(() => {
+      expect(scroll).toHaveBeenCalledWith(0, 130);
+    });
+    expect(window.history.scrollRestoration).toBe('manual');
+  });
+});
