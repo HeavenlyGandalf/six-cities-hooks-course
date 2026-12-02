@@ -6,8 +6,10 @@ import {selectOffersStatus, selectOffersError} from './selectors';
 import {describe, expect, it} from 'vitest';
 import {offers} from '../../mocks/offers';
 import {createStore} from '../store';
-import {changeCity, fillOffers} from './offers';
-import {selectCity, selectOffers} from './selectors';
+import {fillOffers} from './offers';
+import {changeCity} from '../city/city';
+import {selectOffers} from './selectors';
+import {selectCity} from '../city/selectors';
 
 describe('offers store', () => {
   it('starts in Paris with an empty list and ignores unknown actions', () => {

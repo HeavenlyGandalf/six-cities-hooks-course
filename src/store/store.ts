@@ -9,6 +9,7 @@ import {logout} from './user/thunks';
 import {checkAuth, login} from './user/thunks';
 import {fetchOffers} from './offers/api-actions';
 import {dropToken} from '../services/token';
+import {citySlice} from './city/city';
 import {offersSlice} from './offers/offers';
 import {offerSlice} from './offer/offer';
 import {favoritesSlice} from './favorites/favorites';
@@ -51,13 +52,14 @@ export function createStore(api: AxiosInstance = createAPI()) {
     },
   });
   return configureStore({
-    reducer: {favorites: favoritesSlice.reducer, [NameSpace.Offers]: offersSlice.reducer, user: userSlice.reducer, notifications: notificationsSlice.reducer, offer: offerSlice.reducer, reviews: reviewsSlice.reducer},
+    reducer: {city: citySlice.reducer, favorites: favoritesSlice.reducer, [NameSpace.Offers]: offersSlice.reducer, user: userSlice.reducer, notifications: notificationsSlice.reducer, offer: offerSlice.reducer, reviews: reviewsSlice.reducer},
     middleware: (getDefaultMiddleware) => getDefaultMiddleware({thunk: {extraArgument: api}}).prepend(listener.middleware),
   });
 }
 
 export type AppStore = ReturnType<typeof createStore>;
 export interface RootState {
+  city: ReturnType<typeof citySlice.reducer>;
   favorites: ReturnType<typeof favoritesSlice.reducer>;
   offer: ReturnType<typeof offerSlice.reducer>;
   reviews: ReturnType<typeof reviewsSlice.reducer>;

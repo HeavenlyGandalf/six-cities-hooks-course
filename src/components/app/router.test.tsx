@@ -4,7 +4,8 @@ import {sessionEnded} from '../../store/user/session';
 import {createStore} from '../../store/store';
 import {createAPI} from '../../services/api';
 import {mockOfferApi} from '../../mocks/mock-offer-api';
-import {changeCity, fillOffers} from '../../store/offers/offers';
+import {fillOffers} from '../../store/offers/offers';
+import {changeCity} from '../../store/city/city';
 import {offers} from '../../mocks/offers';
 import * as React from 'react';
 import {act, cleanup, fireEvent, render, screen, waitFor} from '@testing-library/react';
@@ -234,7 +235,7 @@ describe('transition navigation with the data router', () => {
       fireEvent.click(screen.getByRole('link', {name: 'Paris'}));
     });
 
-    expect(store.getState().offers.city).toBe('Paris');
+    expect(store.getState().city.city).toBe('Paris');
     expect(screen.getByRole('link', {name: 'Paris'})).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', {name: 'Brussels'})).not.toHaveAttribute('aria-current');
     expect(screen.getByRole('heading', {level: 2})).toHaveTextContent(`${String(offers.length)} places to stay in Paris`);

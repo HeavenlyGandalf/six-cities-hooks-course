@@ -2,7 +2,7 @@ import {useRef, useState, type SubmitEvent, type JSX} from 'react';
 import {useAppDispatch, useAppSelector} from '../../hooks/use-app-store/use-app-store';
 import {login} from '../../store/user/thunks';
 import {selectUserRequestStatus} from '../../store/user/selectors';
-import {changeCity} from '../../store/offers/offers';
+import {changeCity} from '../../store/city/city';
 import {Link} from 'react-router';
 import Footer from '../../components/footer/footer';
 import Header from '../../components/header/connected-header';
