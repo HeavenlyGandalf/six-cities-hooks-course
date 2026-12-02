@@ -199,43 +199,39 @@ function MainPage(): JSX.Element {
               </section>
             )}
 
-            {(isEmpty || isListShown) && (
-              <section className="places places-layout__list">
-                {(isEmpty || isListShown) && (
-                  <div className="places__head">
-                    {!isEmpty && (
-                      <h2 className="places__title">
-                        {foundOffers.length} {UiText.PlacesToStayIn} {activeCity}
-                      </h2>
-                    )}
-                    <div className="places__tools">
-                      <SearchField key={searchResetKey} value={searchText} onValueChange={setSearchText} onSearch={applySearch} />
-                      <SortMenu
-                        sort={sort} onSortChange={(value) => {
-                          setSortCode(serializeSort(value));
-                        }}
-                      />
-                    </div>
+            <PagedCatalog
+              listKey={JSON.stringify([activeCity, sortCode, searchQuery])}
+              offers={foundOffers}
+              shown={isEmpty || isListShown}
+              activeOfferId={activeOfferId}
+              onCardHover={setActiveOfferId}
+            >
+              {(isEmpty || isListShown) && (
+                <div className="places__head">
+                  {!isEmpty && (
+                    <h2 className="places__title">
+                      {foundOffers.length} {UiText.PlacesToStayIn} {activeCity}
+                    </h2>
+                  )}
+                  <div className="places__tools">
+                    <SearchField key={searchResetKey} value={searchText} onValueChange={setSearchText} onSearch={applySearch} />
+                    <SortMenu
+                      sort={sort} onSortChange={(value) => {
+                        setSortCode(serializeSort(value));
+                      }}
+                    />
                   </div>
-                )}
+                </div>
+              )}
 
-                {isEmpty ? (
-                  <div className="empty places__empty">
-                    <img className="empty__image" src="/img/no-places.svg" width="160" height="160" alt="" />
-                    <h2 className="empty__title" id="places-empty-title">{UiText.NoPlaces}</h2>
-                    <p className="empty__text">{UiText.NoPlacesText} {activeCity}</p>
-                  </div>
-                ) : null}
-                <PagedCatalog
-                  key={JSON.stringify([location.key, activeCity, sortCode, searchQuery])}
-                  listKey={JSON.stringify([activeCity, sortCode, searchQuery])}
-                  offers={foundOffers}
-                  shown={isListShown && !isEmpty}
-                  activeOfferId={activeOfferId}
-                  onCardHover={setActiveOfferId}
-                />
-              </section>
-            )}
+              {isEmpty ? (
+                <div className="empty places__empty">
+                  <img className="empty__image" src="/img/no-places.svg" width="160" height="160" alt="" />
+                  <h2 className="empty__title" id="places-empty-title">{UiText.NoPlaces}</h2>
+                  <p className="empty__text">{UiText.NoPlacesText} {activeCity}</p>
+                </div>
+              ) : null}
+            </PagedCatalog>
           </div>
         </ViewTransition>
       </main>

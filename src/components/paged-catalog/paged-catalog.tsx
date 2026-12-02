@@ -1,4 +1,4 @@
-import {useLayoutEffect, useState} from 'react';
+import {useLayoutEffect, useRef, useState, type ReactNode} from 'react';
 import {NavigationType, useLocation, useNavigationType} from 'react-router';
 import {usePagedList} from '../../hooks/use-paged-list/use-paged-list';
 import {useScrollRestoration} from '../../hooks/use-scroll-restoration/use-scroll-restoration';
@@ -7,6 +7,7 @@ import {PAGE_SIZE} from '../../variant';
 import OffersList from '../offers-list/offers-list';
 
 interface PagedCatalogProps {
+  children: ReactNode;
   offers: OfferPreview[];
   listKey: string;
   shown: boolean;
@@ -14,35 +15,49 @@ interface PagedCatalogProps {
   onCardHover: (id: string | null) => void;
 }
 
-function PagedCatalog({offers, listKey, shown, activeOfferId, onCardHover}: PagedCatalogProps) {
+function PagedCatalog({children, offers, listKey, shown, activeOfferId, onCardHover}: PagedCatalogProps) {
   const location = useLocation();
   const navigationType = useNavigationType();
-  const {visibleItems, pageCount, hasMore, sentinelRef, setPageCount} = usePagedList(offers, PAGE_SIZE);
+  const {visibleItems, pageCount, hasMore, sentinelRef, setPageCount, reset} = usePagedList(offers, PAGE_SIZE);
   const ids = offers.map((offer) => offer.id);
-  const {snapshot: storedSnapshot, restore, clear, updateCatalog} = useScrollRestoration(location.key);
+  const {snapshot: storedSnapshot, restore, clear, updateCatalog, resetRestore} = useScrollRestoration(location.key);
+  const contextKey = JSON.stringify([location.key, listKey]);
+  const [context, setContext] = useState(contextKey);
   // Восстанавливаем только входящий снимок. Снимок, записанный перед уходом,
   // не должен считаться несовместимым во всё ещё смонтированном PUSH-экране.
-  const [snapshot] = useState(storedSnapshot);
+  const [snapshot, setSnapshot] = useState(storedSnapshot);
   useLayoutEffect(() => {
     updateCatalog({listKey, ids, pageCount});
   }, [updateCatalog, listKey, ids, pageCount]);
   const [prepared, setPrepared] = useState(false);
-  const compatible = navigationType === NavigationType.Pop && snapshot?.listKey === listKey && JSON.stringify(snapshot.ids) === JSON.stringify(ids);
+  const incomingSnapshot = context === contextKey ? snapshot : storedSnapshot;
+  const compatible = navigationType === NavigationType.Pop && incomingSnapshot?.listKey === listKey && JSON.stringify(incomingSnapshot.ids) === JSON.stringify(ids);
   const [restoring, setRestoring] = useState(compatible);
-  if (!prepared) {
+  if (!prepared || context !== contextKey) {
     setPrepared(true);
+    setContext(contextKey);
+    setSnapshot(storedSnapshot);
+    reset();
     if (compatible) {
-      setPageCount(snapshot.pageCount);
+      setPageCount(incomingSnapshot.pageCount);
     }
+    setRestoring(compatible);
   }
+  const restoreContextRef = useRef(contextKey);
+  useLayoutEffect(() => {
+    if (restoreContextRef.current !== contextKey) {
+      restoreContextRef.current = contextKey;
+      resetRestore();
+    }
+  }, [contextKey, resetRestore]);
   useLayoutEffect(() => {
     // Здесь карточки нужной порции уже находятся в DOM. Sentinel подключается
     // следующим commit, чтобы не принять старое пересечение до scrollTo.
-    restore(compatible ? snapshot.scrollY : 0, compatible ? '' : location.hash);
-    if (snapshot && !compatible) {
+    restore(compatible ? incomingSnapshot.scrollY : 0, compatible ? '' : location.hash);
+    if (incomingSnapshot && !compatible) {
       clear();
     }
-  }, [clear, compatible, restore, snapshot, location.hash]);
+  }, [clear, compatible, restore, incomingSnapshot, location.hash, contextKey]);
 
   useLayoutEffect(() => {
     // После POP новую порцию разрешает следующий жест пользователя, а не
@@ -70,16 +85,17 @@ function PagedCatalog({offers, listKey, shown, activeOfferId, onCardHover}: Page
       window.removeEventListener('touchmove', resume);
       window.removeEventListener('keydown', resume);
     };
-  }, []);
+  }, [contextKey]);
 
   if (!shown) {
     return null;
   }
   return (
-    <>
+    <section className="places places-layout__list">
+      {children}
       {offers.length > 0 && <OffersList offers={visibleItems} transitionContext="main" activeOfferId={activeOfferId} onCardHover={onCardHover} />}
       {hasMore && !restoring && <div ref={sentinelRef} className="catalog-sentinel" aria-hidden="true" />}
-    </>
+    </section>
   );
 }
 

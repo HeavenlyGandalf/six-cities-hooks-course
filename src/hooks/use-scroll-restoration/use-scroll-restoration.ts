@@ -71,5 +71,8 @@ export function useScrollRestoration(key: string) {
   const clear = useCallback(() => {
     dispatch(clearCatalogSnapshot(key));
   }, [dispatch, key]);
-  return {snapshot, position, restore, clear, updateCatalog};
+  const resetRestore = useCallback(() => {
+    restoredKeyRef.current = null;
+  }, []);
+  return {snapshot, position, restore, clear, updateCatalog, resetRestore};
 }

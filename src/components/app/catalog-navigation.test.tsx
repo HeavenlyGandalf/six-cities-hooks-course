@@ -107,10 +107,13 @@ describe('catalog navigation', () => {
     act(() => {
       store.dispatch(fillOffers(twoCities));
     });
+    const scroll = vi.spyOn(window, 'scrollTo');
+    scroll.mockClear();
     act(() => {
       store.dispatch(changeCity('Amsterdam'));
     });
     expect(screen.getAllByRole('article')).toHaveLength(4);
+    expect(scroll).toHaveBeenCalledWith(0, 0);
   });
 
   it('waits for loaded data, discards incompatible snapshots and handles empty lists', async () => {
