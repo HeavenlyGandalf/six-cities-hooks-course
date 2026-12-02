@@ -17,7 +17,8 @@ function ScrollManager() {
   }, []);
   useLayoutEffect(() => {
     if (location.pathname !== AppRoute.Main) {
-      restore(navigationType === NavigationType.Pop ? position ?? 0 : 0);
+      const savedPosition = navigationType === NavigationType.Pop ? position : undefined;
+      restore(savedPosition ?? 0, savedPosition === undefined ? location.hash : '');
     }
   }, [location, navigationType, position, restore]);
   return null;

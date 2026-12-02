@@ -33,10 +33,15 @@ export function useScrollRestoration(key: string) {
         capture();
       }
     });
+    const resumeCapture = () => {
+      captured = false;
+    };
     window.addEventListener('pagehide', capture);
+    window.addEventListener('pageshow', resumeCapture);
     return () => {
       unsubscribe?.();
       window.removeEventListener('pagehide', capture);
+      window.removeEventListener('pageshow', resumeCapture);
       // MemoryRouter не предоставляет subscribe; layout cleanup предшествует
       // прокрутке следующей страницы. У data router capture уже был до commit.
       if (!router) {
@@ -45,9 +50,21 @@ export function useScrollRestoration(key: string) {
     };
   }, [dispatch, key, router]);
 
-  const restore = useCallback((scrollY: number) => {
+  const restore = useCallback((scrollY: number, hash = '') => {
     if (restoredKeyRef.current !== key) {
       restoredKeyRef.current = key;
+      let targetId = hash.slice(1);
+      try {
+        targetId = decodeURIComponent(targetId);
+      } catch {
+        // Некорректное URI-кодирование не мешает обычному восстановлению окна.
+        targetId = '';
+      }
+      const target = targetId ? document.getElementById(targetId) : null;
+      if (target) {
+        target.scrollIntoView();
+        return;
+      }
       window.scrollTo(0, scrollY);
     }
   }, [key]);

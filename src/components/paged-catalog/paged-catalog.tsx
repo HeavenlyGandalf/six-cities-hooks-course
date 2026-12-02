@@ -19,7 +19,10 @@ function PagedCatalog({offers, listKey, shown, activeOfferId, onCardHover}: Page
   const navigationType = useNavigationType();
   const {visibleItems, pageCount, hasMore, sentinelRef, setPageCount} = usePagedList(offers, PAGE_SIZE);
   const ids = offers.map((offer) => offer.id);
-  const {snapshot, restore, clear, updateCatalog} = useScrollRestoration(location.key);
+  const {snapshot: storedSnapshot, restore, clear, updateCatalog} = useScrollRestoration(location.key);
+  // Восстанавливаем только входящий снимок. Снимок, записанный перед уходом,
+  // не должен считаться несовместимым во всё ещё смонтированном PUSH-экране.
+  const [snapshot] = useState(storedSnapshot);
   useLayoutEffect(() => {
     updateCatalog({listKey, ids, pageCount});
   }, [updateCatalog, listKey, ids, pageCount]);
@@ -35,11 +38,11 @@ function PagedCatalog({offers, listKey, shown, activeOfferId, onCardHover}: Page
   useLayoutEffect(() => {
     // Здесь карточки нужной порции уже находятся в DOM. Sentinel подключается
     // следующим commit, чтобы не принять старое пересечение до scrollTo.
-    restore(compatible ? snapshot.scrollY : 0);
+    restore(compatible ? snapshot.scrollY : 0, compatible ? '' : location.hash);
     if (snapshot && !compatible) {
       clear();
     }
-  }, [clear, compatible, restore, snapshot]);
+  }, [clear, compatible, restore, snapshot, location.hash]);
 
   useLayoutEffect(() => {
     // После POP новую порцию разрешает следующий жест пользователя, а не
@@ -47,11 +50,21 @@ function PagedCatalog({offers, listKey, shown, activeOfferId, onCardHover}: Page
     const resume = () => {
       setRestoring(false);
     };
+    // scrollTo/scrollIntoView уже выполнены предыдущим layout effect. Их событие
+    // не включает observer, пока реальная координата окна не изменится.
+    const restoredY = window.scrollY;
+    const resumeAfterScroll = () => {
+      if (window.scrollY !== restoredY) {
+        resume();
+      }
+    };
+    window.addEventListener('scroll', resumeAfterScroll);
     window.addEventListener('pointerdown', resume, {once: true});
     window.addEventListener('wheel', resume, {once: true});
     window.addEventListener('touchmove', resume, {once: true});
     window.addEventListener('keydown', resume, {once: true});
     return () => {
+      window.removeEventListener('scroll', resumeAfterScroll);
       window.removeEventListener('pointerdown', resume);
       window.removeEventListener('wheel', resume);
       window.removeEventListener('touchmove', resume);
