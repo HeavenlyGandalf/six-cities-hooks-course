@@ -292,6 +292,7 @@ describe('catalog navigation', () => {
     nextPage();
     const key = router.state.location.key;
     vi.spyOn(window, 'scrollY', 'get').mockReturnValue(620);
+    const scroll = vi.spyOn(window, 'scrollTo');
     fireEvent.click(screen.getByRole('link', {name: 'Paris flat 0'}));
     await screen.findByRole('heading', {level: 1, name: fullOffers[0].title});
     expect(store.getState().city.catalogSnapshots[key]?.pageCount).toBe(3);
@@ -301,7 +302,31 @@ describe('catalog navigation', () => {
     await waitFor(() => {
       expect(screen.getAllByRole('article')).toHaveLength(12);
     });
-    expect(window.scrollTo).toHaveBeenCalledWith(0, 620);
+    expect(scroll).toHaveBeenCalledWith(0, 620);
     expect(router.state.location.search).toBe('?q=Paris&sort=price-asc');
+  });
+
+  it('keeps three pages across phone List Map List while unmounting the list DOM and observer', () => {
+    setup();
+    act(() => {
+      setWidth(TestWidth.Phone);
+    });
+    nextPage();
+    nextPage();
+    expect(screen.getAllByRole('article')).toHaveLength(12);
+    const observer = MockIntersectionObserver.instances.at(-1);
+    const scroll = vi.spyOn(window, 'scrollTo');
+    scroll.mockClear();
+    fireEvent.click(screen.getByRole('radio', {name: UiText.ViewMap}));
+    expect(document.querySelector('.places-layout__list')).not.toBeInTheDocument();
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+    expect(document.querySelector('.catalog-sentinel')).not.toBeInTheDocument();
+    expect(observer?.disconnect).toHaveBeenCalled();
+    act(() => {
+      observer?.intersect();
+    });
+    fireEvent.click(screen.getByRole('radio', {name: UiText.ViewList}));
+    expect(screen.getAllByRole('article')).toHaveLength(12);
+    expect(scroll).not.toHaveBeenCalled();
   });
 });
