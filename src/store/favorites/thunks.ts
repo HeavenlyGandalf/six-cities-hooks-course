@@ -63,8 +63,8 @@ export const requestFavoriteToggle = (offerId: string, fallback: boolean) => asy
       dispatch(favoriteSettled({offerId, owner, failed: false}));
       return;
     }
-    if (toggleFavorite.rejected.match(result) && latest.version === intent.version) {
-      dispatch(favoriteSettled({offerId, owner, failed: !result.meta.aborted}));
+    if (latest.version === intent.version) {
+      dispatch(favoriteSettled({offerId, owner, failed: toggleFavorite.rejected.match(result) && !result.meta.aborted}));
       return;
     }
   }
