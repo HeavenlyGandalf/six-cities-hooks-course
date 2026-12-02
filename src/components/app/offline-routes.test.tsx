@@ -17,7 +17,10 @@ it.each(['/login', '/favorites', '/missing'])('keeps one offline banner before p
   const {container} = render(<App router={router} store={store} />);
   const banner = screen.getByText(UiText.Offline).closest('[role="status"]');
   expect(container.querySelectorAll('.offline-bar')).toHaveLength(1);
-  expect(container.firstElementChild).toBe(banner);
+  const page = banner?.closest('.page');
+  expect(page).not.toBeNull();
+  expect(container.firstElementChild).toBe(page);
+  expect(page?.firstElementChild).toBe(banner);
   expect(screen.getByRole('heading', {level: 1})).toBeInTheDocument();
   online.mockReturnValue(true);
   act(() => {
