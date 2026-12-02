@@ -31,17 +31,17 @@ function setup(authenticated = true) {
     authenticate('auth');
   }
   store.dispatch(fillOffers(offers.map((offer) => ({...offer, isFavorite: false}))));
-  const queue: {status: boolean; finish: (code?: number) => void}[] = [];
+  const queue: {status: boolean; finish: (code?: number, value?: boolean) => void}[] = [];
   const server = new Map<string, boolean>();
   mock.onPost().reply((config) => new Promise((resolve) => {
     const parts = config.url?.split('/') ?? [];
     const id = parts[2];
     const status = parts[3] === '1';
-    queue.push({status, finish: (code = 200) => {
+    queue.push({status, finish: (code = 200, value = status) => {
       if (code === 200) {
-        server.set(id, status);
+        server.set(id, value);
       }
-      resolve([code, {...fullOffers[0], id, isFavorite: status}]);
+      resolve([code, {...fullOffers[0], id, isFavorite: value}]);
     }});
   }));
   function wrapper({children}: {children: ReactNode}) {
@@ -55,6 +55,21 @@ function setup(authenticated = true) {
 }
 
 describe('useOptimisticFavorite public behavior', () => {
+  it('accepts a differing server confirmation without repeating an unchanged intent', async () => {
+    const {store, mock, queue, mount} = setup();
+    const {result} = mount();
+    act(() => {
+      result.current.toggle();
+    });
+    await act(async () => {
+      queue[0].finish(200, false); await Promise.resolve();
+    });
+    expect(mock.history.post).toHaveLength(1);
+    expect(result.current).toMatchObject({isFavorite: false, isPending: false});
+    expect(selectFavoriteCount(store.getState())).toBe(0);
+    expect(store.getState().notifications).toHaveLength(0);
+  });
+
   it('uses a fresh server base after a settled toggle and inverts that base on the next click', async () => {
     const {store, queue, mount} = setup();
     const {result} = mount();
