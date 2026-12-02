@@ -12,9 +12,9 @@ export const selectOffersError = (state: RootState) => state[NameSpace.Offers].e
 export const selectFavoriteCount = createSelector(
   [selectOffers, (state: RootState) => state.offers.sync.flags],
   (offers, flags) => {
-  const visibleIds = new Set(offers.map((offer) => offer.id));
-  const absentFavorites = Object.entries(flags).filter(([id, flag]) => !visibleIds.has(id) && flag?.value).length;
-  return offers.filter((offer) => offer.isFavorite).length + absentFavorites;
+    const visibleIds = new Set(offers.map((offer) => offer.id));
+    const absentFavorites = Object.entries(flags).filter(([id, flag]) => !visibleIds.has(id) && flag?.value).length;
+    return offers.filter((offer) => offer.isFavorite).length + absentFavorites;
   },
 );
 

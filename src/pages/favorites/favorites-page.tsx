@@ -5,9 +5,8 @@ import Header from '../../components/header/connected-header';
 import OffersList from '../../components/offers-list/offers-list';
 import {AppRoute, PageTitle, RequestStatus, UiText} from '../../const';
 import {fetchFavorites} from '../../store/favorites/thunks';
-import {selectFavorites, selectFavoritesStatus} from '../../store/favorites/selectors';
+import {selectFavoriteGroups, selectFavorites, selectFavoritesStatus} from '../../store/favorites/selectors';
 import {formatPageTitle} from '../../utils/format';
-import {groupByCity} from '../../utils/offers';
 import {useAppDispatch, useAppSelector} from '../../hooks/use-app-store/use-app-store';
 import {selectFavoriteCount} from '../../store/offers/selectors';
 
@@ -44,7 +43,7 @@ function FavoritesPage(): JSX.Element {
       removedButtonRef.current = null;
     }
   }, [favoriteOffers]);
-  const groups = groupByCity(favoriteOffers);
+  const groups = useAppSelector(selectFavoriteGroups);
 
   return (
     <div className="page">
