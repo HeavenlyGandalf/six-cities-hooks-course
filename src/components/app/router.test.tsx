@@ -179,7 +179,7 @@ describe('transition navigation with the data router', () => {
     await waitFor(() => {
       expect(addType).toHaveBeenLastCalledWith('backward');
     });
-    expect(screen.getByRole('heading', {level: 2})).toHaveTextContent(DEFAULT_CITY);
+    expect(await screen.findByRole('heading', {level: 2, name: new RegExp(DEFAULT_CITY)})).toHaveTextContent(DEFAULT_CITY);
     await act(() => router.navigate(1));
     await waitFor(() => expect(screen.getByRole('heading', {level: 1, name: offer.title})).toBeInTheDocument());
     expect(addType).toHaveBeenLastCalledWith('forward');
@@ -209,7 +209,9 @@ describe('transition navigation with the data router', () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole('link', {name: 'Paris'}));
     await user.click(screen.getByRole('link', {name: 'Cologne'}));
-    expect(screen.getByRole('heading', {level: 2})).toHaveTextContent('Cologne');
+    expect(screen.getByRole('heading', {name: 'No places to stay available'})).toBeInTheDocument();
+    expect(screen.getByRole('link', {name: 'Cologne'})).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByText('We could not find any property available at the moment in Cologne')).toBeInTheDocument();
     expect(addType).toHaveBeenLastCalledWith('forward');
     addType.mockClear();
     await user.click(screen.getByRole('link', {name: 'Cologne'}));

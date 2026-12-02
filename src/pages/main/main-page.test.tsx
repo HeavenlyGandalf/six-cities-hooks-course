@@ -430,14 +430,20 @@ describe('MainPage', () => {
     it('keeps search available on no matches and restores cards and the live map after clearing', () => {
       vi.useFakeTimers();
       renderWithRouter(<MainPage />);
+      const field = screen.getByRole('searchbox');
+      field.focus();
       search('no-match-anywhere');
       waitForSearchDelay();
       expect(screen.getByRole('heading', {name: UiText.NoPlaces})).toBeInTheDocument();
+      expect(document.querySelector('[aria-live="polite"]')).toHaveTextContent(`${UiText.NoPlaces}: Paris`);
+      expect(field).toHaveFocus();
       expect(screen.queryByTestId('map')).not.toBeInTheDocument();
       search('');
       waitForSearchDelay();
       expect(screen.getAllByRole('article')).toHaveLength(2);
       expect(screen.getByTestId('map')).toBeInTheDocument();
+      expect(document.querySelector('[aria-live="polite"]')).toHaveTextContent('2 places to stay in Paris');
+      expect(field).toHaveFocus();
     });
 
     it('searches only inside the active city', () => {
