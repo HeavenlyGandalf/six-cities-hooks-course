@@ -1,6 +1,7 @@
 import {useAppDispatch, useAppSelector} from '../../hooks/use-app-store/use-app-store';
-import {changeCity} from '../../store/offers/offers';
-import {selectCity, selectOffers, selectOffersStatus} from '../../store/offers/selectors';
+import {changeCity} from '../../store/city/city';
+import {selectFilteredOffers, selectOffersStatus} from '../../store/offers/selectors';
+import {selectCity} from '../../store/city/selectors';
 import {fetchOffers} from '../../store/offers/api-actions';
 import Loader from '../../components/loader/loader';
 import ErrorScreen from '../../components/error-screen/error-screen';
@@ -16,7 +17,6 @@ import SortMenu from '../../components/sort-menu/sort-menu';
 import {useMediaQuery} from '../../hooks/use-media-query/use-media-query';
 import {AppRoute, CITIES, PHONE_MEDIA_QUERY, RESET_SEARCH_NAVIGATION, RequestStatus, SortCode, UiText, UrlParam, ViewMode, type ViewModeValue} from '../../const';
 import {formatPageTitle} from '../../utils/format';
-import {filterByTitle, sortOffers} from '../../utils/offers';
 import {useUrlState} from '../../hooks/use-url-state/use-url-state';
 import {parseQuery, parseSort, parseSortCode, serializeSort} from '../../utils/url-state';
 
@@ -68,7 +68,7 @@ function MainPage(): JSX.Element {
       });
     }
   }, [activeCity, selectedCity]);
-  const offers = useAppSelector(selectOffers);
+  const foundOffers = useAppSelector((state) => selectFilteredOffers(state, activeCity, searchQuery, sort));
   const status = useAppSelector(selectOffersStatus);
   const [previousCity, setPreviousCity] = useState(activeCity);
   if (previousCity !== activeCity) {
@@ -88,9 +88,6 @@ function MainPage(): JSX.Element {
       setActiveOfferId(null);
     }
   }
-  const cityOffers = offers.filter((offer) => offer.city.name === activeCity);
-  // При непустом поиске заголовок считает найденные предложения (FR-2).
-  const foundOffers = sortOffers(filterByTitle(cityOffers, searchQuery), sort);
   const isEmpty = foundOffers.length === 0;
   const isSearchShown = isEmpty || isListShown;
   useEffect(() => {

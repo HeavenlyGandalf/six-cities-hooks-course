@@ -2,8 +2,8 @@ import {act, renderHook} from '@testing-library/react';
 import type {PropsWithChildren} from 'react';
 import {Provider} from 'react-redux';
 import {expect, it} from 'vitest';
-import {changeCity} from '../../store/offers/offers';
-import {selectCity} from '../../store/offers/selectors';
+import {changeCity} from '../../store/city/city';
+import {selectCity} from '../../store/city/selectors';
 import {createStore} from '../../store/store';
 import {useAppDispatch, useAppSelector} from './use-app-store';
 

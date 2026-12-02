@@ -113,6 +113,6 @@ it('blocks duplicate submissions while login is pending and keeps the random cit
   expect(mock.history.post).toHaveLength(1);
   expect(cityLink.textContent).toBe(city);
   await user.click(cityLink);
-  expect(city).toContain(store.getState().offers.city);
+  expect(city).toContain(store.getState().city.city);
   mock.restore();
 });

@@ -1,5 +1,5 @@
 import {createSlice, isAnyOf, type PayloadAction} from '@reduxjs/toolkit';
-import {DEFAULT_CITY, NameSpace, RequestStatus, type CityName} from '../../const';
+import {NameSpace, RequestStatus} from '../../const';
 import {login} from '../user/thunks';
 import {addFavoriteCases, createFavoriteSync, forgetFavoriteFetch, mergeFavoriteFlags, rememberFavoriteFetch, type FavoriteSync} from '../favorites/sync';
 import {fetchFavorites} from '../favorites/thunks';
@@ -10,7 +10,6 @@ import type {OfferPreview} from '../../types/offer';
 
 interface OffersState {
   sync: FavoriteSync;
-  city: CityName;
   offers: OfferPreview[];
   status: typeof RequestStatus[keyof typeof RequestStatus];
   error: ApiError | null;
@@ -18,15 +17,12 @@ interface OffersState {
   resetFavoriteRequestId: string | null;
 }
 
-const initialState: OffersState = {sync: createFavoriteSync(), city: DEFAULT_CITY, offers: [], status: RequestStatus.Idle, error: null, requestId: null, resetFavoriteRequestId: null};
+const initialState: OffersState = {sync: createFavoriteSync(), offers: [], status: RequestStatus.Idle, error: null, requestId: null, resetFavoriteRequestId: null};
 
 export const offersSlice = createSlice({
   name: NameSpace.Offers,
   initialState,
   reducers: {
-    changeCity(state, action: PayloadAction<CityName>) {
-      state.city = action.payload;
-    },
     fillOffers(state, action: PayloadAction<OfferPreview[]>) {
       state.offers = action.payload;
       state.status = RequestStatus.Success;
@@ -113,4 +109,4 @@ export const offersSlice = createSlice({
   },
 });
 
-export const {changeCity, fillOffers} = offersSlice.actions;
+export const {fillOffers} = offersSlice.actions;
