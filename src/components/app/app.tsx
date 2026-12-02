@@ -78,11 +78,13 @@ function App({router, store}: AppProps): JSX.Element {
 
   return (
     <Provider store={store}>
-      <OfflineBanner />
-      <ToastRegion />
-      <NavigationRouterContext value={router}>
-        <RouterProvider router={transitionRouter} useTransitions={false} />
-      </NavigationRouterContext>
+      <div className="page app-shell">
+        <OfflineBanner />
+        <ToastRegion />
+        <NavigationRouterContext value={router}>
+          <RouterProvider router={transitionRouter} useTransitions={false} />
+        </NavigationRouterContext>
+      </div>
     </Provider>
   );
 }

@@ -94,6 +94,90 @@ describe('offer loader network recovery', () => {
     expect(mock.history.get).toHaveLength(6);
   });
 
+  it.each(['pending', 'retry-delay'])('retains reconnect during %s through a failing scheduled retry', async (timing) => {
+    network(false);
+    const {mock, start, success} = setup();
+    let finish: ((response: [number]) => void) | undefined;
+    mock.onGet(`/offers/${offer.id}`).replyOnce(() => new Promise((resolve) => {
+      finish = resolve;
+    }));
+    mock.onGet(`/offers/${offer.id}`).replyOnce(503);
+    success(false);
+    const {result} = start();
+    await flush();
+    if (timing === 'pending') {
+      network(true);
+    }
+    act(() => {
+      finish?.([503]);
+    });
+    await flush();
+    expect(result.current.status).toBe('loading');
+    expect(mock.history.get).toHaveLength(3);
+    if (timing === 'retry-delay') {
+      network(true);
+    }
+    await act(() => vi.advanceTimersByTimeAsync(RETRY_DELAY_MS - 1));
+    expect(mock.history.get).toHaveLength(3);
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    expect(result.current.status).toBe('success');
+    expect(mock.history.get).toHaveLength(9);
+    network(true);
+    await act(() => vi.advanceTimersByTimeAsync(RETRY_DELAY_MS * 3));
+    expect(mock.history.get).toHaveLength(9);
+  });
+
+  it('aborts pending recovery requests and ignores their late failures after unmount', async () => {
+    network(false);
+    const {mock, start} = setup();
+    mock.onGet().reply(400);
+    const {unmount} = start();
+    await flush();
+    mock.resetHandlers();
+    const finish: ((response: [number]) => void)[] = [];
+    mock.onGet().reply(() => new Promise((resolve) => {
+      finish.push(resolve);
+    }));
+    network(true);
+    await flush();
+    expect(mock.history.get).toHaveLength(6);
+    const recovery = mock.history.get.slice(3);
+    expect(recovery.every(({signal}) => signal?.aborted === false)).toBe(true);
+    unmount();
+    expect(recovery.every(({signal}) => signal?.aborted === true)).toBe(true);
+    act(() => {
+      for (const resolve of finish) {
+        resolve([503]);
+      }
+    });
+    await flush();
+    await act(() => vi.advanceTimersByTimeAsync(RETRY_DELAY_MS * 3));
+    network(false);
+    network(true);
+    await flush();
+    expect(mock.history.get).toHaveLength(6);
+  });
+
+  it('cancels a scheduled recovery retry on unmount', async () => {
+    network(false);
+    const {mock, start} = setup();
+    mock.onGet().reply(400);
+    const {unmount} = start();
+    await flush();
+    mock.resetHandlers();
+    mock.onGet().reply(503);
+    network(true);
+    await flush();
+    expect(mock.history.get).toHaveLength(6);
+    const recovery = mock.history.get.slice(3);
+    expect(recovery.every(({signal}) => signal?.aborted === false)).toBe(true);
+    await act(() => vi.advanceTimersByTimeAsync(RETRY_DELAY_MS - 1));
+    unmount();
+    expect(recovery.every(({signal}) => signal?.aborted === true)).toBe(true);
+    await act(() => vi.advanceTimersByTimeAsync(RETRY_DELAY_MS * 3));
+    expect(mock.history.get).toHaveLength(6);
+  });
+
   it('does not loop when a recovery package also fails online', async () => {
     network(false);
     const {mock, start} = setup();
