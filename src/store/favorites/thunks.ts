@@ -29,13 +29,13 @@ export const toggleFavorite = createAsyncThunk<Offer, FavoriteChange, Config>('f
   }
 }, {condition: ({offerId}, {getState}) => {
   const state = getState();
-  return state.user.authStatus === AuthStatus.Auth && !state.favorites.sync.pending[offerId];
+  return state.user.authStatus === AuthStatus.Auth && !state.favorites.sync.logoutRequestId && !state.favorites.sync.pending[offerId];
 }});
 
 // The running thunk owns no global registry: ownership and the latest intent live in Redux.
 export const requestFavoriteToggle = (offerId: string, fallback: boolean) => async (dispatch: AppDispatch, getState: () => RootState) => {
   const state = getState();
-  if (state.user.authStatus !== AuthStatus.Auth) {
+  if (state.user.authStatus !== AuthStatus.Auth || state.favorites.sync.logoutRequestId) {
     return;
   }
   const previous = state.favorites.sync.intents[offerId];
@@ -57,6 +57,10 @@ export const requestFavoriteToggle = (offerId: string, fallback: boolean) => asy
     const result = await dispatch(toggleFavorite({offerId, status: intent.desired, coordinated: true}));
     const latest = getState().favorites.sync.intents[offerId];
     if (latest?.owner !== owner) {
+      return;
+    }
+    if (latest.stopped) {
+      dispatch(favoriteSettled({offerId, owner, failed: false}));
       return;
     }
     if (toggleFavorite.rejected.match(result) && latest.version === intent.version) {
