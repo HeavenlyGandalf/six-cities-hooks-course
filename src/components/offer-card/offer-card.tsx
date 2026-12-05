@@ -1,4 +1,4 @@
-import {addTransitionType, startTransition, ViewTransition, type FocusEvent, type JSX} from 'react';
+import {addTransitionType, memo, startTransition, ViewTransition, type FocusEvent, type JSX} from 'react';
 import {generatePath, Link, useNavigate} from 'react-router';
 import {AppRoute, CURRENCY_SIGN, Rating, UiText} from '../../const';
 import type {OfferPreview} from '../../types/offer';
@@ -98,4 +98,4 @@ function OfferCard({offer, variant = 'grid', transitionContext = 'main', isActiv
   );
 }
 
-export default OfferCard;
+export default memo(OfferCard);

@@ -1,4 +1,5 @@
 import {NavigationRouterContext} from '../../contexts/navigation-router-context';
+import OfflineBanner from '../offline-banner/offline-banner';
 import ToastRegion from '../toast-region/toast-region';
 import {Provider} from 'react-redux';
 import type {AppStore} from '../../store/store';
@@ -77,10 +78,13 @@ function App({router, store}: AppProps): JSX.Element {
 
   return (
     <Provider store={store}>
-      <ToastRegion />
-      <NavigationRouterContext value={router}>
-        <RouterProvider router={transitionRouter} useTransitions={false} />
-      </NavigationRouterContext>
+      <div className="page app-shell">
+        <OfflineBanner />
+        <ToastRegion />
+        <NavigationRouterContext value={router}>
+          <RouterProvider router={transitionRouter} useTransitions={false} />
+        </NavigationRouterContext>
+      </div>
     </Provider>
   );
 }
