@@ -243,3 +243,36 @@ it('discards retained portions when the saved reveal snapshot has incompatible o
   expect(window.scrollY).toBe(0);
   expect(store.getState().city.catalogSnapshots[key]).toBeUndefined();
 });
+
+it('restores saved portions before scrolling after hidden ids change and return', async () => {
+  const {router, store} = mount();
+  const original = store.getState().offers.offers;
+  act(() => MockIntersectionObserver.instances.at(-1)?.intersect());
+  act(() => MockIntersectionObserver.instances.at(-1)?.intersect());
+  vi.stubGlobal('scrollY', 640);
+  await act(async () => {
+    await router.navigate('/offer/one');
+  });
+  await act(async () => {
+    store.dispatch(fillOffers([...original].reverse()));
+    await router.navigate('/login');
+  });
+  await waitFor(() => {
+    expect(document.querySelector('article h3')).toHaveTextContent('Flat 15');
+  });
+  await act(async () => {
+    store.dispatch(fillOffers(original));
+    await router.navigate('/favorites', {replace: true});
+  });
+  const restoredCardCounts: number[] = [];
+  vi.spyOn(window, 'scrollTo').mockImplementation((_x, y) => {
+    if (y === 640) {
+      restoredCardCounts.push(document.querySelectorAll('article').length);
+    }
+  });
+  await act(async () => {
+    await router.navigate(-2);
+  });
+  expect(screen.getAllByRole('article')).toHaveLength(12);
+  expect(restoredCardCounts).toEqual([12]);
+});
