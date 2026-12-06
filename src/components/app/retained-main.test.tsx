@@ -276,3 +276,19 @@ it('restores saved portions before scrolling after hidden ids change and return'
   expect(screen.getAllByRole('article')).toHaveLength(12);
   expect(restoredCardCounts).toEqual([12]);
 });
+
+it('applies the retained displayed search draft on Enter after reveal', async () => {
+  const {router} = mount();
+  fireEvent.change(screen.getByRole('searchbox'), {target: {value: 'Flat 1'}});
+  await act(async () => {
+    await router.navigate('/offer/one');
+  });
+  await act(async () => {
+    await router.navigate(-1);
+  });
+  const search = screen.getByRole('searchbox');
+  expect(search).toHaveValue('Flat 1');
+  expect(new URLSearchParams(router.state.location.search).get('q')).toBe('');
+  fireEvent.keyDown(search, {key: 'Enter'});
+  expect(new URLSearchParams(router.state.location.search).get('q')).toBe('Flat 1');
+});
