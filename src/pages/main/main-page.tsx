@@ -39,7 +39,9 @@ function MainPage(): JSX.Element {
   const [sortCode, setSortCode] = useUrlState(UrlParam.Sort, SortCode.Popular, parseSortCode);
   const sort = parseSort(sortCode);
   const applySearch = (query: string) => {
-    setSearchQuery(query, {replace: true});
+    if (query !== searchQuery) {
+      setSearchQuery(query, {replace: true});
+    }
   };
   const [searchText, setSearchText] = useState(searchQuery);
   const [previousLocationKey, setPreviousLocationKey] = useState(location.key);
