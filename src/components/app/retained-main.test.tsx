@@ -318,3 +318,14 @@ it('retains the phone Map selection across another route and can return to List'
   expect(screen.queryByTestId('map')).not.toBeInTheDocument();
   expect(screen.getAllByRole('article')).toHaveLength(4);
 });
+
+it('keeps the URL key and portions when Enter reapplies the already applied query', () => {
+  const {router} = mount('/?q=Flat');
+  act(() => MockIntersectionObserver.instances.at(-1)?.intersect());
+  act(() => MockIntersectionObserver.instances.at(-1)?.intersect());
+  expect(screen.getAllByRole('article')).toHaveLength(12);
+  const key = router.state.location.key;
+  fireEvent.keyDown(screen.getByRole('searchbox'), {key: 'Enter'});
+  expect(router.state.location.key).toBe(key);
+  expect(screen.getAllByRole('article')).toHaveLength(12);
+});
