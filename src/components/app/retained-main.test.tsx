@@ -1,4 +1,6 @@
 import {act, fireEvent, render, screen, waitFor} from '@testing-library/react';
+import type {ReactNode} from 'react';
+import {transitionName} from '../../utils/view-transition';
 import {Provider} from 'react-redux';
 import {createMemoryRouter, RouterProvider} from 'react-router';
 import {afterEach, beforeEach, expect, it, vi} from 'vitest';
@@ -13,6 +15,12 @@ import {installIntersectionObserver, MockIntersectionObserver} from '../../mocks
 import {installMatchMedia, TestWidth} from '../../mocks/match-media';
 import ScrollManager from '../scroll-manager/scroll-manager';
 import RetainedMain from './retained-main';
+
+// Only expose transition names; Activity and all its effect semantics stay real.
+vi.mock('react', async (importOriginal) => ({
+  ...await importOriginal<typeof import('react')>(),
+  ViewTransition: ({name, children}: {name?: string; children?: ReactNode}) => <div data-transition-name={name}>{children}</div>,
+}));
 
 vi.mock('../map/map', () => ({default: () => <div data-testid="map" />}));
 
@@ -182,4 +190,29 @@ it('keeps portions for refreshed offer fields and follows the current Redux city
   });
   expect(screen.queryByRole('article')).not.toBeInTheDocument();
   expect(screen.getByRole('link', {name: 'Amsterdam'})).toHaveAttribute('aria-current', 'page');
+});
+
+
+it('removes main city and card transition names while hidden and restores them on reveal', async () => {
+  const {router} = mount();
+  const names = [transitionName('city', 'content', 'main'), transitionName('offer', 'offer-0', 'main')];
+  const namedElements = names.map((name) => {
+    const element = document.querySelector(`[data-transition-name="${name}"]`);
+    expect(element).toBeInTheDocument();
+    return element;
+  });
+  await act(async () => {
+    await router.navigate('/offer/one');
+  });
+  await waitFor(() => {
+    namedElements.forEach((element) => {
+      expect(element).toHaveAttribute('data-transition-name', 'none');
+    });
+  });
+  await act(async () => {
+    await router.navigate(-1);
+  });
+  namedElements.forEach((element, index) => {
+    expect(element).toHaveAttribute('data-transition-name', names[index]);
+  });
 });
