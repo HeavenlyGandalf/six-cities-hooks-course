@@ -1,9 +1,11 @@
-import {addTransitionType, memo, startTransition, ViewTransition, type FocusEvent, type JSX} from 'react';
+import {addTransitionType, memo, startTransition, ViewTransition, use, type FocusEvent, type JSX} from 'react';
 import {generatePath, Link, useNavigate} from 'react-router';
 import {AppRoute, CURRENCY_SIGN, Rating, UiText} from '../../const';
 import type {OfferPreview} from '../../types/offer';
 import BookmarkButton from '../bookmark-button/bookmark-button';
 import {getRatingStars, getRatingWidth} from '../../utils/rating';
+
+import {MainVisibilityContext} from '../../contexts/main-visibility-context';
 
 import {transitionName, type OfferTransitionContext} from '../../utils/view-transition';
 
@@ -26,6 +28,7 @@ const PreviewSize = {
 } as const;
 
 function OfferCard({offer, variant = 'grid', transitionContext = 'main', isActive = false, onCardHover}: OfferCardProps): JSX.Element {
+  const visible = use(MainVisibilityContext);
   const navigate = useNavigate();
   const {id, title, type, price, previewImage, isFavorite, isPremium, rating} = offer;
   const isRow = variant === 'row';
@@ -43,7 +46,7 @@ function OfferCard({offer, variant = 'grid', transitionContext = 'main', isActiv
   const bookmark = <BookmarkButton offerId={id} isFavorite={isFavorite} className="place-card__bookmark" />;
 
   return (
-    <ViewTransition name={transitionName('offer', id, transitionContext)} default="none">
+    <ViewTransition name={visible ? transitionName('offer', id, transitionContext) : 'none'} default="none">
       <article
         className={cardClassName}
         onMouseEnter={() => onCardHover?.(id)}

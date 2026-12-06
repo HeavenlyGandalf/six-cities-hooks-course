@@ -4,7 +4,6 @@ import {AppRoute} from '../../const';
 import PrivateRoute from '../../hocs/private-route/connected-route';
 import FavoritesPage from '../../pages/favorites/favorites-page';
 import LoginPage from '../../pages/login/login-page';
-import MainPage from '../../pages/main/main-page';
 import NotFoundPage from '../../pages/not-found/not-found-page';
 import OfferPage from '../../pages/offer/offer-page';
 import PageTransition from './page-transition';
@@ -26,7 +25,7 @@ export function createAppRoutes(): RouteObject[] {
       children: [
         {
           index: true,
-          element: <MainPage />,
+          element: null,
         },
         {
           path: AppRoute.Login,
