@@ -34,6 +34,7 @@ function SearchField({value, onValueChange, onSearch}: SearchFieldProps): JSX.El
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === ENTER_KEY) {
+      debouncedSearch(value);
       debouncedSearch.flush();
     }
   };

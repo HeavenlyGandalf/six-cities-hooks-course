@@ -6,7 +6,7 @@ import {fetchOffers} from '../../store/offers/api-actions';
 import Loader from '../../components/loader/loader';
 import ErrorScreen from '../../components/error-screen/error-screen';
 import {CITY_CENTERS} from '../../mocks/cities';
-import {addTransitionType, startTransition, ViewTransition, useEffect, useLayoutEffect, useRef, useState, type JSX} from 'react';
+import {addTransitionType, startTransition, ViewTransition, use, useEffect, useLayoutEffect, useRef, useState, type JSX} from 'react';
 import {Link, NavigationType, useLocation, useNavigationType} from 'react-router';
 import Footer from '../../components/footer/footer';
 import Header from '../../components/header/connected-header';
@@ -20,12 +20,15 @@ import {formatPageTitle} from '../../utils/format';
 import {useUrlState} from '../../hooks/use-url-state/use-url-state';
 import {parseQuery, parseSort, parseSortCode, serializeSort} from '../../utils/url-state';
 
+import {MainVisibilityContext} from '../../contexts/main-visibility-context';
+
 import {cityDirection, transitionClasses, transitionName} from '../../utils/view-transition';
 
 // На телефоне переключатель List/Map монтирует только выбранный вид (H12); id радио остались,
 // чтобы стили вёрстки (:has(#view-map:checked) в pages/main.css) работали как раньше.
 // Вид хранится и на планшете: при возврате на телефон выбор не сбрасывается.
 function MainPage(): JSX.Element {
+  const visible = use(MainVisibilityContext);
   const viewSwitchRef = useRef<HTMLDivElement | null>(null);
   const searchFocusedRef = useRef(false);
   const [activeOfferId, setActiveOfferId] = useState<string | null>(null);
@@ -36,7 +39,9 @@ function MainPage(): JSX.Element {
   const [sortCode, setSortCode] = useUrlState(UrlParam.Sort, SortCode.Popular, parseSortCode);
   const sort = parseSort(sortCode);
   const applySearch = (query: string) => {
-    setSearchQuery(query, {replace: true});
+    if (query !== searchQuery) {
+      setSearchQuery(query, {replace: true});
+    }
   };
   const [searchText, setSearchText] = useState(searchQuery);
   const [previousLocationKey, setPreviousLocationKey] = useState(location.key);
@@ -117,7 +122,7 @@ function MainPage(): JSX.Element {
 
   return (
     <div className="page">
-      <title>{formatPageTitle(activeCity)}</title>
+      {visible && <title>{formatPageTitle(activeCity)}</title>}
       <Header />
 
       <main className="page__main">
@@ -153,7 +158,7 @@ function MainPage(): JSX.Element {
         <p className="visually-hidden" aria-live="polite" aria-atomic="true">
           {isEmpty ? `${UiText.NoPlaces}: ${activeCity}` : `${String(foundOffers.length)} ${UiText.PlacesToStayIn} ${activeCity}`}
         </p>
-        <ViewTransition name={transitionName('city', 'content', 'main')} update={transitionClasses}>
+        <ViewTransition name={visible ? transitionName('city', 'content', 'main') : 'none'} update={transitionClasses}>
           <div
             className={`container places-layout${isEmpty ? ' places-layout--empty' : ''}`}
             onFocusCapture={(event) => {
