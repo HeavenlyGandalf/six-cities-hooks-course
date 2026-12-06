@@ -1,5 +1,5 @@
 import {Activity, useRef} from 'react';
-import {render, waitFor} from '@testing-library/react';
+import {act, render, waitFor} from '@testing-library/react';
 import {afterEach, expect, it, vi} from 'vitest';
 import {offers} from '../../mocks/offers';
 import {installYmaps3} from '../../mocks/ymaps3';
@@ -41,4 +41,32 @@ it('replays Activity effects on a fresh map with the current city', async () => 
   expect(oldMap.addChild).not.toHaveBeenCalled();
   expect(maps[1].props.location).toEqual({center: toLngLat(nextCity.location), zoom: nextCity.location.zoom});
   expect(maps[1].markers).toHaveLength(offers.length);
+});
+
+
+it('does not create a map when the pending API resolves hidden and initializes current city on reveal', async () => {
+  let resolveReady: () => void = () => undefined;
+  const ready = new Promise<void>((resolve) => {
+    resolveReady = resolve;
+  });
+  const maps = installYmaps3(ready);
+  const city = offers[0].city;
+  const nextCity = {name: 'Hamburg', location: {latitude: 53, longitude: 10, zoom: 12}};
+  const {rerender, unmount} = render(<Activity mode="visible"><MapProbe city={city} /></Activity>);
+  expect(maps).toHaveLength(0);
+  rerender(<Activity mode="hidden"><MapProbe city={nextCity} /></Activity>);
+  await act(async () => {
+    resolveReady();
+    await ready;
+  });
+  expect(maps).toHaveLength(0);
+  rerender(<Activity mode="visible"><MapProbe city={nextCity} /></Activity>);
+  await waitFor(() => {
+    expect(maps).toHaveLength(1);
+  });
+  expect(maps[0].props.location).toEqual({center: toLngLat(nextCity.location), zoom: nextCity.location.zoom});
+  expect(maps[0].markers).toHaveLength(offers.length);
+  expect(maps[0].destroy).not.toHaveBeenCalled();
+  unmount();
+  expect(maps[0].destroy).toHaveBeenCalledOnce();
 });

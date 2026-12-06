@@ -296,3 +296,25 @@ it('applies the retained displayed search draft on Enter after reveal', async ()
   fireEvent.keyDown(search, {key: 'Enter'});
   expect(new URLSearchParams(router.state.location.search).get('q')).toBe('Flat 1');
 });
+
+it('retains the phone Map selection across another route and can return to List', async () => {
+  installMatchMedia(TestWidth.Phone);
+  const {router} = mount();
+  fireEvent.click(screen.getByRole('radio', {name: 'Map'}));
+  expect(screen.getByRole('radio', {name: 'Map'})).toBeChecked();
+  expect(screen.getByTestId('map')).toBeVisible();
+  expect(screen.queryByRole('article')).not.toBeInTheDocument();
+  await act(async () => {
+    await router.navigate('/offer/one');
+  });
+  await act(async () => {
+    await router.navigate(-1);
+  });
+  expect(screen.getByRole('radio', {name: 'Map'})).toBeChecked();
+  expect(screen.getByTestId('map')).toBeVisible();
+  expect(screen.queryByRole('article')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('radio', {name: 'List'}));
+  expect(screen.getByRole('radio', {name: 'List'})).toBeChecked();
+  expect(screen.queryByTestId('map')).not.toBeInTheDocument();
+  expect(screen.getAllByRole('article')).toHaveLength(4);
+});
