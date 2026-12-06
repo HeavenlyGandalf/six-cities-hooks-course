@@ -25,14 +25,18 @@ it('replays Activity effects on a fresh map with the current city', async () => 
   const city = offers[0].city;
   const nextCity = {name: 'Hamburg', location: {latitude: 53, longitude: 10, zoom: 12}};
   const {rerender} = render(<Activity mode="visible"><MapProbe city={city} /></Activity>);
-  await waitFor(() => expect(maps[0]?.markers).toHaveLength(offers.length));
+  await waitFor(() => {
+    expect(maps[0]?.markers).toHaveLength(offers.length);
+  });
   const oldMap = maps[0];
   rerender(<Activity mode="hidden"><MapProbe city={nextCity} /></Activity>);
   expect(oldMap.destroy).toHaveBeenCalledOnce();
   oldMap.addChild.mockClear();
   oldMap.update.mockClear();
   rerender(<Activity mode="visible"><MapProbe city={nextCity} /></Activity>);
-  await waitFor(() => expect(maps).toHaveLength(2));
+  await waitFor(() => {
+    expect(maps).toHaveLength(2);
+  });
   expect(oldMap.update).not.toHaveBeenCalled();
   expect(oldMap.addChild).not.toHaveBeenCalled();
   expect(maps[1].props.location).toEqual({center: toLngLat(nextCity.location), zoom: nextCity.location.zoom});

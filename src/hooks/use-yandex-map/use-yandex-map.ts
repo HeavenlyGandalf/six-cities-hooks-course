@@ -1,5 +1,5 @@
 import type {YMap} from '@yandex/ymaps3-types';
-import {useEffect, useRef, useState, type RefObject} from 'react';
+import {useEffect, useEffectEvent, useRef, useState, type RefObject} from 'react';
 import {loadYandexMaps} from '../../services/yandex-maps';
 import type {City, OfferPreview} from '../../types/offer';
 import {toLngLat} from '../../utils/map';
@@ -27,7 +27,7 @@ export function useYandexMap(
   offers: readonly MapOffer[],
   activeOfferId: string | null,
 ): MapState['status'] {
-  const initialCityRef = useRef(city);
+  const currentLocation = useEffectEvent(() => city.location);
   const liveMapRef = useRef<YMap | null>(null);
   const [state, setState] = useState<MapState>({status: 'loading'});
   const {longitude, latitude, zoom} = city.location;
@@ -38,7 +38,7 @@ export function useYandexMap(
       if (cancelled || !containerRef.current) {
         return;
       }
-      const location = initialCityRef.current.location;
+      const location = currentLocation();
       const map = new api.YMap(containerRef.current, {location: {center: toLngLat(location), zoom: location.zoom}});
       liveMapRef.current = map;
       map.addChild(new api.YMapDefaultSchemeLayer({}));
@@ -59,13 +59,13 @@ export function useYandexMap(
   }, [containerRef]);
 
   useEffect(() => {
-    if (state.status === 'ready') {
+    if (state.status === 'ready' && liveMapRef.current === state.map) {
       state.map.update({location: {center: toLngLat({longitude, latitude}), zoom}});
     }
   }, [state, longitude, latitude, zoom]);
 
   useEffect(() => {
-    if (state.status !== 'ready') {
+    if (state.status !== 'ready' || liveMapRef.current !== state.map) {
       return undefined;
     }
     const {map} = state;
