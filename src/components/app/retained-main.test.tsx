@@ -1,5 +1,6 @@
 import {act, fireEvent, render, screen, waitFor} from '@testing-library/react';
 import type {ReactNode} from 'react';
+import type * as React from 'react';
 import {transitionName} from '../../utils/view-transition';
 import {Provider} from 'react-redux';
 import {createMemoryRouter, RouterProvider} from 'react-router';
@@ -18,7 +19,7 @@ import RetainedMain from './retained-main';
 
 // Only expose transition names; Activity and all its effect semantics stay real.
 vi.mock('react', async (importOriginal) => ({
-  ...await importOriginal<typeof import('react')>(),
+  ...await importOriginal<typeof React>(),
   ViewTransition: ({name, children}: {name?: string; children?: ReactNode}) => <div data-transition-name={name}>{children}</div>,
 }));
 
