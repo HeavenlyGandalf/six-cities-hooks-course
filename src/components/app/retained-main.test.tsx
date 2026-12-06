@@ -6,7 +6,7 @@ import {createMemoryRouter, RouterProvider} from 'react-router';
 import {afterEach, beforeEach, expect, it, vi} from 'vitest';
 import {NavigationRouterContext} from '../../contexts/navigation-router-context';
 import {createStore} from '../../store/store';
-import {changeCity} from '../../store/city/city';
+import {changeCity, saveCatalogSnapshot} from '../../store/city/city';
 import {fillOffers} from '../../store/offers/offers';
 import {fetchOffers} from '../../store/offers/api-actions';
 import {sessionEnded} from '../../store/user/session';
@@ -215,4 +215,30 @@ it('removes main city and card transition names while hidden and restores them o
   namedElements.forEach((element, index) => {
     expect(element).toHaveAttribute('data-transition-name', names[index]);
   });
+});
+
+
+it('discards retained portions when the saved reveal snapshot has incompatible ordered ids', async () => {
+  const {router, store} = mount();
+  act(() => MockIntersectionObserver.instances.at(-1)?.intersect());
+  act(() => MockIntersectionObserver.instances.at(-1)?.intersect());
+  expect(screen.getAllByRole('article')).toHaveLength(12);
+  const key = router.state.location.key;
+  await act(async () => {
+    await router.navigate('/login');
+  });
+  const snapshot = store.getState().city.catalogSnapshots[key];
+  expect(snapshot).toBeDefined();
+  if (!snapshot) {
+    throw new Error('Departure must capture a catalog snapshot');
+  }
+  act(() => {
+    store.dispatch(saveCatalogSnapshot({key, snapshot: {...snapshot, ids: [...snapshot.ids].reverse(), scrollY: 900}}));
+  });
+  await act(async () => {
+    await router.navigate(-1);
+  });
+  expect(screen.getAllByRole('article')).toHaveLength(4);
+  expect(window.scrollY).toBe(0);
+  expect(store.getState().city.catalogSnapshots[key]).toBeUndefined();
 });
