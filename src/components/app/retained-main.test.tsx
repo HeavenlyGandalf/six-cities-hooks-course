@@ -49,7 +49,10 @@ beforeEach(() => {
     }
   });
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 it('reveals the same main DOM, draft, three portions and window position', async () => {
   const {router} = mount();
@@ -278,6 +281,7 @@ it('restores saved portions before scrolling after hidden ids change and return'
 });
 
 it('applies the retained displayed search draft on Enter after reveal', async () => {
+  vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
   const {router} = mount();
   fireEvent.change(screen.getByRole('searchbox'), {target: {value: 'Flat 1'}});
   await act(async () => {
