@@ -66,6 +66,9 @@ function PagedCatalog({children, offers, listKey, shown, activeOfferId, onCardHo
       ? navigationType === NavigationType.Pop && nextSnapshot?.listKey === listKey && JSON.stringify(nextSnapshot.ids) === JSON.stringify(ids)
       : compatible;
     if (revealing) {
+      if (!canRestore) {
+        reset();
+      }
       setRestoring(canRestore);
       resetRestore();
     }
@@ -73,7 +76,7 @@ function PagedCatalog({children, offers, listKey, shown, activeOfferId, onCardHo
     if (nextSnapshot && !canRestore) {
       clear();
     }
-  }, [clear, compatible, restore, incomingSnapshot, storedSnapshot, location.hash, contextKey, resetRestore, navigationType, listKey, ids]);
+  }, [clear, compatible, restore, incomingSnapshot, storedSnapshot, location.hash, contextKey, resetRestore, navigationType, listKey, ids, reset]);
 
   useLayoutEffect(() => {
     // После POP новую порцию разрешает следующий жест пользователя, а не
