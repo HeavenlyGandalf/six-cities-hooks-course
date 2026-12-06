@@ -4,6 +4,7 @@ import {createMemoryRouter, RouterProvider} from 'react-router';
 import {afterEach, beforeEach, expect, it, vi} from 'vitest';
 import {NavigationRouterContext} from '../../contexts/navigation-router-context';
 import {createStore} from '../../store/store';
+import {changeCity} from '../../store/city/city';
 import {fillOffers} from '../../store/offers/offers';
 import {fetchOffers} from '../../store/offers/api-actions';
 import {sessionEnded} from '../../store/user/session';
@@ -86,4 +87,99 @@ it('leaves only the visible title when retained main has a catalog error', async
     expect(document.querySelectorAll('title')).toHaveLength(1);
   });
   expect(document.title).toBe('Other page');
+});
+
+it.each(['/offer/direct', '/login', '/favorites', '/missing'])('does not premount main on direct entry %s', async (entry) => {
+  const {router} = mount(entry);
+  expect(screen.queryByTestId('map')).not.toBeInTheDocument();
+  expect(document.querySelector('.cities')).not.toBeInTheDocument();
+  expect(MockIntersectionObserver.instances).toHaveLength(0);
+  await act(async () => {
+    await router.navigate('/');
+  });
+  const search = screen.getByRole('searchbox');
+  for (const target of ['/login', '/favorites', '/missing', '/offer/next']) {
+    await act(async () => {
+      await router.navigate(target);
+    });
+    expect(document.querySelectorAll('.cities')).toHaveLength(1);
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', {name: 'Other page'})).toBeVisible();
+    await act(async () => {
+      await router.navigate(-1);
+    });
+    expect(screen.getByRole('searchbox')).toBe(search);
+  }
+});
+
+it('retains the last main query while hidden and accepts live URL contexts on reveal', async () => {
+  const {router} = mount('/?sort=price-asc&q=Flat');
+  const search = screen.getByRole('searchbox');
+  act(() => MockIntersectionObserver.instances.at(-1)?.intersect());
+  expect(screen.getAllByRole('article')).toHaveLength(8);
+  await act(async () => {
+    await router.navigate('/offer/one?q=unrelated&sort=top-rated#details');
+  });
+  expect(search).toHaveValue('Flat');
+  expect(document.querySelector('.sort__current')).toHaveTextContent('Price: low to high');
+  await act(async () => {
+    await router.navigate('/?sort=top-rated&q=Flat%201');
+  });
+  expect(screen.getByRole('searchbox')).toHaveValue('Flat 1');
+  expect(screen.getAllByRole('article')).toHaveLength(4);
+  expect(screen.getByRole('button', {name: /Top rated/})).toBeInTheDocument();
+  await act(async () => {
+    await router.navigate('/?sort=price-desc&q=Flat');
+  });
+  expect(screen.getAllByRole('article')).toHaveLength(4);
+  expect(screen.getByRole('searchbox')).toHaveValue('Flat');
+  expect(screen.getByRole('button', {name: /high to low/})).toBeInTheDocument();
+});
+
+it('reveals current Redux offer data and resets incompatible list identity', async () => {
+  const {router, store} = mount();
+  act(() => MockIntersectionObserver.instances.at(-1)?.intersect());
+  await act(async () => {
+    await router.navigate('/offer/one');
+  });
+  act(() => {
+    store.dispatch(fillOffers(store.getState().offers.offers.slice(0, 6).map((offer) => ({...offer, title: `Updated ${offer.title}`}))));
+  });
+  await act(async () => {
+    await router.navigate(-1);
+  });
+  expect(screen.getAllByRole('article')).toHaveLength(4);
+  expect(screen.getByRole('link', {name: 'Updated Flat 0'})).toBeInTheDocument();
+  expect(window.scrollY).toBe(0);
+});
+
+
+it('keeps portions for refreshed offer fields and follows the current Redux city on reveal', async () => {
+  const {router, store} = mount();
+  act(() => MockIntersectionObserver.instances.at(-1)?.intersect());
+  await act(async () => {
+    await router.navigate('/offer/one');
+  });
+  act(() => {
+    store.dispatch(fillOffers(store.getState().offers.offers.map((offer) => ({...offer, title: `Fresh ${offer.title}`}))));
+  });
+  await act(async () => {
+    await router.navigate(-1);
+  });
+  expect(screen.getAllByRole('article')).toHaveLength(8);
+  expect(screen.getByRole('link', {name: 'Fresh Flat 0'})).toBeInTheDocument();
+  await act(async () => {
+    await router.navigate('/favorites');
+  });
+  act(() => {
+    store.dispatch(changeCity('Amsterdam'));
+  });
+  await act(async () => {
+    await router.navigate(-1);
+  });
+  await waitFor(() => {
+    expect(document.title).toBe('Six Cities - Amsterdam');
+  });
+  expect(screen.queryByRole('article')).not.toBeInTheDocument();
+  expect(screen.getByRole('link', {name: 'Amsterdam'})).toHaveAttribute('aria-current', 'page');
 });
