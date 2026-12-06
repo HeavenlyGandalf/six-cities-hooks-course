@@ -60,11 +60,20 @@ function PagedCatalog({children, offers, listKey, shown, activeOfferId, onCardHo
     // Activity replays effects without resetting local state. The departure
     // snapshot was captured after the original incoming snapshot was prepared.
     const revealing = replayRef.current;
-    replayRef.current = false;
     const nextSnapshot = revealing ? storedSnapshot : incomingSnapshot;
     const canRestore = revealing
       ? navigationType === NavigationType.Pop && nextSnapshot?.listKey === listKey && JSON.stringify(nextSnapshot.ids) === JSON.stringify(ids)
       : compatible;
+    if (revealing && canRestore && nextSnapshot) {
+      const restoredPageCount = Math.max(1, Math.min(nextSnapshot.pageCount, Math.ceil(offers.length / PAGE_SIZE)));
+      if (pageCount !== restoredPageCount) {
+        // Keep the replay pending: scroll only after the saved portions commit.
+        setPageCount(restoredPageCount);
+        setRestoring(true);
+        return;
+      }
+    }
+    replayRef.current = false;
     if (revealing) {
       if (!canRestore) {
         reset();
@@ -76,7 +85,7 @@ function PagedCatalog({children, offers, listKey, shown, activeOfferId, onCardHo
     if (nextSnapshot && !canRestore) {
       clear();
     }
-  }, [clear, compatible, restore, incomingSnapshot, storedSnapshot, location.hash, contextKey, resetRestore, navigationType, listKey, ids, reset]);
+  }, [clear, compatible, restore, incomingSnapshot, storedSnapshot, location.hash, contextKey, resetRestore, navigationType, listKey, ids, reset, pageCount, setPageCount, offers.length]);
 
   useLayoutEffect(() => {
     // После POP новую порцию разрешает следующий жест пользователя, а не
