@@ -52,16 +52,25 @@ it('reveals the same main DOM, draft, three portions and window position', async
   fireEvent.change(search, {target: {value: 'unfinished draft'}});
   vi.stubGlobal('scrollY', 640);
   const oldObserver = MockIntersectionObserver.instances.at(-1);
-  await act(async () => { await router.navigate('/offer/one?sort=rating&q=different'); });
+  await act(async () => {
+    await router.navigate('/offer/one?sort=rating&q=different');
+  });
   expect(oldObserver?.disconnect).toHaveBeenCalled();
   act(() => oldObserver?.intersect());
   expect(document.title).toBe('Other page');
-  await act(async () => { await router.navigate(-1); });
+  await act(async () => {
+    await router.navigate(-1);
+  });
   expect(screen.getByRole('searchbox')).toBe(search);
   expect(search).toHaveValue('unfinished draft');
   expect(screen.getAllByRole('article')).toHaveLength(12);
   expect(screen.getAllByRole('article')[0]).toBe(card);
   expect(window.scrollY).toBe(640);
+  act(() => MockIntersectionObserver.instances.at(-1)?.intersect());
+  expect(screen.getAllByRole('article')).toHaveLength(12);
+  fireEvent.wheel(window);
+  act(() => MockIntersectionObserver.instances.at(-1)?.intersect());
+  expect(screen.getAllByRole('article')).toHaveLength(16);
 });
 
 it('leaves only the visible title when retained main has a catalog error', async () => {
@@ -70,7 +79,11 @@ it('leaves only the visible title when retained main has a catalog error', async
     store.dispatch(fetchOffers.pending('error-request', undefined));
     store.dispatch(fetchOffers.rejected(new Error('offline'), 'error-request', undefined));
   });
-  await act(async () => { await router.navigate('/login'); });
-  await waitFor(() => { expect(document.querySelectorAll('title')).toHaveLength(1); });
+  await act(async () => {
+    await router.navigate('/login');
+  });
+  await waitFor(() => {
+    expect(document.querySelectorAll('title')).toHaveLength(1);
+  });
   expect(document.title).toBe('Other page');
 });

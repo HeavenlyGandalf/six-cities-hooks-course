@@ -44,6 +44,10 @@ function PagedCatalog({children, offers, listKey, shown, activeOfferId, onCardHo
     setRestoring(compatible);
   }
   const restoreContextRef = useRef(contextKey);
+  const replayRef = useRef(false);
+  useLayoutEffect(() => () => {
+    replayRef.current = true;
+  }, []);
   useLayoutEffect(() => {
     if (restoreContextRef.current !== contextKey) {
       restoreContextRef.current = contextKey;
@@ -53,11 +57,23 @@ function PagedCatalog({children, offers, listKey, shown, activeOfferId, onCardHo
   useLayoutEffect(() => {
     // Здесь карточки нужной порции уже находятся в DOM. Sentinel подключается
     // следующим commit, чтобы не принять старое пересечение до scrollTo.
-    restore(compatible ? incomingSnapshot.scrollY : 0, compatible ? '' : location.hash);
-    if (incomingSnapshot && !compatible) {
+    // Activity replays effects without resetting local state. The departure
+    // snapshot was captured after the original incoming snapshot was prepared.
+    const revealing = replayRef.current;
+    replayRef.current = false;
+    const nextSnapshot = revealing ? storedSnapshot : incomingSnapshot;
+    const canRestore = revealing
+      ? navigationType === NavigationType.Pop && nextSnapshot?.listKey === listKey && JSON.stringify(nextSnapshot.ids) === JSON.stringify(ids)
+      : compatible;
+    if (revealing) {
+      setRestoring(canRestore);
+      resetRestore();
+    }
+    restore(canRestore && nextSnapshot ? nextSnapshot.scrollY : 0, canRestore ? '' : location.hash);
+    if (nextSnapshot && !canRestore) {
       clear();
     }
-  }, [clear, compatible, restore, incomingSnapshot, location.hash, contextKey]);
+  }, [clear, compatible, restore, incomingSnapshot, storedSnapshot, location.hash, contextKey, resetRestore, navigationType, listKey, ids]);
 
   useLayoutEffect(() => {
     // После POP новую порцию разрешает следующий жест пользователя, а не
