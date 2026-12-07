@@ -1,0 +1,11 @@
+{
+  "sourceCommit": "c936506",
+  "compiler": false,
+  "manualMemo": true,
+  "hashes": {
+    "src/main.tsx": "a3a71dc50fafb1c84e5a97e517e6d1cc16bd7c09aba832abb5310e1d84b535d3",
+    "vite.config.ts": "54d38b037f12a6ed24f72f6316f0e8de206d924402f903adae760d09af7c1d10",
+    "src/components/offer-card/offer-card.tsx": "20d8b52e80d09bfde829b754a13d5a71f996dbc90bb0f361b99e9e1bef44588d",
+    "src/mocks/profiler-probe.ts": "08d17f3c7fc4833523f85a6b38e9e6ef11c9391668bcb63809e06d7134b6a9a4"
+  }
+}
