@@ -146,4 +146,36 @@ describe('server favorites', () => {
     expect(store.getState().favorites.status).toBe('idle');
     expect(store.getState().notifications).toEqual([]);
   });
+  it('rolls back an aborted direct toggle across slices and allows the next request', async () => {
+    const {store, mock} = setup();
+    const before = store.getState();
+    let signal: unknown;
+    mock.onPost(`/favorite/${preview.id}/0`).replyOnce((config) => {
+      signal = config.signal;
+      return new Promise(() => { /* Await cancellation. */ });
+    });
+    const request = store.dispatch(toggleFavorite(change));
+    expect(selectFavoriteCount(store.getState())).toBe(1);
+    expect(store.getState().offer.data?.isFavorite).toBe(false);
+    expect(store.getState().offer.nearby[0].isFavorite).toBe(false);
+    expect(selectFavorites(store.getState()).map((item) => item.id)).toEqual([offers[1].id]);
+    request.abort();
+    await request;
+    expect(signal).toMatchObject({aborted: true});
+    expect(store.getState().offers.offers).toEqual(before.offers.offers);
+    expect(store.getState().offer.data).toEqual(before.offer.data);
+    expect(store.getState().offer.nearby).toEqual(before.offer.nearby);
+    expect(selectFavorites(store.getState())).toEqual(selectFavorites(before));
+    expect(selectFavoriteCount(store.getState())).toBe(2);
+    for (const slice of [store.getState().offers, store.getState().offer, store.getState().favorites]) {
+      expect(slice.sync.pending[preview.id]).toBeUndefined();
+    }
+    expect(store.getState().notifications).toEqual([]);
+    mock.onPost(`/favorite/${preview.id}/0`).reply(200, {...detail, isFavorite: false});
+    const retry = await store.dispatch(toggleFavorite(change));
+    expect(toggleFavorite.fulfilled.match(retry)).toBe(true);
+    expect(mock.history.post).toHaveLength(2);
+    expect(selectFavoriteCount(store.getState())).toBe(1);
+    mock.restore();
+  });
 });

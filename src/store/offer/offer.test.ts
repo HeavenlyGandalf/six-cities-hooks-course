@@ -120,4 +120,24 @@ describe('offer server state', () => {
     store.dispatch(fetchOffer.rejected({name: 'AbortError', message: 'Aborted'}, 'current', offer.id, unauthorized));
     expect(store.getState().user.authStatus).toBe('auth');
   });
+  it('passes the nearby abort signal and clears request ownership without a toast', async () => {
+    const {store, mock} = setup();
+    mock.onGet(`/offers/${offer.id}`).reply(200, offer);
+    await store.dispatch(fetchOffer(offer.id));
+    let signal: unknown;
+    mock.onGet(`/offers/${offer.id}/nearby`).reply((config) => {
+      signal = config.signal;
+      return new Promise(() => { /* Await cancellation. */ });
+    });
+    const request = store.dispatch(fetchNearby(offer.id));
+    expect(store.getState().offer.nearbyStatus).toBe(RequestStatus.Loading);
+    request.abort();
+    await request;
+    expect(signal).toMatchObject({aborted: true});
+    expect(store.getState().offer.data).toEqual(offer);
+    expect(store.getState().offer.status).toBe(RequestStatus.Success);
+    expect(store.getState().offer).toMatchObject({nearby: [], nearbyStatus: RequestStatus.Idle, nearbyRequestId: null, error: null});
+    expect(store.getState().notifications).toEqual([]);
+    mock.restore();
+  });
 });

@@ -100,4 +100,27 @@ describe('offers requests', () => {
     expect(selectOffersStatus(store.getState())).toBe(RequestStatus.Idle);
     mock.restore();
   });
+  it('clears a previous failure while retrying and replaces cached offers with fresh data', async () => {
+    const api = createAPI();
+    const mock = new MockAdapter(api);
+    const store = createStore(api);
+    store.dispatch(fillOffers(offers));
+    mock.onGet(APIRoute.Offers).replyOnce(503);
+    await store.dispatch(fetchOffers());
+    expect(selectOffersError(store.getState())).toMatchObject({kind: 'server', status: 503});
+    expect(selectOffers(store.getState())).toEqual(offers);
+    const fresh = [{...offers[0], title: 'Fresh response'}];
+    mock.onGet(APIRoute.Offers).reply(200, fresh);
+    const retry = store.dispatch(fetchOffers());
+    expect(selectOffersStatus(store.getState())).toBe(RequestStatus.Loading);
+    expect(selectOffersError(store.getState())).toBeNull();
+    expect(store.getState().offers.requestId).toBe(retry.requestId);
+    expect(selectOffers(store.getState())).toEqual(offers);
+    await retry;
+    expect(selectOffersStatus(store.getState())).toBe(RequestStatus.Success);
+    expect(selectOffersError(store.getState())).toBeNull();
+    expect(selectOffers(store.getState())).toEqual(fresh);
+    expect(store.getState().offers.requestId).toBeNull();
+    mock.restore();
+  });
 });

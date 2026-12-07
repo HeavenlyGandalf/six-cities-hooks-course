@@ -113,3 +113,49 @@ it('preserves the authenticated profile when a recheck is aborted', async () => 
   expect(store.getState().user.profile?.email).toBe(authInfo.email);
   mock.restore();
 });
+
+it('keeps the latest login profile and token when an older login finishes last', async () => {
+  const api = createAPI();
+  const mock = new MockAdapter(api);
+  let finishOld = (_reply: [number, typeof authInfo]): void => {
+    throw new Error('Request has not started');
+  };
+  mock.onPost(APIRoute.Login).replyOnce(() => new Promise((resolve) => {
+    finishOld = resolve;
+  }));
+  const current = {...authInfo, email: 'current@example.com', token: 'current-token'};
+  mock.onPost(APIRoute.Login).reply(200, current);
+  mock.onGet(APIRoute.Offers).reply(200, offers);
+  const store = createStore(api);
+  const old = store.dispatch(login({email: authInfo.email, password: 'abc1'}));
+  await store.dispatch(login({email: current.email, password: 'abc1'}));
+  finishOld([200, authInfo]);
+  await old;
+  expect(store.getState().user.profile?.email).toBe(current.email);
+  expect(getToken()).toBe(current.token);
+  expect(mock.history.get.filter((config) => config.url === APIRoute.Offers)).toHaveLength(1);
+  expect(store.getState().notifications).toEqual([]);
+  mock.restore();
+});
+
+it('preserves the current user when an old logout rejects after a newer login', async () => {
+  const api = createAPI();
+  const mock = new MockAdapter(api);
+  let finishLogout = (_reply: [number, object]): void => {
+    throw new Error('Request has not started');
+  };
+  mock.onDelete(APIRoute.Logout).reply(() => new Promise((resolve) => {
+    finishLogout = resolve;
+  }));
+  mock.onPost(APIRoute.Login).reply(200, authInfo);
+  mock.onGet(APIRoute.Offers).reply(200, offers);
+  const store = createStore(api);
+  const old = store.dispatch(logout());
+  await store.dispatch(login({email: authInfo.email, password: 'abc1'}));
+  const user = store.getState().user;
+  finishLogout([503, {}]);
+  await old;
+  expect(store.getState().user).toBe(user);
+  expect(getToken()).toBe(authInfo.token);
+  mock.restore();
+});
