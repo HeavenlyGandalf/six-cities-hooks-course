@@ -108,12 +108,14 @@ describe('offers requests', () => {
     mock.onGet(APIRoute.Offers).replyOnce(503);
     await store.dispatch(fetchOffers());
     expect(selectOffersError(store.getState())).toMatchObject({kind: 'server', status: 503});
+    expect(selectOffers(store.getState())).toEqual(offers);
     const fresh = [{...offers[0], title: 'Fresh response'}];
     mock.onGet(APIRoute.Offers).reply(200, fresh);
     const retry = store.dispatch(fetchOffers());
     expect(selectOffersStatus(store.getState())).toBe(RequestStatus.Loading);
     expect(selectOffersError(store.getState())).toBeNull();
     expect(store.getState().offers.requestId).toBe(retry.requestId);
+    expect(selectOffers(store.getState())).toEqual(offers);
     await retry;
     expect(selectOffersStatus(store.getState())).toBe(RequestStatus.Success);
     expect(selectOffersError(store.getState())).toBeNull();

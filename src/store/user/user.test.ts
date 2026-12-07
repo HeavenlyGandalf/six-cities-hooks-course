@@ -8,6 +8,7 @@ import {authInfo} from '../../mocks/user';
 import {offers} from '../../mocks/offers';
 import {createStore} from '../store';
 import {fetchOffers} from '../offers/api-actions';
+import {fetchFavorites} from '../favorites/thunks';
 import {fillOffers} from '../offers/offers';
 import {checkAuth, login, logout} from './thunks';
 import {sessionEnded} from './session';
@@ -110,6 +111,10 @@ describe('session lifecycle', () => {
     const {mock, store} = setup();
     mock.onPost(APIRoute.Login).reply(200, authInfo);
     await store.dispatch(login({email: authInfo.email, password: 'abc1'}));
+    store.dispatch(fillOffers(offers));
+    store.dispatch(fetchFavorites.pending('favorites', undefined));
+    store.dispatch(fetchFavorites.fulfilled(offers, 'favorites', undefined));
+    const before = store.getState();
     const profile = store.getState().user.profile;
     let signal: unknown;
     mock.onDelete(APIRoute.Logout).reply((config) => {
@@ -123,6 +128,8 @@ describe('session lifecycle', () => {
     expect(signal).toMatchObject({aborted: true});
     expect(store.getState().user).toMatchObject({authStatus: AuthStatus.Auth, profile, status: RequestStatus.Idle, requestId: null});
     expect(getToken()).toBe(authInfo.token);
+    expect(store.getState().favorites.items).toEqual(before.favorites.items);
+    expect(store.getState().offers.offers).toEqual(before.offers.offers);
     expect(store.getState().notifications).toEqual([]);
     mock.restore();
   });
