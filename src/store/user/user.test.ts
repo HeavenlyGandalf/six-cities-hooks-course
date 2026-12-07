@@ -126,5 +126,4 @@ describe('session lifecycle', () => {
     expect(store.getState().notifications).toEqual([]);
     mock.restore();
   });
-
 });

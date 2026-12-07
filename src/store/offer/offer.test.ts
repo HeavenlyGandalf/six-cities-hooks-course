@@ -136,5 +136,4 @@ describe('offer server state', () => {
     expect(store.getState().notifications).toEqual([]);
     mock.restore();
   });
-
 });

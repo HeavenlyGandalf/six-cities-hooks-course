@@ -49,5 +49,4 @@ describe('city domain', () => {
     expect(selectScrollPosition(store.getState(), 'paris')).toBe(paris.scrollY);
     expect(selectScrollPosition(store.getState(), 'hamburg')).toBe(hamburg.scrollY);
   });
-
 });

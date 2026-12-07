@@ -138,7 +138,7 @@ it('keeps the latest login profile and token when an older login finishes last',
   mock.restore();
 });
 
-it('ignores an old logout rejection after a newer login', async () => {
+it('preserves the current user when an old logout rejects after a newer login', async () => {
   const api = createAPI();
   const mock = new MockAdapter(api);
   let finishLogout = (_reply: [number, object]): void => {

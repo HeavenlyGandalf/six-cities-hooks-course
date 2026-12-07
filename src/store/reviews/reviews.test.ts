@@ -22,7 +22,10 @@ describe('reviews server state', () => {
     const newReview = {...reviews[0], id: 'new'};
     mock.onPost('/comments/a', {comment: submission.comment, rating: 4}).reply(201, newReview);
     await store.dispatch(fetchReviews('a'));
-    await store.dispatch(postReview(submission));
+    const post = store.dispatch(postReview(submission));
+    expect(store.getState().reviews.postRequestId).toBe(post.requestId);
+    await post;
+    expect(store.getState().reviews.postRequestId).toBeNull();
     expect(store.getState().reviews.data).toEqual([...reviews, newReview]);
     await store.dispatch(postReview(submission));
     expect(store.getState().reviews.data.filter((item) => item.id === 'new')).toHaveLength(1);
@@ -64,7 +67,10 @@ describe('reviews server state', () => {
     } else {
       mock.onPost('/comments/a').reply(Number(status));
     }
-    await store.dispatch(postReview(submission));
+    const post = store.dispatch(postReview(submission));
+    expect(store.getState().reviews.postRequestId).toBe(post.requestId);
+    await post;
+    expect(store.getState().reviews.postRequestId).toBeNull();
     expect(store.getState().reviews.data).toEqual(reviews);
     expect(store.getState().notifications).toHaveLength(1);
     expect(store.getState().reviews).not.toHaveProperty('postStatus');
@@ -80,10 +86,14 @@ describe('reviews server state', () => {
     const get = store.dispatch(fetchReviews('a'));
     get.abort();
     await get;
+    expect(store.getState().reviews).toMatchObject({status: 'idle', error: null});
+    store.dispatch(fetchReviews.pending('loaded', 'a'));
+    store.dispatch(fetchReviews.fulfilled(reviews, 'loaded', 'a'));
     const post = store.dispatch(postReview(submission));
+    expect(store.getState().reviews.postRequestId).toBe(post.requestId);
     post.abort();
     await post;
-    expect(store.getState().reviews).toMatchObject({status: 'idle', error: null});
+    expect(store.getState().reviews).toMatchObject({status: 'success', error: null, postRequestId: null, data: reviews});
     expect(store.getState().notifications).toEqual([]);
   });
 
