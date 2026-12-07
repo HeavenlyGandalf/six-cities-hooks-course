@@ -1,6 +1,6 @@
 import {resolve} from 'node:path';
 import {transformSync, types, type PluginObj} from '@babel/core';
-import {createServer, type ViteDevServer} from 'vite';
+import {build, createServer, type ViteDevServer} from 'vite';
 import {afterAll, beforeAll, describe, expect, it} from 'vitest';
 
 // Проверяем результат настоящего client pipeline, а не SSR-преобразования Vitest.
@@ -84,5 +84,31 @@ describe('React Compiler in the Vite client pipeline', () => {
     const sizes = getCacheSizes(result?.code ?? '', componentName);
     expect(sizes).toHaveLength(1);
     expect(sizes[0]).toBeGreaterThan(0);
+  });
+
+  it('compiles both catalog components in the production build', async () => {
+    const components = new Map([
+      [resolve('src/components/offer-card/offer-card.tsx'), 'OfferCard'],
+      [resolve('src/components/offers-list/offers-list.tsx'), 'OffersList'],
+    ]);
+    const caches = new Map<string, number[]>();
+    await build({
+      configFile: resolve('vite.config.ts'),
+      build: {write: false, minify: false},
+      plugins: [{
+        name: 'observe-compiled-catalog',
+        enforce: 'post',
+        transform(code, id) {
+          const componentName = components.get(id);
+          if (componentName) {
+            caches.set(componentName, getCacheSizes(code, componentName));
+          }
+        },
+      }],
+    });
+    for (const componentName of components.values()) {
+      expect(caches.get(componentName), componentName).toHaveLength(1);
+      expect(caches.get(componentName)?.[0], componentName).toBeGreaterThan(0);
+    }
   });
 });

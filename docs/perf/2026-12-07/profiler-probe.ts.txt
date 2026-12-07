@@ -1,0 +1,60 @@
+import type {ProfilerOnRenderCallback} from 'react';
+
+const mode = 'original';
+const samples: {id: string; phase: string; actualDuration: number; baseDuration: number; startTime: number; commitTime: number}[] = [];
+let recording = false;
+let initialCards = 0;
+const panel = document.createElement('aside');
+panel.setAttribute('aria-label', 'Temporary React Profiler');
+panel.style.cssText = 'position:fixed;right:8px;top:80px;z-index:9999;width:330px;max-height:290px;overflow:auto;background:white;color:black;border:2px solid black;padding:10px;font:12px monospace;';
+const heading = document.createElement('strong');
+heading.textContent = `React Profiler API: ${mode}`;
+panel.append(heading);
+const scenario = document.createElement('input');
+scenario.setAttribute('aria-label', 'Profile scenario');
+scenario.value = 'city';
+scenario.style.cssText = 'width:100%;margin:6px 0;';
+panel.append(scenario);
+const output = document.createElement('pre');
+output.setAttribute('aria-label', 'Profiler sample JSON');
+output.style.cssText = 'max-height:140px;overflow:auto;font:10px monospace;white-space:pre-wrap;';
+function report() {
+  return {method: 'React Profiler onRender API', mode, scenario: scenario.value,
+    viewport: {width: window.innerWidth, height: window.innerHeight}, userAgent: navigator.userAgent,
+    url: window.location.href, initialCards, finalCards: document.querySelectorAll('article').length,
+    samples: [...samples]};
+}
+function show() { output.textContent = JSON.stringify(report(), null, 2); }
+function button(label: string, action: () => void) {
+  const element = document.createElement('button');
+  element.textContent = label;
+  element.style.cssText = 'margin:3px;padding:5px;border:1px solid black;';
+  element.addEventListener('click', action);
+  panel.append(element);
+}
+button('Start sample', () => {
+  samples.length = 0;
+  initialCards = document.querySelectorAll('article').length;
+  recording = true;
+  show();
+});
+button('Stop sample', () => { recording = false; show(); });
+button('Download sample', () => {
+  const blob = new Blob([JSON.stringify(report(), null, 2)], {type: 'application/json'});
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `m7-${mode}-${scenario.value}.json`;
+  link.click();
+  URL.revokeObjectURL(url);
+});
+panel.append(output);
+document.body.append(panel);
+show();
+
+export const captureProfile: ProfilerOnRenderCallback = (id, phase, actualDuration, baseDuration, startTime, commitTime) => {
+  if (recording) {
+    samples.push({id, phase, actualDuration, baseDuration, startTime, commitTime});
+    show();
+  }
+};

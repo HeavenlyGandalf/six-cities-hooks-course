@@ -52,3 +52,55 @@
 ## Дополнительная проверка
 
 В Chrome проверены Offline → ошибка предложения → Online: плашка исчезла, предложение загрузилось автоматически без Try again. Главная визуально просмотрена на ширинах 320, 375, 768, 1024, 1440 при высоте 782 и доступном соединении; desktop/tablet с fallback карты, mobile со списком. Это не полная матрица всех страниц/состояний и не проверка на настоящем телефоне.
+
+## M7: React Compiler, 7 декабря 2026
+
+Новая контролируемая серия на архитектуре M6, исходный коммит `c936506` (main до истории: `8795c82`). Три режима одного приложения: `original` — compiler выключен, OfferCard без memo; `manual` — compiler выключен, `memo(OfferCard)`; `compiler` — compiler включён, ручной memo удалён. Остальные lifecycle useMemo/useCallback сохранены: их identity участвует в подписках, отмене задач и router proxy.
+
+Метод: настоящий React `<Profiler id="app" onRender={captureProfile}>` вокруг App, внутри существующего StrictMode. Временный модуль выводил сырые аргументы onRender в DOM; JSON скопирован из этой панели без пересчёта значений. Это **Profiler API**, не экспорт React DevTools: здесь нет отдельных fiber render counts или скриншотов панели DevTools. IAB не предоставляет расширение React DevTools; чужую рабочую сессию Chrome не использовали. Прежнее ограничение H11 выше остаётся открытым. Данные разных методов и архитектур между собой не сравниваются.
+
+Одинаковые условия: Chrome 158 (полный UA внутри JSON), viewport 1440×900, development + StrictMode, без искусственного throttling; fixture `docs/perf/2026-12-05/mock-api.mjs`, guest, страница по 4 карточки, карта недоступна без ключа. Один прогон на режим/сценарий, без статистической значимости и выводов о production. Исходные модули каждого режима идентифицированы SHA-256 в `*-source.json`; временная панель удалена из приложения после записи.
+
+| Сценарий | original, мс | manual, мс | compiler, мс | Число onRender в каждом режиме |
+|---|---:|---:|---:|---:|
+| Paris → Amsterdam | 8,9 | 6,3 | 3,5 | 4 |
+| price-asc → price-desc | 17,1 | 14,8 | 10,4 | 6 |
+| Вход/уход с карточки | 6,8 | 6,9 | 1,1 | 4 |
+
+Таблица — сумма `samples[].actualDuration` для всего App, включая нулевые nested updates; это не задержка взаимодействия, не время DOM commit и не рендеры отдельных карточек. Сортировка включает меню и сопутствующие перемещения указателя; наведение включает контекстное меню. Ручной memo не показал выигрыша времени при наведении в этом прогоне. Compiler показал меньшую сумму в трёх сценариях, но единственный прогон не доказывает устойчивое ускорение.
+
+У серии нет стандартизированного прогрева: время первого city update после navigation составляет примерно 327 мс (original), 182 мс (manual), 13 368 мс (compiler). JIT/загрузка могут влиять на различие. Панель синхронно сериализовала JSON и меняла DOM на каждом onRender; это дополнительная работа между commits, не включённая целиком в actualDuration. Поэтому данные сохраняют наблюдение, но не изолируют причинный эффект оптимизации. Для надёжного benchmark нужны общий прогрев, буферизация без DOM-записи во время recording и несколько повторов; текущие числа не служат основанием удаления memo. Основание удаления — подтверждённая автоматическая мемоизация того же компонента, проверки поведения и production pipeline.
+
+Сырьё: [original](docs/perf/2026-12-07/original.json), [manual](docs/perf/2026-12-07/manual.json), [compiler](docs/perf/2026-12-07/compiler.json). Предварительные `preflight` записи сняты до окончательного протокола и исключены из таблицы.
+
+### Воспроизведение
+
+На отдельной ветке от `c936506` временно скопировать [шаблон панели](docs/perf/2026-12-07/profiler-probe.ts.txt) в `src/mocks/profiler-probe.ts`, указать `mode`. В `src/main.tsx` добавить импорты Profiler из react и captureProfile из этого модуля; обернуть существующий App в `<Profiler id="app" onRender={captureProfile}>` внутри StrictMode. Для original/manual убрать только Babel plugin из массива plugins в vite.config.ts (оставить react()); для manual импортировать memo и заменить default export на memo(OfferCard). Для compiler оставить конфигурацию и OfferCard коммита без изменений. Запустить mock API и Vite командами выше, установить viewport 1440×900.
+
+1. Свежая загрузка `/?sort=price-asc`: дождаться 16 Paris, 4 карточки. Start sample клавишей Enter → Amsterdam → дождаться 4 Amsterdam → Stop sample Enter.
+2. Поле Profile scenario = sort. Start Enter → открыть Sort by Price: low to high → щелкнуть Price: high to low → щелкнуть заголовок 4 places → Stop Enter.
+3. Поле = hover. Start Enter → правая кнопка на ссылке Server apartment demo-t → Escape → щелкнуть заголовок списка → Stop Enter.
+4. Сохранить видимый Profiler sample JSON для каждого сценария. После сравнения восстановить entry/config/card и удалить временный модуль; не поставлять панель в приложение.
+
+### Что компилируется
+
+Интеграционный тест запускает настоящий Vite client transform с конфигурацией проекта и через AST проверяет cache allocator из react/compiler-runtime внутри OfferCard и OffersList. При временном отключении Babel plugin оба теста падают; после восстановления проходят. Это доказательство работы клиентского pipeline, независимо от того, что Vitest SSR не применяет client preset.
+
+Отдельная [диагностика Babel](docs/perf/2026-12-07/compiler-diagnostics.json) воспроизводится `node docs/perf/2026-12-07/compiler-diagnostics.mjs`: 48 CompileSuccess, 1 CompileError. В `useReviewForm` (начало функции строка 57, конструкция 114–131) compiler 1.0.0 не поддерживает try/finally, reason: `(BuildHIR::lowerStatement) Handle TryStatement with a finalizer ('finally') clause`. Это отказ от оптимизации функции, а не ошибка сборки; существующий finally нужен для завершения отправки, его не удаляли. CompileSkip событий нет. Отсутствие события для обычной утилиты не доказывает её компиляцию. Diagnostic script — отдельный Babel-проход с дефолтными options и TS/JSX parser, а не лог сборки Vite.
+
+Ручной performance memo OfferCard удалён после доказательства компиляции; дополнительные lifecycle callbacks не удалялись ради числа оптимизаций. Других кандидатов в этой истории не пробовали.
+
+Инвентаризация оставшихся ручных кешей (в H11 добавлялся только OfferCard memo):
+
+| Место | Зачем сохраняется identity |
+|---|---|
+| App.transitionRouter | Proxy и subscribe передаются RouterProvider; смена identity пересоздаёт подписку и её history tracker |
+| FavoritesPage.load | Зависимость эффекта загрузки/abort и обработчик retry; смена запускает загрузку повторно |
+| useMediaQuery.subscribe | useSyncExternalStore переподписывается при смене callback; зависимость query определяет настоящий момент смены подписки |
+| useDebouncedCallback.debounced | Возвращает публичный callable с cancel/flush и таймером; стабильность до смены delay — контракт хука |
+| usePersistentState.setValue/remove | Публичные команды keyed storage; callers могут использовать в зависимостях эффектов |
+| useScrollRestoration.updateCatalog/restore/clear/resetRestore | Команды участвуют в layout effects каталога; identity меняется только с относящимися к команде key/dispatch |
+| usePagedList.setPageCount/reset | Команды используются в восстановлении каталога; maxPages ограничивает актуальность setPageCount |
+| useOfferLoader.retry | Стабильная публичная команда повторной загрузки, без захвата текущего attempt |
+
+Эти кеши предшествуют H11 и сохраняют явно заданные контракты хуков также вне compiler client environment. Это консервативное решение, а не доказательство, что compiler никогда не мог бы их заменить. В исходники хуков этой историей изменений не внесено. Недостающие DevTools-скриншоты и полностью сопоставимая с H11 серия остаются отдельным незавершённым критерием Д34; новые JSON его целиком не закрывают.
