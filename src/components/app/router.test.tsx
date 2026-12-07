@@ -1,18 +1,20 @@
+import {dropToken, getToken, saveToken} from '../../services/token';
 import {checkAuth} from '../../store/user/thunks';
 import {authInfo} from '../../mocks/user';
 import {sessionEnded} from '../../store/user/session';
 import {createStore} from '../../store/store';
 import {createAPI} from '../../services/api';
 import {mockOfferApi} from '../../mocks/mock-offer-api';
+import {fetchFavorites} from '../../store/favorites/thunks';
 import {fillOffers} from '../../store/offers/offers';
 import {changeCity} from '../../store/city/city';
 import {offers} from '../../mocks/offers';
 import * as React from 'react';
-import {act, cleanup, fireEvent, render, screen, waitFor} from '@testing-library/react';
+import {act, cleanup, createEvent, fireEvent, render, screen, waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {createMemoryRouter, type DataRouter, type RouteObject} from 'react-router';
 import {afterEach, describe, expect, it, vi} from 'vitest';
-import {AppRoute, DEFAULT_CITY} from '../../const';
+import {APIRoute, AppRoute, AuthStatus, DEFAULT_CITY} from '../../const';
 import {fullOffers} from '../../mocks/offer';
 import type * as RouterDom from 'react-router/dom';
 import App from './app';
@@ -357,4 +359,154 @@ it('redirects the authenticated login visitor through the connected guest route'
   });
   expect(router.state.location.pathname).toBe('/');
   expect(screen.getByText(authInfo.email)).toBeInTheDocument();
+});
+
+describe('connected authentication and return navigation', () => {
+  afterEach(() => {
+    dropToken();
+    vi.restoreAllMocks();
+  });
+
+  function setup(route: string, authenticated = false) {
+    const api = createAPI();
+    const mock = mockOfferApi(api);
+    mock.onGet(APIRoute.Offers).reply(200, offers);
+    const store = createStore(api);
+    store.dispatch(fillOffers(offers));
+    if (authenticated) {
+      store.dispatch(checkAuth.pending('initial', undefined));
+      store.dispatch(checkAuth.fulfilled(authInfo, 'initial', undefined));
+      saveToken(authInfo.token);
+    } else {
+      store.dispatch(sessionEnded());
+    }
+    const router = createMemoryRouter(createAppRoutes(), {initialEntries: [route]});
+    return {mock, store, router, mount: () => render(<App router={router} store={store} />)};
+  }
+
+  it('submits login through the API and redirects to the authenticated catalog', async () => {
+    const {mock, store, router, mount} = setup(AppRoute.Login);
+    mock.onPost(APIRoute.Login).reply(200, authInfo);
+    mount();
+    const user = userEvent.setup();
+    const password = 'password1';
+    await user.type(screen.getByLabelText('E-mail'), authInfo.email);
+    await user.type(screen.getByLabelText('Password'), password);
+    await user.click(screen.getByRole('button', {name: 'Sign in'}));
+
+    await screen.findByRole('button', {name: 'Sign out'});
+    expect(router.state.location.pathname).toBe(AppRoute.Main);
+    expect(screen.getByText(authInfo.email)).toBeInTheDocument();
+    expect(screen.getByRole('heading', {level: 2})).toHaveTextContent(DEFAULT_CITY);
+    expect(store.getState().user.authStatus).toBe(AuthStatus.Auth);
+    expect(getToken()).toBe(authInfo.token);
+    expect(mock.history.post).toHaveLength(1);
+    expect(JSON.parse(String(mock.history.post[0].data))).toEqual({email: authInfo.email, password});
+  });
+
+  it('waits for an unknown session, then redirects after checkAuth returns 401 without requesting favorites', async () => {
+    const router = createMemoryRouter(createAppRoutes(), {initialEntries: [AppRoute.Favorites]});
+    let rejectSession: () => void = () => {
+      throw new Error('Authentication request did not start');
+    };
+    const api = createAPI();
+    const startupMock = mockOfferApi(api);
+    startupMock.onGet(APIRoute.Login).reply(() => new Promise<[number]>((resolve) => {
+      rejectSession = () => {
+        resolve([401]);
+      };
+    }));
+    const startupStore = createStore(api);
+    const request = startupStore.dispatch(checkAuth());
+    render(<App router={router} store={startupStore} />);
+    expect(screen.getByRole('status')).toHaveClass('loader');
+    expect(router.state.location.pathname).toBe(AppRoute.Favorites);
+    expect(screen.queryByRole('heading', {name: 'Saved listing'})).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(startupMock.history.get).toHaveLength(1);
+    });
+    await act(async () => {
+      rejectSession();
+      await request;
+    });
+    expect(router.state.location.pathname).toBe(AppRoute.Login);
+    expect(screen.getByRole('heading', {name: 'Sign in'})).toBeInTheDocument();
+    expect(startupStore.getState().user.profile).toBeNull();
+    expect(startupMock.history.get.some(({url}) => url === APIRoute.Favorite)).toBe(false);
+  });
+
+  it('clears the authenticated session and private data when favorites returns 401', async () => {
+    const {mock, store, router, mount} = setup(AppRoute.Favorites, true);
+    mock.onGet(APIRoute.Favorite).replyOnce(200, [{...offer, isFavorite: true}]);
+    await store.dispatch(fetchFavorites());
+    expect(store.getState().favorites.items).toHaveLength(1);
+    mock.onGet(APIRoute.Favorite).reply(401);
+    mount();
+
+    await screen.findByRole('heading', {name: 'Sign in'});
+    expect(router.state.location.pathname).toBe(AppRoute.Login);
+    expect(store.getState().user.authStatus).toBe(AuthStatus.NoAuth);
+    expect(store.getState().user.profile).toBeNull();
+    expect(getToken()).toBeNull();
+    expect(store.getState().favorites.items).toEqual([]);
+    expect(screen.queryByRole('heading', {name: 'Saved listing'})).not.toBeInTheDocument();
+    expect(screen.queryByText(authInfo.email)).not.toBeInTheDocument();
+    expect(mock.history.get.filter(({url}) => url === APIRoute.Favorite)).toHaveLength(2);
+  });
+
+  it.each([false, true])('returns from favorites to the catalog with saved offers present: %s', async (hasFavorites) => {
+    const {mock, router, mount} = setup(AppRoute.Favorites, true);
+    mock.onGet(APIRoute.Favorite).reply(200, hasFavorites ? [{...offer, isFavorite: true}] : []);
+    mount();
+    const link = await screen.findByRole('link', {name: hasFavorites ? offer.city.name : 'Find a place'});
+    await userEvent.setup().click(link);
+
+    expect(router.state.location.pathname).toBe(AppRoute.Main);
+    expect(screen.getByRole('heading', {level: 2})).toHaveTextContent(DEFAULT_CITY);
+    expect(screen.getByRole('searchbox')).toBeInTheDocument();
+  });
+
+  it('returns from Explore to the catalog and selects the named city', async () => {
+    const {store, router, mount} = setup(AppRoute.Login);
+    mount();
+    const link = screen.getByRole('link', {name: /^Explore /});
+    const city = link.textContent.replace('Explore ', '');
+    await userEvent.setup().click(link);
+
+    expect(router.state.location.pathname).toBe(AppRoute.Main);
+    expect(store.getState().city.city).toBe(city);
+    expect(screen.getByRole('link', {name: city})).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('returns from the 404 page to the catalog', async () => {
+    const router = renderRoute('/missing');
+    await userEvent.setup().click(screen.getByRole('link', {name: 'Back to main page'}));
+
+    expect(router.state.location.pathname).toBe(AppRoute.Main);
+    expect(screen.getByRole('searchbox')).toBeInTheDocument();
+  });
+
+  it.each(['ctrlKey', 'metaKey', 'shiftKey', 'altKey'])('preserves native card link behavior with %s', async (modifier) => {
+    const router = renderRoute(AppRoute.Main);
+    const link = screen.getByRole('link', {name: offer.title});
+    const event = createEvent.click(link, {[modifier]: true});
+    let preventedByApp: boolean | undefined;
+    // Document receives the bubble after React's root handler; cancel only jsdom's native navigation.
+    const observeNativeClick = (nativeEvent: MouseEvent) => {
+      preventedByApp = nativeEvent.defaultPrevented;
+      nativeEvent.preventDefault();
+    };
+    document.addEventListener('click', observeNativeClick, {once: true});
+    try {
+      await act(async () => {
+        fireEvent(link, event);
+        await Promise.resolve();
+      });
+      expect(preventedByApp).toBe(false);
+      expect(router.state.location.pathname).toBe(AppRoute.Main);
+      expect(screen.queryByRole('heading', {level: 1, name: offer.title})).not.toBeInTheDocument();
+    } finally {
+      document.removeEventListener('click', observeNativeClick);
+    }
+  });
 });
