@@ -1,10 +1,11 @@
-import react from '@vitejs/plugin-react';
+import babel from '@rolldown/plugin-babel';
+import react, {reactCompilerPreset} from '@vitejs/plugin-react';
 import {defineConfig} from 'vitest/config';
 
 // https://vite.dev/config/
 // https://vitest.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), babel({presets: [reactCompilerPreset()]})],
   test: {
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}'],
