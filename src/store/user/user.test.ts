@@ -106,4 +106,25 @@ describe('session lifecycle', () => {
     expect(store.getState().user.status).toBe(RequestStatus.Idle);
     expect(store.getState().notifications).toEqual([]);
   });
+  it('aborts logout without losing the authenticated profile or token', async () => {
+    const {mock, store} = setup();
+    mock.onPost(APIRoute.Login).reply(200, authInfo);
+    await store.dispatch(login({email: authInfo.email, password: 'abc1'}));
+    const profile = store.getState().user.profile;
+    let signal: unknown;
+    mock.onDelete(APIRoute.Logout).reply((config) => {
+      signal = config.signal;
+      return new Promise(() => { /* Await cancellation. */ });
+    });
+    const request = store.dispatch(logout());
+    expect(store.getState().user.requestId).toBe(request.requestId);
+    request.abort();
+    await request;
+    expect(signal).toMatchObject({aborted: true});
+    expect(store.getState().user).toMatchObject({authStatus: AuthStatus.Auth, profile, status: RequestStatus.Idle, requestId: null});
+    expect(getToken()).toBe(authInfo.token);
+    expect(store.getState().notifications).toEqual([]);
+    mock.restore();
+  });
+
 });
