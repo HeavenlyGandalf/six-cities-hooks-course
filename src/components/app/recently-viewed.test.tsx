@@ -6,6 +6,8 @@ import {createAppRoutes} from './router';
 import {createAPI} from '../../services/api';
 import {createStore} from '../../store/store';
 import {fillOffers} from '../../store/offers/offers';
+import {checkAuth} from '../../store/user/thunks';
+import {authInfo} from '../../mocks/user';
 import {sessionEnded} from '../../store/user/session';
 import {mockOfferApi} from '../../mocks/mock-offer-api';
 import {offers} from '../../mocks/offers';
@@ -85,6 +87,31 @@ describe('recently viewed through the real App', () => {
     expect(within(screen.getByRole('region', {name: 'Recently viewed'})).getAllByRole('article')).toHaveLength(3);
   });
 
+  it('toggles a recent card bookmark through the API and updates both catalog and recent cards', async () => {
+    const offer = offers[0];
+    localStorage.setItem(RECENTLY_VIEWED_KEY, JSON.stringify([offer.id]));
+    const app = mount();
+    const {token: _token, ...profile} = authInfo;
+    act(() => {
+      app.store.dispatch(checkAuth.pending('recent-auth', undefined));
+      app.store.dispatch(checkAuth.fulfilled(profile, 'recent-auth', undefined));
+    });
+    const path = `${APIRoute.Favorite}/${offer.id}/1`;
+    app.mock.onPost(path).reply(200, {...fullOffers[0], isFavorite: true});
+    const recent = screen.getByRole('region', {name: UiText.RecentlyViewed});
+    const button = within(recent).getByRole('button', {name: UiText.AddToFavorites});
+    expect(button).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(button);
+    await waitFor(() => {
+      expect(button).toHaveAttribute('aria-pressed', 'true');
+      expect(button).toHaveAttribute('aria-busy', 'false');
+    });
+    expect(app.mock.history.post.map((request) => request.url)).toEqual([path]);
+    expect(app.store.getState().offers.offers.find((item) => item.id === offer.id)?.isFavorite).toBe(true);
+    const mainCard = document.querySelector('.places-layout__list > .places-grid > article');
+    expect(mainCard?.querySelector('button')).toHaveAttribute('aria-pressed', 'true');
+  });
+
   it('ignores loading, 404 and failed offers, then records only a successful retry', async () => {
     const app = mount();
     await navigate(app.router, '/offer/unknown');
@@ -118,6 +145,7 @@ describe('recently viewed through the real App', () => {
     const recent = screen.getByRole('region', {name: 'Recently viewed'});
     expect(within(recent).getByText('Fresh title')).toBeInTheDocument();
     expect(within(recent).getByText('€987')).toBeInTheDocument();
+    expect(within(recent).getByRole('button', {name: UiText.RemoveFromFavorites})).toHaveAttribute('aria-pressed', 'true');
     await navigate(app.router, '/');
     act(() => {
       setWidth(TestWidth.Phone);

@@ -14,7 +14,8 @@ export function useRecentlyViewed(): void {
   const dispatch = useAppDispatch();
   const {ids, initialized} = useAppSelector(selectRecentlyViewedState);
   const [persistedIds, persist] = usePersistentState(RECENTLY_VIEWED_KEY, EMPTY_IDS, validateIds);
-  const observedRef = useRef(persistedIds);
+  // Новый владелец всегда принимает storage, даже если этот Redux уже гидратирован.
+  const observedRef = useRef<string[] | null>(null);
 
   useLayoutEffect(() => {
     // Сначала принимаем гидратацию или событие другой вкладки; только следующий

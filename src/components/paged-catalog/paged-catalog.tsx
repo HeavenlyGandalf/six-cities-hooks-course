@@ -123,8 +123,8 @@ function PagedCatalog({children, trailing, offers, listKey, shown, activeOfferId
     <section className="places places-layout__list">
       {children}
       {offers.length > 0 && <OffersList offers={visibleItems} transitionContext="main" activeOfferId={activeOfferId} onCardHover={onCardHover} />}
-      {hasMore && !restoring && <div ref={sentinelRef} className="catalog-sentinel" aria-hidden="true" />}
       {trailing}
+      {hasMore && !restoring && <div ref={sentinelRef} className="catalog-sentinel" aria-hidden="true" />}
     </section>
   );
 }
