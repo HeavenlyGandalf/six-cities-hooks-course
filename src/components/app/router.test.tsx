@@ -258,7 +258,7 @@ describe('transition navigation with the data router', () => {
 
     await act(() => router.navigate('/?q=Wood', {replace: true}));
     expect(screen.getByRole('searchbox')).toHaveValue('Wood');
-    expect(screen.getAllByRole('article')).toHaveLength(1);
+    expect(screen.getAllByRole('article').filter((card) => card.parentElement?.matches('.places-layout__list > .places-grid'))).toHaveLength(1);
     await act(() => router.navigate('/?q=Canal&sort=price-asc'));
     expect(screen.getByRole('searchbox')).toHaveValue('Canal');
     expect(screen.getByRole('button', {name: 'Sort by Price: low to high'})).toBeInTheDocument();
@@ -285,7 +285,7 @@ describe('transition navigation with the data router', () => {
       expect(screen.getByRole('heading', {level: 1, name: offer.title})).toBeInTheDocument();
       await act(() => vi.runOnlyPendingTimersAsync());
       expect(transitionProbe.routerUpdates.at(-1)).toEqual({pathname: '/', types: ['backward']});
-      expect(screen.getByRole('heading', {level: 2})).toHaveTextContent(DEFAULT_CITY);
+      expect(screen.getByRole('heading', {level: 2, name: new RegExp(`places to stay in ${DEFAULT_CITY}$`)})).toHaveTextContent(DEFAULT_CITY);
     } finally {
       vi.useRealTimers();
     }

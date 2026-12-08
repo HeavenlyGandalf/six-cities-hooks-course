@@ -41,6 +41,10 @@ function nextPage() {
   });
 }
 
+function catalogCards() {
+  return screen.getAllByRole('article').filter((card) => card.parentElement?.matches('.places-layout__list > .places-grid'));
+}
+
 describe('catalog navigation', () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -48,12 +52,12 @@ describe('catalog navigation', () => {
 
   it('commits three pages before restoring scroll on a real offer POP without loading a fourth', async () => {
     const {store, router} = setup();
-    expect(screen.getAllByRole('article')).toHaveLength(PAGE_SIZE);
+    expect(catalogCards()).toHaveLength(PAGE_SIZE);
     expect(screen.getByRole('heading', {level: 2})).toHaveTextContent('16 places to stay in Paris');
     expect(map.mock.lastCall?.[0].offers).toHaveLength(16);
     nextPage();
     nextPage();
-    expect(screen.getAllByRole('article')).toHaveLength(12);
+    expect(catalogCards()).toHaveLength(12);
     const entryKey = router.state.location.key;
     vi.spyOn(window, 'scrollY', 'get').mockReturnValue(740);
     const oldObserver = MockIntersectionObserver.instances.at(-1);
@@ -71,17 +75,17 @@ describe('catalog navigation', () => {
       await router.navigate(-1);
     });
     await waitFor(() => {
-      expect(screen.getAllByRole('article')).toHaveLength(12);
+      expect(catalogCards()).toHaveLength(12);
     });
     expect(restoreCounts).toEqual([12]);
     act(() => {
       oldObserver?.intersect();
     });
-    expect(screen.getAllByRole('article')).toHaveLength(12);
+    expect(catalogCards()).toHaveLength(12);
     expect(document.querySelector('.catalog-sentinel')).not.toBeInTheDocument();
     fireEvent.pointerDown(window);
     nextPage();
-    expect(screen.getAllByRole('article')).toHaveLength(16);
+    expect(catalogCards()).toHaveLength(16);
   });
 
   it('keeps pages and fresh favorite fields for the same ids, and resets city/sort/query contexts', async () => {
@@ -91,17 +95,17 @@ describe('catalog navigation', () => {
     act(() => {
       store.dispatch(fillOffers(favorites));
     });
-    expect(screen.getAllByRole('article')).toHaveLength(8);
+    expect(catalogCards()).toHaveLength(8);
     expect(screen.getAllByRole('button', {name: UiText.RemoveFromFavorites})).toHaveLength(8);
     await act(async () => {
       await router.navigate('/?sort=price-asc');
     });
-    expect(screen.getAllByRole('article')).toHaveLength(4);
+    expect(catalogCards()).toHaveLength(4);
     nextPage();
     await act(async () => {
       await router.navigate('/?sort=price-asc&q=Paris');
     });
-    expect(screen.getAllByRole('article')).toHaveLength(4);
+    expect(catalogCards()).toHaveLength(4);
     nextPage();
     const twoCities = [...catalog, ...catalog.map((offer) => ({...offer, city: {...offer.city, name: 'Amsterdam'}}))];
     act(() => {
@@ -112,7 +116,7 @@ describe('catalog navigation', () => {
     act(() => {
       store.dispatch(changeCity('Amsterdam'));
     });
-    expect(screen.getAllByRole('article')).toHaveLength(4);
+    expect(catalogCards()).toHaveLength(4);
     expect(scroll).toHaveBeenCalledWith(0, 0);
   });
 
@@ -140,7 +144,7 @@ describe('catalog navigation', () => {
     act(() => {
       store.dispatch(fillOffers(catalog));
     });
-    expect(screen.getAllByRole('article')).toHaveLength(4);
+    expect(catalogCards()).toHaveLength(4);
     expect(scroll).toHaveBeenCalledWith(0, 0);
     expect(store.getState().city.catalogSnapshots[key]).toBeUndefined();
     act(() => {
@@ -187,7 +191,7 @@ describe('catalog navigation', () => {
       await router.navigate(-1);
     });
     await waitFor(() => {
-      expect(screen.getAllByRole('article')).toHaveLength(12);
+      expect(catalogCards()).toHaveLength(12);
     });
     fireEvent.scroll(window);
     expect(document.querySelector('.catalog-sentinel')).not.toBeInTheDocument();
@@ -195,7 +199,7 @@ describe('catalog navigation', () => {
     fireEvent.scroll(window);
     expect(document.querySelector('.catalog-sentinel')).toBeInTheDocument();
     nextPage();
-    expect(screen.getAllByRole('article')).toHaveLength(16);
+    expect(catalogCards()).toHaveLength(16);
   });
 
   it.each([
@@ -241,7 +245,7 @@ describe('catalog navigation', () => {
       await router.navigate(-1);
     });
     await waitFor(() => {
-      expect(screen.getAllByRole('article')).toHaveLength(4);
+      expect(catalogCards()).toHaveLength(4);
     });
     expect(scroll).toHaveBeenCalledWith(0, 0);
     expect(scroll).not.toHaveBeenCalledWith(0, 900);
@@ -303,7 +307,7 @@ describe('catalog navigation', () => {
       await router.navigate(-1);
     });
     await waitFor(() => {
-      expect(screen.getAllByRole('article')).toHaveLength(12);
+      expect(catalogCards()).toHaveLength(12);
     });
     expect(scroll).toHaveBeenCalledWith(0, 620);
     expect(router.state.location.search).toBe('?q=Paris&sort=price-asc');
@@ -316,7 +320,7 @@ describe('catalog navigation', () => {
     });
     nextPage();
     nextPage();
-    expect(screen.getAllByRole('article')).toHaveLength(12);
+    expect(catalogCards()).toHaveLength(12);
     const observer = MockIntersectionObserver.instances.at(-1);
     const scroll = vi.spyOn(window, 'scrollTo');
     scroll.mockClear();
@@ -329,7 +333,7 @@ describe('catalog navigation', () => {
       observer?.intersect();
     });
     fireEvent.click(screen.getByRole('radio', {name: UiText.ViewList}));
-    expect(screen.getAllByRole('article')).toHaveLength(12);
+    expect(catalogCards()).toHaveLength(12);
     expect(scroll).not.toHaveBeenCalled();
   });
 });
