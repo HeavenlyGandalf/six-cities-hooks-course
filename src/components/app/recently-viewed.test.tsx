@@ -42,6 +42,19 @@ function recentTitles() {
 }
 
 describe('recently viewed through the real App', () => {
+  it('places the pagination sentinel after recent cards while more catalog pages remain', () => {
+    localStorage.setItem(RECENTLY_VIEWED_KEY, JSON.stringify([offers[0].id]));
+    const app = mount();
+    const catalog = Array.from({length: 8}, (_, index) => ({...offers[0], id: index === 0 ? offers[0].id : `extra-${String(index)}`}));
+    act(() => {
+      app.store.dispatch(fillOffers(catalog));
+    });
+    const recent = screen.getByRole('region', {name: 'Recently viewed'});
+    const sentinel = document.querySelector('.catalog-sentinel');
+    expect(sentinel).toBeInTheDocument();
+    expect(recent.nextElementSibling).toBe(sentinel);
+  });
+
   it('records successful visits across Activity Back, bounds/reorders history and restores after reload', async () => {
     const app = mount();
     const search = screen.getByRole('searchbox');

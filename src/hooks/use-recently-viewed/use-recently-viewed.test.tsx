@@ -22,6 +22,20 @@ afterEach(() => {
 });
 
 describe('useRecentlyViewed persistence owner', () => {
+  it('accepts storage changed while the owner was absent when remounting the same store', () => {
+    const owner = mountOwner();
+    act(() => {
+      owner.store.dispatch(recordRecentlyViewed('old'));
+    });
+    owner.unmount();
+    localStorage.setItem(RECENTLY_VIEWED_KEY, '["remote"]');
+    const write = vi.spyOn(Storage.prototype, 'setItem');
+    mountOwner(owner.store);
+    expect(owner.store.getState().recentlyViewed.ids).toEqual(['remote']);
+    expect(localStorage.getItem(RECENTLY_VIEWED_KEY)).toBe('["remote"]');
+    expect(write).not.toHaveBeenCalled();
+  });
+
   it('hydrates before writing, persists IDs only and restores on remount', () => {
     localStorage.setItem(RECENTLY_VIEWED_KEY, '["saved"]');
     const write = vi.spyOn(Storage.prototype, 'setItem');
