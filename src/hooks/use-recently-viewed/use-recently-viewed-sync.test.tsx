@@ -46,10 +46,14 @@ describe('recently viewed concurrent documents', () => {
     await act(async () => {
       left.store.dispatch(recordRecentlyViewed(first));
       right.store.dispatch(recordRecentlyViewed(second));
+      await Promise.resolve();
     });
     const durable = localStorage.getItem(RECENTLY_VIEWED_KEY);
     expect(JSON.parse(durable ?? 'null')).toEqual(expected);
-    await act(async () => notify(durable));
+    await act(async () => {
+      notify(durable);
+      await Promise.resolve();
+    });
     expect(left.store.getState().recentlyViewed.ids).toEqual(expected);
     expect(right.store.getState().recentlyViewed.ids).toEqual(expected);
     left.unmount();
@@ -57,12 +61,66 @@ describe('recently viewed concurrent documents', () => {
     expect(mountOwner().store.getState().recentlyViewed.ids).toEqual(expected);
   });
 
+  it('keeps visits queued during a lock wait across a same-store owner remount', async () => {
+    const callbacks: (() => void)[] = [];
+    function enqueue(_name: string, callback: () => unknown) {
+      return new Promise((resolve) => {
+        function release() {
+          resolve(callback());
+        }
+        callbacks.push(release);
+      });
+    }
+    const request = vi.fn(enqueue);
+    vi.stubGlobal('navigator', Object.create(navigator, {locks: {value: {request}}}));
+    localStorage.setItem(RECENTLY_VIEWED_KEY, '["b","d","c"]');
+    const owner = mountOwner();
+    act(() => {
+      owner.store.dispatch(recordRecentlyViewed('a'));
+    });
+    act(() => {
+      owner.store.dispatch(recordRecentlyViewed('d'));
+    });
+    expect(owner.store.getState().recentlyViewed.ids).toEqual(['d', 'a', 'b']);
+    owner.unmount();
+    mountOwner(owner.store);
+    expect(request).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      callbacks.shift()?.();
+      await Promise.resolve();
+    });
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(owner.store.getState().recentlyViewed.ids).toEqual(['d', 'a', 'b']);
+    await act(async () => {
+      callbacks.shift()?.();
+      await Promise.resolve();
+    });
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(localStorage.getItem(RECENTLY_VIEWED_KEY)).toBe('["d","a","b"]');
+    expect(owner.store.getState().recentlyViewed.ids).toEqual(['d', 'a', 'b']);
+  });
+
+  it('records a real revisit of the local head after an undelivered remote visit', async () => {
+    mockLocks();
+    localStorage.setItem(RECENTLY_VIEWED_KEY, '["b","d","c"]');
+    const {store} = mountOwner();
+    localStorage.setItem(RECENTLY_VIEWED_KEY, '["d","b","c"]');
+    await act(async () => {
+      store.dispatch(recordRecentlyViewed('b'));
+      await Promise.resolve();
+    });
+    expect(localStorage.getItem(RECENTLY_VIEWED_KEY)).toBe('["b","d","c"]');
+  });
+
   it('reads durable history when an older storage notification arrives late', async () => {
     mockLocks();
     localStorage.setItem(RECENTLY_VIEWED_KEY, '["b","d","c"]');
     const {store} = mountOwner();
     localStorage.setItem(RECENTLY_VIEWED_KEY, '["d","a","b"]');
-    await act(async () => notify('["a","b","d"]'));
+    await act(async () => {
+      notify('["a","b","d"]');
+      await Promise.resolve();
+    });
     expect(store.getState().recentlyViewed.ids).toEqual(['d', 'a', 'b']);
     expect(localStorage.getItem(RECENTLY_VIEWED_KEY)).toBe('["d","a","b"]');
   });
