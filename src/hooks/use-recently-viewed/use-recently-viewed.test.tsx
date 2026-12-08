@@ -52,7 +52,9 @@ describe('useRecentlyViewed persistence owner', () => {
 
   it('accepts cross-tab updates, invalid values and clear without writing stale history back', () => {
     const {store} = mountOwner();
-    act(() => { store.dispatch(recordRecentlyViewed('local')); });
+    act(() => {
+      store.dispatch(recordRecentlyViewed('local'));
+    });
     const write = vi.spyOn(Storage.prototype, 'setItem');
     receive('["remote"]');
     expect(store.getState().recentlyViewed.ids).toEqual(['remote']);
@@ -65,7 +67,9 @@ describe('useRecentlyViewed persistence owner', () => {
     receive(null, null);
     expect(store.getState().recentlyViewed.ids).toEqual([]);
     expect(write).not.toHaveBeenCalled();
-    act(() => { store.dispatch(recordRecentlyViewed('after-clear')); });
+    act(() => {
+      store.dispatch(recordRecentlyViewed('after-clear'));
+    });
     expect(localStorage.getItem(RECENTLY_VIEWED_KEY)).toBe('["after-clear"]');
   });
 
@@ -73,7 +77,9 @@ describe('useRecentlyViewed persistence owner', () => {
     localStorage.setItem(RECENTLY_VIEWED_KEY, raw);
     const {store} = mountOwner();
     expect(store.getState().recentlyViewed.ids).toEqual([]);
-    act(() => { store.dispatch(recordRecentlyViewed('valid')); });
+    act(() => {
+      store.dispatch(recordRecentlyViewed('valid'));
+    });
     expect(localStorage.getItem(RECENTLY_VIEWED_KEY)).toBe('["valid"]');
   });
 
@@ -86,12 +92,20 @@ describe('useRecentlyViewed persistence owner', () => {
   });
 
   it('keeps local updates working when storage reads and writes fail', () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked'); });
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('quota'); });
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('quota');
+    });
     const {store, rerender} = mountOwner();
-    act(() => { store.dispatch(recordRecentlyViewed('first')); });
+    act(() => {
+      store.dispatch(recordRecentlyViewed('first'));
+    });
     rerender();
-    act(() => { store.dispatch(recordRecentlyViewed('second')); });
+    act(() => {
+      store.dispatch(recordRecentlyViewed('second'));
+    });
     expect(store.getState().recentlyViewed.ids).toEqual(['second', 'first']);
   });
 });
