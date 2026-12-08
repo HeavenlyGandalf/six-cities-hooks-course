@@ -11,3 +11,6 @@ export const RETRIES = 1;
 
 // Число карточек в порции каталога (H7), вариант 1.
 export const PAGE_SIZE = 4;
+
+// Число последних просмотренных предложений (H10), вариант 1.
+export const RECENT_COUNT = 3;

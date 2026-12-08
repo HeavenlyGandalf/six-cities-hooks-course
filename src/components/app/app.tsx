@@ -1,3 +1,4 @@
+import RecentlyViewedSync from '../recently-viewed-sync/recently-viewed-sync';
 import {NavigationRouterContext} from '../../contexts/navigation-router-context';
 import OfflineBanner from '../offline-banner/offline-banner';
 import ToastRegion from '../toast-region/toast-region';
@@ -78,6 +79,7 @@ function App({router, store}: AppProps): JSX.Element {
 
   return (
     <Provider store={store}>
+      <RecentlyViewedSync />
       <div className="page app-shell">
         <OfflineBanner />
         <ToastRegion />

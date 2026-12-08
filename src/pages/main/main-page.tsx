@@ -1,3 +1,4 @@
+import RecentlyViewed from '../../components/recently-viewed/recently-viewed';
 import {useAppDispatch, useAppSelector} from '../../hooks/use-app-store/use-app-store';
 import {changeCity} from '../../store/city/city';
 import {selectFilteredOffers, selectOffersStatus} from '../../store/offers/selectors';
@@ -205,6 +206,7 @@ function MainPage(): JSX.Element {
             )}
 
             <PagedCatalog
+              trailing={isListShown ? <RecentlyViewed /> : null}
               listKey={JSON.stringify([activeCity, sortCode, searchQuery])}
               offers={foundOffers}
               shown={isEmpty || isListShown}

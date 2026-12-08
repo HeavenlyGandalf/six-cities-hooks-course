@@ -1,3 +1,4 @@
+import {RECENTLY_VIEWED_KEY} from './hooks/use-recently-viewed/use-recently-viewed';
 import '@testing-library/jest-dom/vitest';
 import {cleanup} from '@testing-library/react';
 import {afterEach, beforeEach, vi} from 'vitest';
@@ -14,5 +15,6 @@ beforeEach(() => {
 // Без globals: true RTL не подключает очистку сам, поэтому DOM чистится после каждого теста.
 afterEach(() => {
   cleanup();
+  localStorage.removeItem(RECENTLY_VIEWED_KEY);
   uninstallMatchMedia();
 });
