@@ -8,6 +8,7 @@ export type PersistentState<T> = [
   setValue: (value: T) => void,
   // Удаляет ключ из localStorage и возвращает initialValue.
   remove: () => void,
+  updateValue: (transform: (current: T) => T) => Promise<T>,
 ];
 
 function parseValue<T>(raw: string, fallback: T, validate: Validate<T>): T {
@@ -21,7 +22,7 @@ function parseValue<T>(raw: string, fallback: T, validate: Validate<T>): T {
 
 // Значение под key или fallback, если ключа нет, JSON битый, форма не та
 // или хранилище недоступно (приватный режим может бросить исключение уже на чтении).
-function readValue<T>(key: string, fallback: T, validate: Validate<T>): T {
+function readValue<T>(key: string, fallback: T, validate: Validate<T>, unavailable = fallback): T {
   try {
     const raw = localStorage.getItem(key);
     if (raw === null) {
@@ -29,7 +30,7 @@ function readValue<T>(key: string, fallback: T, validate: Validate<T>): T {
     }
     return parseValue(raw, fallback, validate);
   } catch {
-    return fallback;
+    return unavailable;
   }
 }
 
@@ -40,6 +41,7 @@ export function usePersistentState<T>(
   key: string,
   initialValue: T,
   validate: Validate<T>,
+  options?: {storageEvents: 'latest' | 'event'},
 ): PersistentState<T> {
   // Ленивая инициализация: localStorage читается и JSON разбирается только при монтировании.
   const [state, setState] = useState(() => ({key, value: readValue(key, initialValue, validate)}));
@@ -48,6 +50,8 @@ export function usePersistentState<T>(
   // в зависимости эффекта и колбэков, поэтому подписка на storage не пересоздаётся.
   const initialValueRef = useRef(initialValue);
   const validateRef = useRef(validate);
+  const currentRef = useRef({key, value: state.value});
+  const latestEvents = options?.storageEvents === 'latest';
 
   useLayoutEffect(() => {
     initialValueRef.current = initialValue;
@@ -62,15 +66,25 @@ export function usePersistentState<T>(
     setState({key, value});
   }
 
+  useLayoutEffect(() => {
+    currentRef.current = {key, value};
+  }, [key, value]);
+
   useEffect(() => {
     const handleStorage = (event: StorageEvent) => {
       // key === null - в другой вкладке вызвали localStorage.clear().
       if (event.storageArea !== localStorage || (event.key !== null && event.key !== key)) {
         return;
       }
-      const next = event.newValue === null
-        ? initialValueRef.current
-        : parseValue(event.newValue, initialValueRef.current, validateRef.current);
+      let next: T;
+      if (latestEvents) {
+        next = readValue(key, initialValueRef.current, validateRef.current, currentRef.current.value);
+      } else {
+        next = event.newValue === null
+          ? initialValueRef.current
+          : parseValue(event.newValue, initialValueRef.current, validateRef.current);
+      }
+      currentRef.current = {key, value: next};
       setState({key, value: next});
     };
 
@@ -78,9 +92,10 @@ export function usePersistentState<T>(
     return () => {
       window.removeEventListener('storage', handleStorage);
     };
-  }, [key]);
+  }, [key, latestEvents]);
 
   const setValue = useCallback((next: T) => {
+    currentRef.current = {key, value: next};
     setState({key, value: next});
     try {
       localStorage.setItem(key, JSON.stringify(next));
@@ -90,6 +105,7 @@ export function usePersistentState<T>(
   }, [key]);
 
   const remove = useCallback(() => {
+    currentRef.current = {key, value: initialValueRef.current};
     setState({key, value: initialValueRef.current});
     try {
       localStorage.removeItem(key);
@@ -98,5 +114,36 @@ export function usePersistentState<T>(
     }
   }, [key]);
 
-  return [value, setValue, remove];
+  const updateValue = useCallback(async (transform: (current: T) => T): Promise<T> => {
+    const operation = {started: false};
+    const update = () => {
+      operation.started = true;
+      const fallback = currentRef.current.key === key ? currentRef.current.value : initialValueRef.current;
+      const next = transform(readValue(key, initialValueRef.current, validateRef.current, fallback));
+      // A callback retained for an old key may finish, but cannot replace the new key's UI.
+      if (currentRef.current.key === key) {
+        setValue(next);
+      } else {
+        try {
+          localStorage.setItem(key, JSON.stringify(next));
+        } catch {
+          // The old key is unavailable; the active key remains unchanged.
+        }
+      }
+      return next;
+    };
+    try {
+      if (typeof navigator.locks !== 'undefined') {
+        return await navigator.locks.request(`persistent-state:${key}`, update);
+      }
+    } catch (error) {
+      if (operation.started) {
+        throw error;
+      }
+      // Unavailable Web Locks retain single-document operation without atomicity.
+    }
+    return update();
+  }, [key, setValue]);
+
+  return [value, setValue, remove, updateValue];
 }

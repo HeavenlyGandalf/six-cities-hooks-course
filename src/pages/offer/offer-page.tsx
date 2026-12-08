@@ -1,5 +1,5 @@
 import BookmarkButton from '../../components/bookmark-button/bookmark-button';
-import {useEffect, type JSX} from 'react';
+import {useEffect, useRef, type JSX} from 'react';
 import {recordRecentlyViewed} from '../../store/recently-viewed/recently-viewed';
 import {useParams} from 'react-router';
 import Footer from '../../components/footer/footer';
@@ -31,7 +31,12 @@ interface OfferContentProps {
 
 function OfferContent({offer, nearOffers, reviews, user}: OfferContentProps): JSX.Element {
   const dispatch = useAppDispatch();
+  const recordedIdRef = useRef<string | null>(null);
   useEffect(() => {
+    if (recordedIdRef.current === offer.id) {
+      return;
+    }
+    recordedIdRef.current = offer.id;
     dispatch(recordRecentlyViewed(offer.id));
   }, [dispatch, offer.id]);
   const {title, type, price, isFavorite, isPremium, rating, description, bedrooms, goods, host, images, maxAdults} = offer;
