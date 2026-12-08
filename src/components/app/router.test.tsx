@@ -386,6 +386,9 @@ describe('connected authentication and return navigation', () => {
 
   it('submits login through the API and redirects to the authenticated catalog', async () => {
     const {mock, store, router, mount} = setup(AppRoute.Login);
+    const [guestOffer, ...authenticatedOffers] = offers;
+    store.dispatch(fillOffers([guestOffer]));
+    mock.onGet(APIRoute.Offers).reply(200, authenticatedOffers);
     mock.onPost(APIRoute.Login).reply(200, authInfo);
     mount();
     const user = userEvent.setup();
@@ -400,6 +403,11 @@ describe('connected authentication and return navigation', () => {
     expect(screen.getByRole('heading', {level: 2})).toHaveTextContent(DEFAULT_CITY);
     expect(store.getState().user.authStatus).toBe(AuthStatus.Auth);
     expect(getToken()).toBe(authInfo.token);
+    for (const refreshedOffer of authenticatedOffers) {
+      expect(await screen.findByRole('link', {name: refreshedOffer.title})).toBeInTheDocument();
+    }
+    expect(screen.queryByRole('link', {name: guestOffer.title})).not.toBeInTheDocument();
+    expect(mock.history.get.filter(({url}) => url === APIRoute.Offers)).toHaveLength(1);
     expect(mock.history.post).toHaveLength(1);
     expect(JSON.parse(String(mock.history.post[0].data))).toEqual({email: authInfo.email, password});
   });
@@ -417,6 +425,7 @@ describe('connected authentication and return navigation', () => {
       };
     }));
     const startupStore = createStore(api);
+    saveToken('expired-session-token');
     const request = startupStore.dispatch(checkAuth());
     render(<App router={router} store={startupStore} />);
     expect(screen.getByRole('status')).toHaveClass('loader');
@@ -432,6 +441,8 @@ describe('connected authentication and return navigation', () => {
     expect(router.state.location.pathname).toBe(AppRoute.Login);
     expect(screen.getByRole('heading', {name: 'Sign in'})).toBeInTheDocument();
     expect(startupStore.getState().user.profile).toBeNull();
+    expect(startupStore.getState().user.authStatus).toBe(AuthStatus.NoAuth);
+    expect(getToken()).toBeNull();
     expect(startupMock.history.get.some(({url}) => url === APIRoute.Favorite)).toBe(false);
   });
 
