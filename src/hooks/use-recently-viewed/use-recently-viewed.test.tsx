@@ -13,6 +13,17 @@ function mountOwner(store = createStore()) {
 
 function receive(raw: string | null, key: string | null = RECENTLY_VIEWED_KEY) {
   act(() => {
+    if (key === null) {
+      localStorage.clear();
+    } else if (raw === null) {
+      localStorage.removeItem(key);
+    } else {
+      localStorage.setItem(key, raw);
+      const write: unknown = Object.getOwnPropertyDescriptor(Storage.prototype, 'setItem')?.value;
+      if (vi.isMockFunction(write)) {
+        write.mockClear();
+      }
+    }
     window.dispatchEvent(new StorageEvent('storage', {key, newValue: raw, storageArea: localStorage}));
   });
 }

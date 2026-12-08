@@ -6,7 +6,7 @@ import {fillOffers} from '../offers/offers';
 import {offers} from '../../mocks/offers';
 
 describe('recently viewed domain', () => {
-  it('moves repeated visits to the front, limits history and ignores effect replay', () => {
+  it('moves repeated visits to the front, limits history and ignores blank IDs', () => {
     const store = createStore();
     for (const id of ['a', 'b', 'c', 'd']) {
       store.dispatch(recordRecentlyViewed(id));
@@ -14,8 +14,10 @@ describe('recently viewed domain', () => {
     expect(store.getState().recentlyViewed.ids).toEqual(['d', 'c', 'b']);
     store.dispatch(recordRecentlyViewed('b'));
     expect(store.getState().recentlyViewed.ids).toEqual(['b', 'd', 'c']);
-    const state = store.getState();
     store.dispatch(recordRecentlyViewed('b'));
+    expect(store.getState().recentlyViewed.ids).toEqual(['b', 'd', 'c']);
+    expect(store.getState().recentlyViewed.pending).toHaveLength(6);
+    const state = store.getState();
     store.dispatch(recordRecentlyViewed(' '));
     expect(store.getState()).toBe(state);
   });

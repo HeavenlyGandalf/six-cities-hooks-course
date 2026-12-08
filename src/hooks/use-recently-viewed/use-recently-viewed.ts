@@ -1,7 +1,7 @@
 import {useLayoutEffect, useRef} from 'react';
 import {useAppDispatch, useAppSelector} from '../use-app-store/use-app-store';
 import {usePersistentState} from '../use-persistent-state/use-persistent-state';
-import {restoreRecentlyViewed} from '../../store/recently-viewed/recently-viewed';
+import {acknowledgeRecentlyViewed, claimRecentlyViewed, normalizeRecentIds, restoreRecentlyViewed} from '../../store/recently-viewed/recently-viewed';
 import {selectRecentlyViewedState} from '../../store/recently-viewed/selectors';
 import {STORAGE_PREFIX} from '../../variant';
 
@@ -9,25 +9,42 @@ export const RECENTLY_VIEWED_KEY = `${STORAGE_PREFIX}-recently-viewed`;
 const EMPTY_IDS: string[] = [];
 const validateIds = (value: unknown): value is string[] => Array.isArray(value) && value.every((id: unknown) => typeof id === 'string');
 
-// Один владелец над Router/Activity: все потребители читают общий Redux.
+// One owner persists visit operations, never an out-of-date Redux snapshot.
 export function useRecentlyViewed(): void {
   const dispatch = useAppDispatch();
-  const {ids, initialized} = useAppSelector(selectRecentlyViewedState);
-  const [persistedIds, persist] = usePersistentState(RECENTLY_VIEWED_KEY, EMPTY_IDS, validateIds);
-  // Новый владелец всегда принимает storage, даже если этот Redux уже гидратирован.
+  const {pending, claimed} = useAppSelector(selectRecentlyViewedState);
+  const [persistedIds, , , update] = usePersistentState(RECENTLY_VIEWED_KEY, EMPTY_IDS, validateIds, {storageEvents: 'latest'});
   const observedRef = useRef<string[] | null>(null);
+  const startedRef = useRef<number | null>(null);
 
   useLayoutEffect(() => {
-    // Сначала принимаем гидратацию или событие другой вкладки; только следующий
-    // render может отправить канонические Redux IDs обратно в H6.
-    if (!initialized || observedRef.current !== persistedIds) {
+    if (observedRef.current !== persistedIds) {
       observedRef.current = persistedIds;
       dispatch(restoreRecentlyViewed(persistedIds));
+      const normalized = normalizeRecentIds(persistedIds);
+      if (JSON.stringify(normalized) !== JSON.stringify(persistedIds)) {
+        void update(normalizeRecentIds);
+      }
+    }
+  }, [dispatch, persistedIds, update]);
+
+  useLayoutEffect(() => {
+    if (!pending?.length || claimed !== undefined) {
       return;
     }
-    if (JSON.stringify(ids) !== JSON.stringify(persistedIds)) {
-      observedRef.current = ids;
-      persist(ids);
+    const sequence = pending[pending.length - 1].sequence;
+    if (startedRef.current === sequence) {
+      return;
     }
-  }, [dispatch, ids, initialized, persistedIds, persist]);
+    startedRef.current = sequence;
+    dispatch(claimRecentlyViewed(sequence));
+    void update((stored) => {
+      const next = pending.reduce((ids, visit) => normalizeRecentIds([visit.id, ...ids]), normalizeRecentIds(stored));
+      // Restore and acknowledge synchronously inside the lock: a later storage
+      // notification cannot be overwritten by an older promise continuation.
+      dispatch(restoreRecentlyViewed(next));
+      dispatch(acknowledgeRecentlyViewed(sequence));
+      return next;
+    });
+  }, [dispatch, pending, claimed, update]);
 }

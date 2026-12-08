@@ -156,6 +156,7 @@ describe('recently viewed through the real App', () => {
     expect(screen.getByRole('region', {name: 'Recently viewed'})).toBeInTheDocument();
     await navigate(app.router, '/login');
     act(() => {
+      localStorage.setItem(RECENTLY_VIEWED_KEY, JSON.stringify([offers[1].id]));
       window.dispatchEvent(new StorageEvent('storage', {key: RECENTLY_VIEWED_KEY, newValue: JSON.stringify([offers[1].id]), storageArea: localStorage}));
     });
     expect(app.store.getState().recentlyViewed.ids).toEqual([offers[1].id]);
