@@ -131,6 +131,24 @@ describe('recently viewed concurrent documents', () => {
     write.mockRestore();
   });
 
+  it.each(['absent', 'rejected'])('keeps sequential single-document visits when Web Locks are %s', async (mode) => {
+    const request = vi.fn(() => Promise.reject(new Error('unavailable')));
+    const manager = mode === 'absent' ? undefined : {request};
+    vi.stubGlobal('navigator', Object.create(navigator, {locks: {value: manager}}));
+    localStorage.setItem(RECENTLY_VIEWED_KEY, '["b"]');
+    const {store} = mountOwner();
+    await act(async () => {
+      store.dispatch(recordRecentlyViewed('a'));
+      await Promise.resolve();
+    });
+    await act(async () => {
+      store.dispatch(recordRecentlyViewed('d'));
+      await Promise.resolve();
+    });
+    expect(store.getState().recentlyViewed.ids).toEqual(['d', 'a', 'b']);
+    expect(localStorage.getItem(RECENTLY_VIEWED_KEY)).toBe('["d","a","b"]');
+  });
+
   it('reads durable history when an older storage notification arrives late', async () => {
     mockLocks();
     localStorage.setItem(RECENTLY_VIEWED_KEY, '["b","d","c"]');

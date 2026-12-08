@@ -51,6 +51,7 @@ export function usePersistentState<T>(
   const initialValueRef = useRef(initialValue);
   const validateRef = useRef(validate);
   const currentRef = useRef({key, value: state.value});
+  const dirtyRef = useRef(new Map<string, {value: T}>());
   const latestEvents = options?.storageEvents === 'latest';
 
   useLayoutEffect(() => {
@@ -78,7 +79,8 @@ export function usePersistentState<T>(
       }
       let next: T;
       if (latestEvents) {
-        next = readValue(key, initialValueRef.current, validateRef.current, currentRef.current.value);
+        const dirty = dirtyRef.current.get(key);
+        next = dirty ? dirty.value : readValue(key, initialValueRef.current, validateRef.current, currentRef.current.value);
       } else {
         next = event.newValue === null
           ? initialValueRef.current
@@ -97,8 +99,10 @@ export function usePersistentState<T>(
   const setValue = useCallback((next: T) => {
     currentRef.current = {key, value: next};
     setState({key, value: next});
+    dirtyRef.current.set(key, {value: next});
     try {
       localStorage.setItem(key, JSON.stringify(next));
+      dirtyRef.current.delete(key);
     } catch {
       // Хранилище переполнено или недоступно: значение остаётся в состоянии до перезагрузки.
     }
@@ -107,25 +111,33 @@ export function usePersistentState<T>(
   const remove = useCallback(() => {
     currentRef.current = {key, value: initialValueRef.current};
     setState({key, value: initialValueRef.current});
+    dirtyRef.current.set(key, {value: initialValueRef.current});
     try {
       localStorage.removeItem(key);
+      dirtyRef.current.delete(key);
     } catch {
       // Хранилище недоступно: удалять нечего.
     }
   }, [key]);
 
   const updateValue = useCallback(async (transform: (current: T) => T): Promise<T> => {
+    const initial = initialValueRef.current;
+    const validator = validateRef.current;
+    const local = currentRef.current.key === key ? currentRef.current.value : initial;
     const operation = {started: false};
     const update = () => {
       operation.started = true;
-      const fallback = currentRef.current.key === key ? currentRef.current.value : initialValueRef.current;
-      const next = transform(readValue(key, initialValueRef.current, validateRef.current, fallback));
+      const fallback = currentRef.current.key === key ? currentRef.current.value : local;
+      const dirty = dirtyRef.current.get(key);
+      const next = transform(dirty ? dirty.value : readValue(key, initial, validator, fallback));
       // A callback retained for an old key may finish, but cannot replace the new key's UI.
       if (currentRef.current.key === key) {
         setValue(next);
       } else {
+        dirtyRef.current.set(key, {value: next});
         try {
           localStorage.setItem(key, JSON.stringify(next));
+          dirtyRef.current.delete(key);
         } catch {
           // The old key is unavailable; the active key remains unchanged.
         }
