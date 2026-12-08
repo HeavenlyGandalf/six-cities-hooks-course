@@ -31,6 +31,7 @@ function mockLocks() {
 }
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -110,6 +111,24 @@ describe('recently viewed concurrent documents', () => {
       await Promise.resolve();
     });
     expect(localStorage.getItem(RECENTLY_VIEWED_KEY)).toBe('["b","d","c"]');
+  });
+
+  it('preserves local visits while writes fail but reads still work', async () => {
+    localStorage.setItem(RECENTLY_VIEWED_KEY, '["b"]');
+    const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('quota');
+    });
+    const {store} = mountOwner();
+    await act(async () => {
+      store.dispatch(recordRecentlyViewed('a'));
+      await Promise.resolve();
+    });
+    await act(async () => {
+      store.dispatch(recordRecentlyViewed('d'));
+      await Promise.resolve();
+    });
+    expect(store.getState().recentlyViewed.ids).toEqual(['d', 'a', 'b']);
+    write.mockRestore();
   });
 
   it('reads durable history when an older storage notification arrives late', async () => {

@@ -75,6 +75,54 @@ describe('persistent state atomic updates', () => {
     expect(result.current[0]).toBe(7);
   });
 
+  it('retains failed writes across readable stale storage and retries the local value', async () => {
+    localStorage.setItem(KEY, '0');
+    const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('quota');
+    });
+    const {result} = mount();
+    await act(async () => {
+      await result.current[3](increment);
+    });
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', {key: KEY, newValue: '0', storageArea: localStorage}));
+    });
+    expect(result.current[0]).toBe(1);
+    await act(async () => {
+      await result.current[3](increment);
+    });
+    expect(result.current[0]).toBe(2);
+    write.mockRestore();
+    await act(async () => {
+      await result.current[3](increment);
+    });
+    expect(result.current[0]).toBe(3);
+    expect(localStorage.getItem(KEY)).toBe('3');
+  });
+
+  it('uses the original configuration when an old-key lock runs after configuration changes', async () => {
+    let release: (() => void) | undefined;
+    locks((_name, callback) => new Promise((resolve) => {
+      release = () => {
+        resolve(callback());
+      };
+    }));
+    localStorage.setItem(KEY, '4');
+    const positive = (value: unknown): value is number => typeof value === 'number' && value > 0;
+    const negative = (value: unknown): value is number => typeof value === 'number' && value < 0;
+    const {result, rerender} = renderHook(({key, initial, validate}) => usePersistentState(key, initial, validate), {
+      initialProps: {key: KEY, initial: 1, validate: positive},
+    });
+    const completion = result.current[3](increment);
+    rerender({key: 'negative-key', initial: -10, validate: negative});
+    await act(async () => {
+      release?.();
+      await completion;
+    });
+    expect(localStorage.getItem(KEY)).toBe('5');
+    expect(result.current[0]).toBe(-10);
+  });
+
   it('ignores stale event payloads, but accepts clear and malformed current storage', () => {
     const {result} = mount();
     localStorage.setItem(KEY, '9');
