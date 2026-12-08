@@ -125,6 +125,7 @@ export const UiText = {
   SearchByTitle: 'Search by title',
   PerNight: '/ night',
   Premium: 'Premium',
+  RecentlyViewed: 'Recently viewed',
   AddToFavorites: 'Add to favorites',
   RemoveFromFavorites: 'Remove from favorites',
   RatingPrefix: 'Rating',

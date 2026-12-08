@@ -1,7 +1,7 @@
 import {CITIES} from '../const';
 
 export type TransitionDirection = 'forward' | 'backward';
-export type OfferTransitionContext = 'main' | 'nearby' | 'favorites';
+export type OfferTransitionContext = 'main' | 'nearby' | 'favorites' | 'recent';
 
 // Encode every segment, including separators, so distinct IDs cannot share a name.
 export function transitionName(entity: string, id: string, context: string): string {

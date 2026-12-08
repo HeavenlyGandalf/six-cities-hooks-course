@@ -1,5 +1,6 @@
 import BookmarkButton from '../../components/bookmark-button/bookmark-button';
-import type {JSX} from 'react';
+import {useEffect, type JSX} from 'react';
+import {recordRecentlyViewed} from '../../store/recently-viewed/recently-viewed';
 import {useParams} from 'react-router';
 import Footer from '../../components/footer/footer';
 import Header from '../../components/header/connected-header';
@@ -12,7 +13,7 @@ import {AuthStatus, RequestStatus, CURRENCY_SIGN, NEARBY_COUNT, UiText} from '..
 import type {Offer, OfferPreview} from '../../types/offer';
 import type {Review} from '../../types/review';
 import type {UserProfile} from '../../types/user';
-import {useAppSelector} from '../../hooks/use-app-store/use-app-store';
+import {useAppDispatch, useAppSelector} from '../../hooks/use-app-store/use-app-store';
 import {useOfferLoader} from '../../hooks/use-offer-loader/use-offer-loader';
 import {selectAuthStatus, selectUser} from '../../store/user/selectors';
 import ErrorScreen from '../../components/error-screen/error-screen';
@@ -29,6 +30,10 @@ interface OfferContentProps {
 }
 
 function OfferContent({offer, nearOffers, reviews, user}: OfferContentProps): JSX.Element {
+  const dispatch = useAppDispatch();
+  useEffect(() => {
+    dispatch(recordRecentlyViewed(offer.id));
+  }, [dispatch, offer.id]);
   const {title, type, price, isFavorite, isPremium, rating, description, bedrooms, goods, host, images, maxAdults} = offer;
 
   return (

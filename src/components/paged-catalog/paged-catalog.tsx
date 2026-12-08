@@ -8,6 +8,7 @@ import OffersList from '../offers-list/offers-list';
 
 interface PagedCatalogProps {
   children: ReactNode;
+  trailing?: ReactNode;
   offers: OfferPreview[];
   listKey: string;
   shown: boolean;
@@ -15,7 +16,7 @@ interface PagedCatalogProps {
   onCardHover: (id: string | null) => void;
 }
 
-function PagedCatalog({children, offers, listKey, shown, activeOfferId, onCardHover}: PagedCatalogProps) {
+function PagedCatalog({children, trailing, offers, listKey, shown, activeOfferId, onCardHover}: PagedCatalogProps) {
   const location = useLocation();
   const navigationType = useNavigationType();
   const {visibleItems, pageCount, hasMore, sentinelRef, setPageCount, reset} = usePagedList(offers, PAGE_SIZE);
@@ -122,6 +123,7 @@ function PagedCatalog({children, offers, listKey, shown, activeOfferId, onCardHo
     <section className="places places-layout__list">
       {children}
       {offers.length > 0 && <OffersList offers={visibleItems} transitionContext="main" activeOfferId={activeOfferId} onCardHover={onCardHover} />}
+      {trailing}
       {hasMore && !restoring && <div ref={sentinelRef} className="catalog-sentinel" aria-hidden="true" />}
     </section>
   );

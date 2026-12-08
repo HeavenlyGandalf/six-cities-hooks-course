@@ -6,11 +6,11 @@ import {changeCity, saveCatalogSnapshot, clearCatalogSnapshot, saveScrollPositio
 import {selectCity, selectCatalogSnapshot, selectScrollPosition} from './selectors';
 
 describe('city domain', () => {
-  it('has seven independent domains and preserves identity for unknown actions', () => {
+  it('has eight independent domains and preserves identity for unknown actions', () => {
     const store = createStore();
     const other = createStore();
     const initial = store.getState();
-    expect(Object.keys(initial).sort()).toEqual(['city', 'favorites', 'notifications', 'offer', 'offers', 'reviews', 'user']);
+    expect(Object.keys(initial).sort()).toEqual(['city', 'favorites', 'notifications', 'offer', 'offers', 'recentlyViewed', 'reviews', 'user']);
     store.dispatch({type: 'unknown'});
     expect(store.getState()).toBe(initial);
     store.dispatch(changeCity('Hamburg'));

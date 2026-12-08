@@ -1,3 +1,4 @@
+import {recentlyViewedSlice} from './recently-viewed/recently-viewed';
 import {createListenerMiddleware, configureStore} from '@reduxjs/toolkit';
 import type {AxiosInstance} from 'axios';
 import {createAPI} from '../services/api';
@@ -52,13 +53,14 @@ export function createStore(api: AxiosInstance = createAPI()) {
     },
   });
   return configureStore({
-    reducer: {city: citySlice.reducer, favorites: favoritesSlice.reducer, [NameSpace.Offers]: offersSlice.reducer, user: userSlice.reducer, notifications: notificationsSlice.reducer, offer: offerSlice.reducer, reviews: reviewsSlice.reducer},
+    reducer: {recentlyViewed: recentlyViewedSlice.reducer, city: citySlice.reducer, favorites: favoritesSlice.reducer, [NameSpace.Offers]: offersSlice.reducer, user: userSlice.reducer, notifications: notificationsSlice.reducer, offer: offerSlice.reducer, reviews: reviewsSlice.reducer},
     middleware: (getDefaultMiddleware) => getDefaultMiddleware({thunk: {extraArgument: api}}).prepend(listener.middleware),
   });
 }
 
 export type AppStore = ReturnType<typeof createStore>;
 export interface RootState {
+  recentlyViewed: ReturnType<typeof recentlyViewedSlice.reducer>;
   city: ReturnType<typeof citySlice.reducer>;
   favorites: ReturnType<typeof favoritesSlice.reducer>;
   offer: ReturnType<typeof offerSlice.reducer>;
