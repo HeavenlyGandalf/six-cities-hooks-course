@@ -1,0 +1,121 @@
+Проверка покрытия хуков, 2026-12-08
+Проверенный HEAD исходников и тестов: 13882e78bca741f7e27ae3b6c2ab760d0ba7bcc9
+git diff HEAD -- src пуст: изменений исходников и тестов нет.
+Рабочие отличия: vite.config.ts и этот отчёт.
+Node: 24.22.3; Vitest: 5.1.0; provider: v8.
+Изменения: coverage.include src/hooks/**/*.{ts,tsx}; lines90, branches90.
+SHA-256 vite.config.ts: 062e41e4486138aff6e3ff421785e68adeae7be0e1823a4ceea824e552e613fb
+SHA-256 package-lock.json: 35735f3f1fe38d49295c5d4faeaefe73256a9251af2f999464833347526b58b7
+Новой установки зависимостей в 10.3 не было: использован существующий node_modules.
+Чистая репродукция: Node24, npm ci из зафиксированного package-lock, затем команды ниже.
+
+Команда полного набора:
+npx vitest run --coverage --coverage.reportsDirectory=/private/tmp/hooks-coverage-final
+Код завершения: 0.
+
+
+      Coverage enabled with v8
+
+transforming...
+✓ 262 modules transformed.
+rendering chunks...
+
+ Test Files  81 passed (81)
+      Tests  616 passed (616)
+   Start at  13:10:50
+   Duration  13.31s (environment 45%, setup 17%, tests 16%, transform 10%, import 10%, worker 2%)
+
+Environment  jsdom was created 81 times · 54.59s total, 45% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
+ % Coverage report from v8
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------|---------|----------|---------|---------|-------------------
+All files          |   98.53 |    95.19 |   99.04 |   99.05 |                   
+ use-keydown       |   94.11 |     92.3 |     100 |     100 |                   
+  use-keydown.ts   |   94.11 |     92.3 |     100 |     100 | 4                 
+ use-offer-loader  |     100 |    97.59 |     100 |     100 |                   
+  ...fer-loader.ts |     100 |    97.59 |     100 |     100 | 43,88             
+ ...istic-favorite |     100 |    89.13 |     100 |     100 |                   
+  ...c-favorite.ts |     100 |    89.13 |     100 |     100 | 12,22             
+ use-outside-click |   94.11 |     87.5 |     100 |     100 |                   
+  ...side-click.ts |   94.11 |     87.5 |     100 |     100 | 8                 
+ ...rsistent-state |   98.38 |     92.1 |     100 |     100 |                   
+  ...tent-state.ts |   98.38 |     92.1 |     100 |     100 | 60                
+ use-review-form   |   92.95 |    88.88 |   93.75 |   94.28 |                   
+  ...rm-reducer.ts |      80 |       95 |     100 |      80 | 43-44             
+  ...eview-form.ts |   95.08 |       84 |   93.33 |   96.66 | 82-84             
+ use-yandex-map    |   98.66 |    95.65 |     100 |     100 |                   
+  ...yandex-map.ts |   98.66 |    95.65 |     100 |     100 | 33,48             
+-------------------|---------|----------|---------|---------|-------------------
+
+=============================== Coverage summary ===============================
+Statements   : 98.53% ( 607/616 )
+Branches     : 95.19% ( 396/416 )
+Functions    : 99.04% ( 104/105 )
+Lines        : 99.05% ( 421/425 )
+================================================================================
+
+Контроль неполного набора (исходники и тесты не менялись):
+npx vitest run src/hooks/use-outside-click/use-outside-click.test.ts --coverage --coverage.reportsDirectory=/private/tmp/hooks-coverage-negative
+Код завершения: 1. Тесты проходят; команда падает именно на двух порогах.
+Первоначальная попытка с ошибочным .tsx не использована как доказательство.
+Ниже вывод команд без строки RUN с абсолютным путём; числа не изменены.
+
+
+      Coverage enabled with v8
+
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  13:11:08
+   Duration  1.02s (environment 67%, setup 25%, worker 3%, tests 2%, transform 2%)
+
+ % Coverage report from v8
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------|---------|----------|---------|---------|-------------------
+All files          |    2.59 |     3.36 |     3.8 |    2.35 |                   
+ use-app-store     |       0 |      100 |     100 |       0 |                   
+  use-app-store.ts |       0 |      100 |     100 |       0 | 4-5               
+ ...unced-callback |       0 |        0 |       0 |       0 |                   
+  ...d-callback.ts |       0 |        0 |       0 |       0 | 15-65             
+ ...ebounced-value |       0 |        0 |       0 |       0 |                   
+  ...nced-value.ts |       0 |        0 |       0 |       0 | 5-17              
+ use-keydown       |       0 |        0 |       0 |       0 |                   
+  use-keydown.ts   |       0 |        0 |       0 |       0 | 3-19              
+ use-media-query   |       0 |        0 |       0 |       0 |                   
+  ...edia-query.ts |       0 |        0 |       0 |       0 | 5-16              
+ use-offer-loader  |       0 |        0 |       0 |       0 |                   
+  ...fer-loader.ts |       0 |        0 |       0 |       0 | 20-133            
+ use-online-status |       0 |      100 |       0 |       0 |                   
+  ...ine-status.ts |       0 |      100 |       0 |       0 | 4-16              
+ ...istic-favorite |       0 |        0 |       0 |       0 |                   
+  ...c-favorite.ts |       0 |        0 |       0 |       0 | 12-39             
+ use-outside-click |   94.11 |     87.5 |     100 |     100 |                   
+  ...side-click.ts |   94.11 |     87.5 |     100 |     100 | 8                 
+ use-paged-list    |       0 |        0 |       0 |       0 |                   
+  ...paged-list.ts |       0 |        0 |       0 |       0 | 4-43              
+ ...rsistent-state |       0 |        0 |       0 |       0 |                   
+  ...tent-state.ts |       0 |        0 |       0 |       0 | 14-101            
+ use-review-form   |       0 |        0 |       0 |       0 |                   
+  ...rm-reducer.ts |       0 |        0 |       0 |       0 | 18-44             
+  ...eview-form.ts |       0 |        0 |       0 |       0 | 17-160            
+ ...ll-restoration |       0 |        0 |       0 |       0 |                   
+  ...estoration.ts |       0 |        0 |       0 |       0 | 8-77              
+ use-url-state     |       0 |        0 |       0 |       0 |                   
+  use-url-state.ts |       0 |        0 |       0 |       0 | 6-25              
+ use-yandex-map    |       0 |        0 |       0 |       0 |                   
+  ...yandex-map.ts |       0 |        0 |       0 |       0 | 10-84             
+-------------------|---------|----------|---------|---------|-------------------
+
+=============================== Coverage summary ===============================
+Statements   : 2.59% ( 16/616 )
+Branches     : 3.36% ( 14/416 )
+Functions    : 3.8% ( 4/105 )
+Lines        : 2.35% ( 10/425 )
+================================================================================
+ERROR: Coverage for lines (2.35%) does not meet global threshold (90%)
+ERROR: Coverage for branches (3.36%) does not meet global threshold (90%)
