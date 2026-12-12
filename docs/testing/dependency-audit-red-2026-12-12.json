@@ -1,0 +1,64 @@
+{
+  "date": "2026-12-12",
+  "command": "npm audit --json",
+  "exit_code": 1,
+  "baseline": "c9a5babb21af8a4be3506137c6a6abf895577dfd",
+  "vulnerabilities": {
+    "info": 0,
+    "low": 0,
+    "moderate": 7,
+    "high": 0,
+    "critical": 1,
+    "total": 8
+  },
+  "affected": {
+    "@typescript-eslint/eslint-plugin": {
+      "severity": "moderate",
+      "direct": false,
+      "range": "6.16.0 - 8.72.2",
+      "fixAvailable": true
+    },
+    "@typescript-eslint/parser": {
+      "severity": "moderate",
+      "direct": false,
+      "range": "6.16.0 - 8.72.2",
+      "fixAvailable": true
+    },
+    "@typescript-eslint/type-utils": {
+      "severity": "moderate",
+      "direct": false,
+      "range": "6.16.0 - 8.72.2",
+      "fixAvailable": true
+    },
+    "@typescript-eslint/typescript-estree": {
+      "severity": "moderate",
+      "direct": false,
+      "range": "6.16.0 - 8.72.2",
+      "fixAvailable": true
+    },
+    "@typescript-eslint/utils": {
+      "severity": "moderate",
+      "direct": false,
+      "range": "6.16.0 - 8.72.2",
+      "fixAvailable": true
+    },
+    "cross-spawn": {
+      "severity": "critical",
+      "direct": false,
+      "range": "7.0.0 - 7.1.0",
+      "fixAvailable": true
+    },
+    "minimatch": {
+      "severity": "moderate",
+      "direct": false,
+      "range": "7.0.0 - 11.0.9",
+      "fixAvailable": true
+    },
+    "typescript-eslint": {
+      "severity": "moderate",
+      "direct": false,
+      "range": "<=8.72.2",
+      "fixAvailable": true
+    }
+  }
+}
