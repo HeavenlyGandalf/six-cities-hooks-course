@@ -56,10 +56,17 @@ vi.mock('react-router/dom', async (importOriginal) => {
       const router = React.useMemo(() => new Proxy(props.router, {
         get(target, property, receiver) {
           if (property === 'subscribe') {
-            return (listener: Parameters<DataRouter['subscribe']>[0]) => target.subscribe((state, options) => {
-              transitionProbe.routerUpdates.push({pathname: state.location.pathname, types: [...transitionProbe.activeTypes ?? []]});
-              listener(state, options);
-            });
+            return (listener: Parameters<DataRouter['subscribe']>[0]) => {
+              let previousKey = target.state.location.key;
+              return target.subscribe((state, options) => {
+                // Loader/fetcher state updates do not commit a history entry.
+                if (state.location.key !== previousKey) {
+                  previousKey = state.location.key;
+                  transitionProbe.routerUpdates.push({pathname: state.location.pathname, types: [...transitionProbe.activeTypes ?? []]});
+                }
+                listener(state, options);
+              });
+            };
           }
           const value: unknown = Reflect.get(target, property, receiver);
           return value;
