@@ -132,7 +132,7 @@ function OfferPage(): JSX.Element | null {
     return element;
   }
   if (navigation.state === 'loading') {
-    return presentation?.id === id ? presentation.element : null;
+    return presentation && presentation.id === id ? presentation.element : null;
   }
   if (!id || offerId !== id || reviewState.offerId !== id || status !== RequestStatus.Success || !offer) {
     return <Loader />;
