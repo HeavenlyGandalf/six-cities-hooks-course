@@ -127,7 +127,7 @@ export function createOfferAction(store: AppStore) {
     }
     try {
       await store.dispatch(postReview({offerId, rating, comment: text})).unwrap();
-      return {ok: true};
+      return session === store.getState().user ? {ok: true} : {ok: false, error: 'Session changed'};
     } catch {
       return {ok: false, error: 'Review could not be sent'};
     }
