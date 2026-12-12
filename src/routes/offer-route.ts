@@ -16,11 +16,13 @@ function abortError() {
 
 function delay(signal: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
+    // eslint-disable-next-line prefer-const -- callback closes over the timer assigned after its declaration.
+    let timer: ReturnType<typeof setTimeout>;
     const abort = () => {
       clearTimeout(timer);
       reject(abortError());
     };
-    const timer = setTimeout(() => {
+    timer = setTimeout(() => {
       signal.removeEventListener('abort', abort);
       resolve();
     }, RETRY_DELAY_MS);
@@ -34,14 +36,15 @@ function delay(signal: AbortSignal): Promise<void> {
 export function createOfferLoader(store: AppStore) {
   return async ({params, request}: LoaderFunctionArgs) => {
     if (!params.id) {
+      // eslint-disable-next-line @typescript-eslint/only-throw-error -- React Router handles thrown HTTP Responses in errorElement.
       throw new Response(null, {status: 404});
     }
     const {signal} = request;
     let online = getOnlineSnapshot();
-    let recoveryPending = false;
+    const recovery = {pending: false};
     const unsubscribe = subscribeOnlineStatus(() => {
       const nextOnline = getOnlineSnapshot();
-      recoveryPending ||= !online && nextOnline;
+      recovery.pending ||= !online && nextOnline;
       online = nextOnline;
     });
     try {
@@ -57,12 +60,13 @@ export function createOfferLoader(store: AppStore) {
           // An authoritative detail 404 releases the route without waiting for background GETs.
           const authoritativeDetail = detail.then((result) => {
             if (fetchOffer.rejected.match(result) && result.payload?.kind === 'not-found') {
+              // eslint-disable-next-line @typescript-eslint/only-throw-error -- React Router handles thrown HTTP Responses in errorElement.
               throw new Response(null, {status: 404});
             }
             return result;
           });
           const [detailResult, nearbyResult, reviewsResult] = await Promise.all([authoritativeDetail, nearby, reviews]);
-          if (signal.aborted) {
+          if (request.signal.aborted) {
             throw abortError();
           }
           const failures = [
@@ -76,10 +80,11 @@ export function createOfferLoader(store: AppStore) {
           if (remaining > 0 && failures.every((error) => error?.kind === 'network' || error?.kind === 'server')) {
             remaining -= 1;
             await delay(signal);
-          } else if (recoveryPending && getOnlineSnapshot()) {
-            recoveryPending = false;
+          } else if (recovery.pending && getOnlineSnapshot()) {
+            recovery.pending = false;
             remaining = RETRIES;
           } else {
+            // eslint-disable-next-line @typescript-eslint/only-throw-error -- React Router handles thrown HTTP Responses in errorElement.
             throw new Response(null, {status: 503});
           }
         } finally {

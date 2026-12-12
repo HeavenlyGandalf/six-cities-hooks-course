@@ -2,7 +2,7 @@ import {startTransition, useActionState, use, useEffect, useRef, useState} from 
 import {NavigationRouterContext} from '../../contexts/navigation-router-context';
 import type {ReviewDraft} from '../../types/review';
 import {useAppDispatch} from '../use-app-store/use-app-store';
-import {sendReview} from '../../services/review-api';
+import {sendReview, type ReviewToSend} from '../../services/review-api';
 import {EMPTY_REVIEW_DRAFT, isReviewDraft, isReviewTextValid, isReviewValid} from '../../utils/review';
 import {getReviewDraftKey} from '../../utils/storage-keys';
 import {usePersistentState} from '../use-persistent-state/use-persistent-state';
@@ -54,7 +54,9 @@ export interface ReviewFormControls {
 
 // Форма отзыва к предложению offerId. Оценка и текст - черновик в localStorage (H6),
 // результат и ожидание отправки - useActionState.
-export function useReviewForm(offerId: string): ReviewFormControls {
+export type ReviewTransport = (review: ReviewToSend) => Promise<void>;
+
+export function useReviewForm(offerId: string, transport?: ReviewTransport): ReviewFormControls {
   const appDispatch = useAppDispatch();
   const router = use(NavigationRouterContext);
   const [draft, setDraft, removeDraft] = usePersistentState(
@@ -114,10 +116,8 @@ export function useReviewForm(offerId: string): ReviewFormControls {
       try {
         // Уход завершает React action, но не отменяет POST и его правила Redux.
         // Поздний ответ уже не владеет черновиком.
-        await Promise.race([sendReview(offerId, {
-          rating: submittedRating,
-          text: submittedDraft.text.trim(),
-        }, appDispatch), owner.cancelled]);
+        const review = {rating: submittedRating, text: submittedDraft.text.trim()};
+        await Promise.race([transport ? transport(review) : sendReview(offerId, review, appDispatch), owner.cancelled]);
         if (owner.active) {
           removeDraft();
           setIsTextTouched(false);

@@ -28,7 +28,7 @@ const store = createStore();
 void store.dispatch(fetchOffers());
 void store.dispatch(checkAuth());
 
-const router = createBrowserRouter(createAppRoutes());
+const router = createBrowserRouter(createAppRoutes(store));
 
 createRoot(rootElement).render(
   <StrictMode>

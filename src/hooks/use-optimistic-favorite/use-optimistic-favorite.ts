@@ -12,7 +12,7 @@ function rebaseFavorite(current: OptimisticFavorite, optimistic: OptimisticFavor
   return current.offerId === optimistic.offerId && current.flag === optimistic.flag && current.user === optimistic.user ? optimistic : current;
 }
 
-export function useOptimisticFavorite(offerId: string, isFavorite: boolean) {
+export function useOptimisticFavorite(offerId: string, isFavorite: boolean, transport?: () => void) {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const user = useAppSelector((state) => state.user);
@@ -33,7 +33,11 @@ export function useOptimisticFavorite(offerId: string, isFavorite: boolean) {
     startTransition(() => {
       setOptimistic({offerId, flag, user, value: !value});
       // Redux owns the shared queue; a local overlay must not outlive its latest intent.
-      void dispatch(requestFavoriteToggle(offerId, isFavorite));
+      if (transport) {
+        transport();
+      } else {
+        void dispatch(requestFavoriteToggle(offerId, isFavorite));
+      }
     });
   };
   return {isFavorite: optimistic.value, isPending, toggle};

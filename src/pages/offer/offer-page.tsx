@@ -14,13 +14,12 @@ import type {Offer, OfferPreview} from '../../types/offer';
 import type {Review} from '../../types/review';
 import type {UserProfile} from '../../types/user';
 import {useAppDispatch, useAppSelector} from '../../hooks/use-app-store/use-app-store';
-import {useOfferLoader} from '../../hooks/use-offer-loader/use-offer-loader';
+import {selectOfferState} from '../../store/offer/selectors';
+import {selectReviewsState} from '../../store/reviews/selectors';
 import {selectAuthStatus, selectUser} from '../../store/user/selectors';
-import ErrorScreen from '../../components/error-screen/error-screen';
 import Loader from '../../components/loader/loader';
 import {capitalize, formatPageTitle, pluralize} from '../../utils/format';
 import {getRatingWidth} from '../../utils/rating';
-import NotFoundPage from '../not-found/not-found-page';
 
 interface OfferContentProps {
   offer: Offer;
@@ -117,19 +116,14 @@ function OfferContent({offer, nearOffers, reviews, user}: OfferContentProps): JS
 // Все три ответа должны принадлежать id из адреса; старое содержимое скрыто сразу.
 function OfferPage(): JSX.Element {
   const {id} = useParams();
-  const {status, offer, nearby, reviews, retry} = useOfferLoader(id);
+  const {data: offer, nearby, offerId, status} = useAppSelector(selectOfferState);
+  const reviewState = useAppSelector(selectReviewsState);
   const user = useAppSelector(selectUser);
   const authStatus = useAppSelector(selectAuthStatus);
-  if (!id || status === RequestStatus.NotFound) {
-    return <NotFoundPage />;
-  }
-  if (status === RequestStatus.Error) {
-    return <ErrorScreen onRetry={retry} />;
-  }
-  if (status !== RequestStatus.Success || !offer) {
+  if (!id || offerId !== id || reviewState.offerId !== id || status !== RequestStatus.Success || !offer) {
     return <Loader />;
   }
-  return <OfferContent key={id} offer={offer} nearOffers={nearby.slice(0, NEARBY_COUNT)} reviews={reviews} user={authStatus === AuthStatus.Auth ? user : null} />;
+  return <OfferContent key={id} offer={offer} nearOffers={nearby.slice(0, NEARBY_COUNT)} reviews={reviewState.data} user={authStatus === AuthStatus.Auth ? user : null} />;
 }
 
 export default OfferPage;
