@@ -1,0 +1,124 @@
+import type {ActionFunctionArgs, LoaderFunctionArgs} from 'react-router';
+import {AuthStatus, RETRY_DELAY_MS} from '../const';
+import {RETRIES} from '../variant';
+import type {AppStore} from '../store/store';
+import {fetchNearby, fetchOffer} from '../store/offer/thunks';
+import {fetchReviews, postReview} from '../store/reviews/thunks';
+import {requestFavoriteToggle} from '../store/favorites/thunks';
+import {isReviewValid} from '../utils/review';
+import {getOnlineSnapshot, subscribeOnlineStatus} from '../hooks/use-online-status/use-online-status';
+
+export interface MutationResult {ok: boolean; error?: string}
+
+function abortError() {
+  return new DOMException('Navigation cancelled', 'AbortError');
+}
+
+function delay(signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const abort = () => {
+      clearTimeout(timer);
+      reject(abortError());
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', abort);
+      resolve();
+    }, RETRY_DELAY_MS);
+    signal.addEventListener('abort', abort, {once: true});
+    if (signal.aborted) {
+      abort();
+    }
+  });
+}
+
+export function createOfferLoader(store: AppStore) {
+  return async ({params, request}: LoaderFunctionArgs) => {
+    if (!params.id) {
+      throw new Response(null, {status: 404});
+    }
+    const {signal} = request;
+    let online = getOnlineSnapshot();
+    let recoveryPending = false;
+    const unsubscribe = subscribeOnlineStatus(() => {
+      const nextOnline = getOnlineSnapshot();
+      recoveryPending ||= !online && nextOnline;
+      online = nextOnline;
+    });
+    try {
+      let remaining = RETRIES;
+      for (;;) {
+        if (signal.aborted) {
+          throw abortError();
+        }
+        const detail = store.dispatch(fetchOffer(params.id, {signal}));
+        const nearby = store.dispatch(fetchNearby(params.id, {signal}));
+        const reviews = store.dispatch(fetchReviews(params.id, {signal}));
+        try {
+          // An authoritative detail 404 releases the route without waiting for background GETs.
+          const authoritativeDetail = detail.then((result) => {
+            if (fetchOffer.rejected.match(result) && result.payload?.kind === 'not-found') {
+              throw new Response(null, {status: 404});
+            }
+            return result;
+          });
+          const [detailResult, nearbyResult, reviewsResult] = await Promise.all([authoritativeDetail, nearby, reviews]);
+          if (signal.aborted) {
+            throw abortError();
+          }
+          const failures = [
+            ...(fetchOffer.rejected.match(detailResult) ? [detailResult.payload] : []),
+            ...(fetchNearby.rejected.match(nearbyResult) ? [nearbyResult.payload] : []),
+            ...(fetchReviews.rejected.match(reviewsResult) ? [reviewsResult.payload] : []),
+          ];
+          if (!failures.length) {
+            return null;
+          }
+          if (remaining > 0 && failures.every((error) => error?.kind === 'network' || error?.kind === 'server')) {
+            remaining -= 1;
+            await delay(signal);
+          } else if (recoveryPending && getOnlineSnapshot()) {
+            recoveryPending = false;
+            remaining = RETRIES;
+          } else {
+            throw new Response(null, {status: 503});
+          }
+        } finally {
+          detail.abort(); nearby.abort(); reviews.abort();
+        }
+      }
+    } finally {
+      unsubscribe();
+    }
+  };
+}
+
+export function createOfferAction(store: AppStore) {
+  return async ({request}: ActionFunctionArgs): Promise<MutationResult> => {
+    const data = await request.formData();
+    const offerId = data.get('offerId');
+    const intent = data.get('intent');
+    const state = store.getState();
+    if (typeof offerId !== 'string' || !offerId.trim() || state.user.authStatus !== AuthStatus.Auth || state.favorites.sync.logoutRequestId) {
+      return {ok: false, error: 'Invalid session or offer'};
+    }
+    if (intent === 'favorite') {
+      const fallback = data.get('isFavorite');
+      if (fallback !== 'true' && fallback !== 'false') {
+        return {ok: false, error: 'Invalid favorite value'};
+      }
+      await store.dispatch(requestFavoriteToggle(offerId, fallback === 'true'));
+      return {ok: true};
+    }
+    const rating = Number(data.get('rating'));
+    const text = data.get('text');
+    if (intent !== 'review' || typeof text !== 'string' || !isReviewValid(rating, text)) {
+      return {ok: false, error: 'Invalid review'};
+    }
+    try {
+      await store.dispatch(postReview({offerId, rating, comment: text})).unwrap();
+      return {ok: true};
+    } catch {
+      return {ok: false, error: 'Review could not be sent'};
+    }
+  };
+}
