@@ -2,6 +2,7 @@ import {createAsyncThunk} from '@reduxjs/toolkit';
 import axios from 'axios';
 import {APIRoute} from '../../const';
 import type {Review} from '../../types/review';
+import type {RootState} from '../store';
 import {apiFailure, type ApiThunkConfig} from '../offer/thunks';
 
 export interface ReviewSubmission {offerId: string; comment: string; rating: number}
@@ -15,7 +16,7 @@ export const fetchReviews = createAsyncThunk<Review[], string, ApiThunkConfig>('
     return rejectWithValue(apiFailure(error));
   }
 });
-export const postReview = createAsyncThunk<Review, ReviewSubmission, ApiThunkConfig>('reviews/post', async ({offerId, comment, rating}, {extra, signal, rejectWithValue}) => {
+export const postReview = createAsyncThunk<Review, ReviewSubmission, ApiThunkConfig & {state: RootState}>('reviews/post', async ({offerId, comment, rating}, {extra, signal, rejectWithValue}) => {
   try {
     return (await extra.post<Review>(`${APIRoute.Comments}/${offerId}`, {comment: comment.trim(), rating}, {signal})).data;
   } catch (error) {
@@ -24,4 +25,4 @@ export const postReview = createAsyncThunk<Review, ReviewSubmission, ApiThunkCon
     }
     return rejectWithValue(apiFailure(error));
   }
-});
+}, {condition: ({offerId}, {getState}) => !getState().reviews.pendingPosts[offerId]});

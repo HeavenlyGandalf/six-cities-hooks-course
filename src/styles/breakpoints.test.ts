@@ -21,7 +21,7 @@ const stylesheets = import.meta.glob<string>('/src/**/*.css', {
 
 // Условие правила: от @media до открывающей скобки блока. Тело правила не берётся.
 const MEDIA_CONDITION_PATTERN = /@media[^{]*\{/g;
-const WIDTH_FEATURE_PATTERN = /\(\s*(?:min|max)-width\s*:\s*(\d+)px\s*\)/g;
+const WIDTH_FEATURE_PATTERN = /\(\s*(?:(?:min|max)-width\s*:|width\s*<)\s*(\d+)px\s*\)/g;
 const WIDTH_MENTION = 'width';
 
 const knownWidths = new Set<number>(Object.values(BREAKPOINTS));

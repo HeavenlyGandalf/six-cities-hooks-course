@@ -7,6 +7,7 @@ import {login} from '../user/thunks';
 import {fetchReviews, postReview} from './thunks';
 
 interface ReviewsState {
+  pendingPosts: Partial<Record<string, string>>;
   offerId: string | null;
   data: Review[];
   status: typeof RequestStatus[keyof typeof RequestStatus];
@@ -16,14 +17,14 @@ interface ReviewsState {
   sessionRequestId: string | null;
   postSessionRequestId: string | null;
 }
-const initialState: ReviewsState = {offerId: null, data: [], status: RequestStatus.Idle, error: null,
+const initialState: ReviewsState = {pendingPosts: {}, offerId: null, data: [], status: RequestStatus.Idle, error: null,
   requestId: null, postRequestId: null, sessionRequestId: null, postSessionRequestId: null};
 export const reviewsSlice = createSlice({
   name: 'reviews', initialState, reducers: {},
   extraReducers: (builder) => {
     builder.addCase(fetchReviews.pending, (state, action) => {
       if (state.offerId !== action.meta.arg) {
-        Object.assign(state, initialState);
+        Object.assign(state, {...initialState, pendingPosts: state.pendingPosts});
       }
       state.offerId = action.meta.arg;
       state.data = [];
@@ -35,7 +36,8 @@ export const reviewsSlice = createSlice({
       if (state.offerId !== action.meta.arg || state.requestId !== action.meta.requestId) {
         return;
       }
-      state.data = action.payload;
+      // fetch.pending clears data; rows accepted since then belong to owned POSTs.
+      state.data = [...action.payload, ...state.data.filter((review) => !action.payload.some((item) => item.id === review.id))];
       state.status = RequestStatus.Success;
       state.requestId = null;
     }).addCase(fetchReviews.rejected, (state, action) => {
@@ -46,13 +48,18 @@ export const reviewsSlice = createSlice({
       state.status = action.meta.aborted ? RequestStatus.Idle : RequestStatus.Error;
       state.error = action.meta.aborted ? null : action.payload ?? null;
     }).addCase(postReview.pending, (state, action) => {
+      state.pendingPosts[action.meta.arg.offerId] = action.meta.requestId;
       if (state.offerId !== action.meta.arg.offerId) {
         return;
       }
       state.postRequestId = action.meta.requestId;
       state.postSessionRequestId = action.meta.requestId;
     }).addCase(postReview.fulfilled, (state, action) => {
-      if (state.offerId !== action.meta.arg.offerId || state.postRequestId !== action.meta.requestId) {
+      if (state.pendingPosts[action.meta.arg.offerId] !== action.meta.requestId) {
+        return;
+      }
+      Reflect.deleteProperty(state.pendingPosts, action.meta.arg.offerId);
+      if (state.offerId !== action.meta.arg.offerId) {
         return;
       }
       if (!state.data.some((review) => review.id === action.payload.id)) {
@@ -60,10 +67,15 @@ export const reviewsSlice = createSlice({
       }
       state.postRequestId = null;
     }).addCase(postReview.rejected, (state, action) => {
+      if (state.pendingPosts[action.meta.arg.offerId] !== action.meta.requestId) {
+        return;
+      }
+      Reflect.deleteProperty(state.pendingPosts, action.meta.arg.offerId);
       if (state.offerId === action.meta.arg.offerId && state.postRequestId === action.meta.requestId) {
         state.postRequestId = null;
       }
     }).addMatcher(isAnyOf(sessionEnded, login.pending), (state) => {
+      state.pendingPosts = {};
       state.sessionRequestId = null;
       state.postSessionRequestId = null;
       state.postRequestId = null;

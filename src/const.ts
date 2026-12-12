@@ -12,8 +12,8 @@ export const BREAKPOINTS = {
   PHONE_WIDE_MIN: 560,
 } as const;
 
-// Медиазапрос телефона для useMediaQuery: та же граница, что в @media (max-width: 767px).
-export const PHONE_MEDIA_QUERY = `(max-width: ${String(BREAKPOINTS.PHONE_MAX)}px)`;
+// Непрерывная граница телефона и планшета, включая дробные CSS px.
+export const PHONE_MEDIA_QUERY = `(width < ${String(BREAKPOINTS.TABLET_MIN)}px)`;
 
 // Вид главной на телефоне: список предложений или карта (H12).
 export const ViewMode = {

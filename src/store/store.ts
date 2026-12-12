@@ -1,5 +1,5 @@
 import {recentlyViewedSlice} from './recently-viewed/recently-viewed';
-import {createListenerMiddleware, configureStore} from '@reduxjs/toolkit';
+import {combineReducers, createListenerMiddleware, configureStore} from '@reduxjs/toolkit';
 import type {AxiosInstance} from 'axios';
 import {createAPI} from '../services/api';
 import {NameSpace} from '../const';
@@ -40,7 +40,7 @@ export function createStore(api: AxiosInstance = createAPI()) {
       if (fetchReviews.rejected.match(action) && previous.reviews.sessionRequestId !== action.meta.requestId) {
         return;
       }
-      if (postReview.rejected.match(action) && previous.reviews.postSessionRequestId !== action.meta.requestId) {
+      if (postReview.rejected.match(action) && previous.reviews.pendingPosts[action.meta.arg.offerId] !== action.meta.requestId) {
         return;
       }
       if (fetchFavorites.rejected.match(action) && previous.favorites.requestId !== action.meta.requestId) {
@@ -52,8 +52,18 @@ export function createStore(api: AxiosInstance = createAPI()) {
       dropToken(); dispatch(sessionEnded());
     },
   });
+  const reducer = combineReducers({recentlyViewed: recentlyViewedSlice.reducer, city: citySlice.reducer, favorites: favoritesSlice.reducer, [NameSpace.Offers]: offersSlice.reducer, user: userSlice.reducer, notifications: notificationsSlice.reducer, offer: offerSlice.reducer, reviews: reviewsSlice.reducer});
   return configureStore({
-    reducer: {recentlyViewed: recentlyViewedSlice.reducer, city: citySlice.reducer, favorites: favoritesSlice.reducer, [NameSpace.Offers]: offersSlice.reducer, user: userSlice.reducer, notifications: notificationsSlice.reducer, offer: offerSlice.reducer, reviews: reviewsSlice.reducer},
+    reducer: (state: RootState | undefined, action) => {
+      const next = reducer(state, action);
+      // Ownership must be read before the user reducer clears the request id.
+      return state && (
+        (logout.rejected.match(action) && state.user.requestId !== action.meta.requestId) ||
+        (postReview.rejected.match(action) && state.reviews.pendingPosts[action.meta.arg.offerId] !== action.meta.requestId)
+      )
+        ? {...next, notifications: state.notifications}
+        : next;
+    },
     middleware: (getDefaultMiddleware) => getDefaultMiddleware({thunk: {extraArgument: api}}).prepend(listener.middleware),
   });
 }
