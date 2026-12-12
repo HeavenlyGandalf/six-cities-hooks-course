@@ -77,7 +77,9 @@ it('keeps returned A editable but disables Submit until the old POST settles', a
   expect(screen.getByRole('button', {name: 'Submit'})).toBeEnabled();
   expect(JSON.parse(localStorage.getItem(getReviewDraftKey(offer.id)) ?? 'null')).toEqual({rating: 5, text: updated});
   await user.click(screen.getByRole('button', {name: 'Submit'}));
-  await waitFor(() => expect(mock.history.post).toHaveLength(2));
+  await waitFor(() => {
+    expect(mock.history.post).toHaveLength(2);
+  });
   expect(JSON.parse(mock.history.post[1].data as string)).toEqual({rating: 5, comment: updated});
   await act(async () => {
     finish?.([201, {...newReview, id: 'second-review', comment: updated}]);

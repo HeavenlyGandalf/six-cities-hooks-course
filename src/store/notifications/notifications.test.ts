@@ -23,6 +23,9 @@ describe('store notifications', () => {
     if (logout.rejected.match(action)) {
       store.dispatch(logout.pending(action.meta.requestId, undefined));
     }
+    if (postReview.rejected.match(action)) {
+      store.dispatch(postReview.pending(action.meta.requestId, action.meta.arg));
+    }
     store.dispatch(action);
     expect(store.getState().notifications).toEqual([{id: action.meta.requestId, message}]);
   });

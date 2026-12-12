@@ -115,7 +115,7 @@ function ReviewForm({offerId}: ReviewFormProps): JSX.Element {
           <p className="review-form__hint" id={HINT_ID}>
             {UiText.ReviewHint} <b>{UiText.ReviewHintMin}</b>.
           </p>
-          <ReviewSubmitButton isValid={isValid && !isPostPending} errorId={isError ? SUBMIT_ERROR_ID : undefined} />
+          <ReviewSubmitButton isValid={isValid} externalPending={isPostPending} errorId={isError ? SUBMIT_ERROR_ID : undefined} />
         </div>
         {isError && <p className="form-error" id={SUBMIT_ERROR_ID} role="alert">{UiText.ReviewSubmitError}</p>}
       </fieldset>

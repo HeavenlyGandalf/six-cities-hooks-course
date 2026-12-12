@@ -36,7 +36,8 @@ export const reviewsSlice = createSlice({
       if (state.offerId !== action.meta.arg || state.requestId !== action.meta.requestId) {
         return;
       }
-      state.data = action.payload;
+      // fetch.pending clears data; rows accepted since then belong to owned POSTs.
+      state.data = [...action.payload, ...state.data.filter((review) => !action.payload.some((item) => item.id === review.id))];
       state.status = RequestStatus.Success;
       state.requestId = null;
     }).addCase(fetchReviews.rejected, (state, action) => {
@@ -57,8 +58,8 @@ export const reviewsSlice = createSlice({
       if (state.pendingPosts[action.meta.arg.offerId] !== action.meta.requestId) {
         return;
       }
-      state.pendingPosts[action.meta.arg.offerId] = undefined;
-      if (state.offerId !== action.meta.arg.offerId || state.postRequestId !== action.meta.requestId) {
+      Reflect.deleteProperty(state.pendingPosts, action.meta.arg.offerId);
+      if (state.offerId !== action.meta.arg.offerId) {
         return;
       }
       if (!state.data.some((review) => review.id === action.payload.id)) {
@@ -69,7 +70,7 @@ export const reviewsSlice = createSlice({
       if (state.pendingPosts[action.meta.arg.offerId] !== action.meta.requestId) {
         return;
       }
-      state.pendingPosts[action.meta.arg.offerId] = undefined;
+      Reflect.deleteProperty(state.pendingPosts, action.meta.arg.offerId);
       if (state.offerId === action.meta.arg.offerId && state.postRequestId === action.meta.requestId) {
         state.postRequestId = null;
       }

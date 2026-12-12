@@ -22,8 +22,12 @@ it('updates the actual hook across the fractional phone boundary in both directi
   installMatchMedia(767.5);
   const {result} = renderHook(() => useMediaQuery(PHONE_MEDIA_QUERY));
   expect(result.current).toBe(true);
-  act(() => setWidth(768));
+  act(() => {
+    setWidth(768);
+  });
   expect(result.current).toBe(false);
-  act(() => setWidth(767.5));
+  act(() => {
+    setWidth(767.5);
+  });
   expect(result.current).toBe(true);
 });

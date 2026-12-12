@@ -57,7 +57,10 @@ export function createStore(api: AxiosInstance = createAPI()) {
     reducer: (state: RootState | undefined, action) => {
       const next = reducer(state, action);
       // Ownership must be read before the user reducer clears the request id.
-      return state && logout.rejected.match(action) && state.user.requestId !== action.meta.requestId
+      return state && (
+        (logout.rejected.match(action) && state.user.requestId !== action.meta.requestId) ||
+        (postReview.rejected.match(action) && state.reviews.pendingPosts[action.meta.arg.offerId] !== action.meta.requestId)
+      )
         ? {...next, notifications: state.notifications}
         : next;
     },

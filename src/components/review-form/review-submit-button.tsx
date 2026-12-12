@@ -4,11 +4,13 @@ import {UiText} from '../../const';
 
 interface ReviewSubmitButtonProps {
   isValid: boolean;
+  externalPending?: boolean;
   errorId?: string;
 }
 
-function ReviewSubmitButton({isValid, errorId}: ReviewSubmitButtonProps): JSX.Element {
-  const {pending} = useFormStatus();
+function ReviewSubmitButton({isValid, errorId, externalPending = false}: ReviewSubmitButtonProps): JSX.Element {
+  const {pending: formPending} = useFormStatus();
+  const pending = formPending || externalPending;
 
   return (
     <button
