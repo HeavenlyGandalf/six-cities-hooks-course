@@ -10,7 +10,8 @@ const HOOK_PATH = 'src/hooks/use-yandex-map/use-yandex-map.ts';
 const projectConfig: Linter.Config = await new ESLint().calculateConfigForFile(HOOK_PATH);
 const eslint = new ESLint({
   overrideConfigFile: true,
-  overrideConfig: [{plugins: projectConfig.plugins}],
+  // Only directives are linted here; no executable code exists to consume a disable.
+  overrideConfig: [{plugins: projectConfig.plugins, linterOptions: {reportUnusedDisableDirectives: false}}],
 });
 
 async function lintDirectives(source: string) {
@@ -24,14 +25,14 @@ it('uses only ESLint rules available in the locked course toolchain', async () =
   expect(await lintDirectives(hookSource)).toEqual([]);
 });
 
-it('detects the unavailable rule referenced by the original map hook directives', async () => {
+it('detects an unavailable rule rather than silently accepting unknown directives', async () => {
   const messages = await lintDirectives(
-    '/* eslint-disable @typescript-eslint/no-unsafe-class-instance-assignment -- SDK layers implement YMapEntity. */',
+    '/* eslint-disable @typescript-eslint/unavailable-course-rule -- SDK layers implement YMapEntity. */',
   );
   expect(messages).toHaveLength(1);
   expect(messages[0]).toMatchObject({
-    ruleId: '@typescript-eslint/no-unsafe-class-instance-assignment',
+    ruleId: '@typescript-eslint/unavailable-course-rule',
     severity: 2,
-    message: "Definition for rule '@typescript-eslint/no-unsafe-class-instance-assignment' was not found.",
+    message: "Definition for rule '@typescript-eslint/unavailable-course-rule' was not found.",
   });
 });

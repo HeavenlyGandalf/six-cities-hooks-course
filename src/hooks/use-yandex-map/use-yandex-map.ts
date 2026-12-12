@@ -41,7 +41,9 @@ export function useYandexMap(
       const location = currentLocation();
       const map = new api.YMap(containerRef.current, {location: {center: toLngLat(location), zoom: location.zoom}});
       liveMapRef.current = map;
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- SDK entity subclasses are structurally compatible with YMapEntity; these are real SDK constructor instances, not object-shaped substitutes.
       map.addChild(new api.YMapDefaultSchemeLayer({}));
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- SDK entity subclasses are structurally compatible with YMapEntity; these are real SDK constructor instances, not object-shaped substitutes.
       map.addChild(new api.YMapDefaultFeaturesLayer({}));
       setState({status: 'ready', map});
     }).catch(() => {
@@ -72,12 +74,14 @@ export function useYandexMap(
     const markers = offers.map(({id, location}) => {
       const active = id === activeOfferId;
       const marker = new ymaps3.YMapMarker({coordinates: toLngLat(location), zIndex: Number(active)}, createPin(active));
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- SDK entity subclasses are structurally compatible with YMapEntity; these are real SDK constructor instances, not object-shaped substitutes.
       map.addChild(marker);
       return marker;
     });
     return () => {
       // destroy уже снял дочерние объекты при размонтировании карты.
       if (liveMapRef.current === map) {
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- SDK entity subclasses are structurally compatible with YMapEntity; these are real SDK constructor instances, not object-shaped substitutes.
         markers.forEach((marker) => map.removeChild(marker));
       }
     };
