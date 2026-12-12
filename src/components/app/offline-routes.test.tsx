@@ -13,7 +13,7 @@ it.each(['/login', '/favorites', '/missing'])('keeps one offline banner before p
   const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
   const store = createStore();
   store.dispatch(sessionEnded());
-  const router = createMemoryRouter(createAppRoutes(createStore()), {initialEntries: [path]});
+  const router = createMemoryRouter(createAppRoutes(store), {initialEntries: [path]});
   const {container} = render(<App router={router} store={store} />);
   const banner = screen.getByText(UiText.Offline).closest('[role="status"]');
   expect(container.querySelectorAll('.offline-bar')).toHaveLength(1);
@@ -31,8 +31,9 @@ it.each(['/login', '/favorites', '/missing'])('keeps one offline banner before p
 
 it('keeps the banner visible while the private route waits for authentication', () => {
   vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
-  const router = createMemoryRouter(createAppRoutes(createStore()), {initialEntries: ['/favorites']});
-  const {container} = render(<App router={router} store={createStore()} />);
+  const store = createStore();
+  const router = createMemoryRouter(createAppRoutes(store), {initialEntries: ['/favorites']});
+  const {container} = render(<App router={router} store={store} />);
   expect(container.querySelectorAll('.offline-bar')).toHaveLength(1);
   expect(container.querySelector('.loader')).toBeInTheDocument();
 });

@@ -1,18 +1,17 @@
-import {screen, waitFor, within} from '@testing-library/react';
+import {render, screen, waitFor, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import {Route, Routes} from 'react-router';
+import {createMemoryRouter} from 'react-router';
+import App from '../../components/app/app';
+import {createAppRoutes} from '../../components/app/router';
 import {describe, expect, it} from 'vitest';
-import {AppRoute} from '../../const';
 import {fullOffers} from '../../mocks/offer';
 import {offers} from '../../mocks/offers';
 import {authInfo} from '../../mocks/user';
 import {mockOfferApi} from '../../mocks/mock-offer-api';
-import {renderWithRouter} from '../../mocks/render-with-router';
 import {createAPI} from '../../services/api';
 import {createStore} from '../../store/store';
 import {fillOffers} from '../../store/offers/offers';
 import {login} from '../../store/user/thunks';
-import OfferPage from './offer-page';
 
 describe('OfferPage favorite wiring', () => {
   it.each(['detail', 'nearby'] as const)('optimistically toggles the correct %s id and rolls back a deferred POST failure', async (surface) => {
@@ -30,9 +29,8 @@ describe('OfferPage favorite wiring', () => {
     mock.onPost(`/favorite/${target.id}/${status}`).reply(() => new Promise((resolve) => {
       finish = resolve;
     }));
-    renderWithRouter(
-      <Routes><Route path={AppRoute.OfferPattern} element={<OfferPage />} /></Routes>,
-      {route: `/offer/${fullOffers[0].id}`, store});
+    const router = createMemoryRouter(createAppRoutes(store), {initialEntries: [`/offer/${fullOffers[0].id}`]});
+    render(<App router={router} store={store} />);
     await screen.findByRole('heading', {level: 1, name: fullOffers[0].title});
     const sidebar = screen.getByRole('complementary', {name: 'Booking'});
     const nearby = screen.getByRole('region', {name: 'Other places in the neighbourhood'});

@@ -147,6 +147,7 @@ describe('App routes', () => {
 
     await user.click(screen.getByRole('link', {name: offer.title}));
 
+    await screen.findByRole('heading', {level: 1, name: offer.title});
     expect(scrollTo).toHaveBeenCalledWith(0, 0);
   });
 
