@@ -11,7 +11,7 @@ import ErrorScreen from '../error-screen/error-screen';
 
 import type {AppStore} from '../../store/store';
 import {createOfferAction, createOfferLoader} from '../../routes/offer-route';
-import OfferRouteError from '../../routes/offer-route-error';
+import OfferRouteError from '../offer-route-error/offer-route-error';
 import Loader from '../loader/loader';
 
 // Таблица маршрутов. Функция, а не константа: с эпика 6 она примет store для loader и action (M8).

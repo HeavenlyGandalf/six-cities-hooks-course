@@ -1,9 +1,9 @@
 import {useEffect} from 'react';
 import {isRouteErrorResponse, useRevalidator, useRouteError} from 'react-router';
-import ErrorScreen from '../components/error-screen/error-screen';
-import Loader from '../components/loader/loader';
-import NotFoundPage from '../pages/not-found/not-found-page';
-import {subscribeOnlineStatus, getOnlineSnapshot} from '../hooks/use-online-status/use-online-status';
+import ErrorScreen from '../error-screen/error-screen';
+import Loader from '../loader/loader';
+import NotFoundPage from '../../pages/not-found/not-found-page';
+import {subscribeOnlineStatus, getOnlineSnapshot} from '../../hooks/use-online-status/use-online-status';
 
 export default function OfferRouteError() {
   const error: unknown = useRouteError();
