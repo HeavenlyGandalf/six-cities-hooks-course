@@ -29,7 +29,9 @@ describe('mutation ownership and malformed requests', () => {
     const {store, mock, authenticate} = setup();
     const request = new Request('http://localhost/mutations', {method: 'POST'});
     let finish: ((data: FormData) => void) | undefined;
-    vi.spyOn(request, 'formData').mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+    vi.spyOn(request, 'formData').mockImplementation(() => new Promise((resolve) => {
+      finish = resolve;
+    }));
     const pending = createOfferAction(store)(args(request));
     store.dispatch(sessionEnded());
     authenticate('replacement');
@@ -41,6 +43,28 @@ describe('mutation ownership and malformed requests', () => {
     finish?.(data);
     await expect(pending).resolves.toMatchObject({ok: false});
     expect(mock.history.post).toHaveLength(0);
+  });
+
+  it('does not report an old successful POST as success to a replacement session', async () => {
+    const {store, mock, authenticate} = setup();
+    let finish: ((response: [number, object]) => void) | undefined;
+    mock.onPost().reply(() => new Promise((resolve) => {
+      finish = resolve;
+    }));
+    const data = new FormData();
+    data.set('intent', 'review');
+    data.set('offerId', fullOffers[0].id);
+    data.set('rating', '5');
+    data.set('text', 'a'.repeat(60));
+    const request = new Request('http://localhost/mutations', {method: 'POST', body: data});
+    const pending = createOfferAction(store)(args(request));
+    await vi.waitFor(() => {
+      expect(mock.history.post).toHaveLength(1);
+    });
+    store.dispatch(sessionEnded());
+    authenticate('replacement');
+    finish?.([201, {}]);
+    await expect(pending).resolves.toMatchObject({ok: false});
   });
 
   it('returns action error data for an unreadable form instead of a developer boundary', async () => {
