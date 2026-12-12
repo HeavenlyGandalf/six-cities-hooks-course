@@ -26,10 +26,22 @@ function ReviewForm({offerId}: ReviewFormProps): JSX.Element {
   const fetcher = useFetcher<MutationResult>({key: fetcherId});
   const router = use(NavigationRouterContext);
   const transport = async (review: ReviewToSend) => {
-    await fetcher.submit({intent: 'review', offerId, rating: String(review.rating), text: review.text}, {method: 'post', action: '/mutations'});
-    const result: unknown = router?.getFetcher(fetcherId).data;
-    if (!result || typeof result !== 'object' || !('ok' in result) || result.ok !== true) {
-      throw new Error('Review could not be sent');
+    let result: unknown;
+    // RR removes idle fetchers from its public state after notifying subscribers.
+    // Capture this submission's result during notification, before submit resolves.
+    const unsubscribe = router?.subscribe((state) => {
+      const current = state.fetchers.get(fetcherId);
+      if (current?.state === 'idle') {
+        result = current.data;
+      }
+    });
+    try {
+      await fetcher.submit({intent: 'review', offerId, rating: String(review.rating), text: review.text}, {method: 'post', action: '/mutations'});
+      if (!result || typeof result !== 'object' || !('ok' in result) || result.ok !== true) {
+        throw new Error('Review could not be sent');
+      }
+    } finally {
+      unsubscribe?.();
     }
   };
   const {
