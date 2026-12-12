@@ -1,4 +1,4 @@
-import {act, render, screen, waitFor} from '@testing-library/react';
+import {act, render, screen, waitFor, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {createMemoryRouter} from 'react-router';
 import {afterEach, expect, it} from 'vitest';
@@ -64,13 +64,23 @@ it('keeps returned A editable but disables Submit until the old POST settles', a
   const updated = `${comment} This is a new draft after returning.`;
   await user.paste(updated);
   await user.click(screen.getByLabelText('perfect'));
-  expect(screen.getByRole('button', {name: 'Submit'})).toBeDisabled();
+  expect(screen.getByRole('button', {name: 'Sending...'})).toBeDisabled();
+  expect(screen.getByRole('button', {name: 'Sending...'})).toHaveAttribute('aria-busy', 'true');
   expect(mock.history.post).toHaveLength(1);
   await act(async () => {
     finish?.([201, newReview]);
     await Promise.resolve();
   });
+  expect(within(screen.getByRole('region', {name: `Reviews · ${String(reviews.length + 1)}`})).getByText(comment)).toBeInTheDocument();
   expect(text).toHaveValue(updated);
   expect(screen.getByLabelText('perfect')).toBeChecked();
+  expect(screen.getByRole('button', {name: 'Submit'})).toBeEnabled();
   expect(JSON.parse(localStorage.getItem(getReviewDraftKey(offer.id)) ?? 'null')).toEqual({rating: 5, text: updated});
+  await user.click(screen.getByRole('button', {name: 'Submit'}));
+  await waitFor(() => expect(mock.history.post).toHaveLength(2));
+  expect(JSON.parse(mock.history.post[1].data as string)).toEqual({rating: 5, comment: updated});
+  await act(async () => {
+    finish?.([201, {...newReview, id: 'second-review', comment: updated}]);
+    await Promise.resolve();
+  });
 });
