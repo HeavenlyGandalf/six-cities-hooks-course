@@ -6,11 +6,14 @@ import {transitionClasses, transitionName} from '../../utils/view-transition';
 
 function PageTransition() {
   const navigation = useNavigation();
+  const pending = navigation.state === 'loading';
   return (
     <>
-      {navigation.state === 'loading' && <Loader />}
+      {pending && <div className="navigation-pending"><Loader /></div>}
       <ViewTransition name={transitionName('page', 'root', 'router')} update={transitionClasses}>
-        <RetainedMain />
+        <div className="navigation-content" inert={pending} aria-hidden={pending || undefined}>
+          <RetainedMain />
+        </div>
       </ViewTransition>
     </>
   );

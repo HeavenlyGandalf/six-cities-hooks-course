@@ -35,3 +35,17 @@
     animation: none !important;
   }
 }
+
+/* Pending navigation overlays the retained page without adding flow height. */
+.navigation-content {
+  display: contents;
+}
+
+.navigation-pending {
+  position: fixed;
+  inset: 0;
+  z-index: var(--layer-navigation);
+  display: grid;
+  place-items: center;
+  background: var(--color-bg);
+}

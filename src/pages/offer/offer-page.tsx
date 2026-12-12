@@ -1,7 +1,7 @@
 import BookmarkButton from '../../components/bookmark-button/bookmark-button';
-import {useEffect, useRef, type JSX} from 'react';
+import {useEffect, useRef, useState, type JSX} from 'react';
 import {recordRecentlyViewed} from '../../store/recently-viewed/recently-viewed';
-import {useParams} from 'react-router';
+import {useNavigation, useParams} from 'react-router';
 import Footer from '../../components/footer/footer';
 import Header from '../../components/header/connected-header';
 import Map from '../../components/map/map';
@@ -114,12 +114,26 @@ function OfferContent({offer, nearOffers, reviews, user}: OfferContentProps): JS
 }
 
 // Все три ответа должны принадлежать id из адреса; старое содержимое скрыто сразу.
-function OfferPage(): JSX.Element {
+function OfferPage(): JSX.Element | null {
   const {id} = useParams();
+  const navigation = useNavigation();
   const {data: offer, nearby, offerId, status} = useAppSelector(selectOfferState);
   const reviewState = useAppSelector(selectReviewsState);
   const user = useAppSelector(selectUser);
   const authStatus = useAppSelector(selectAuthStatus);
+  // Retain only the last rendered presentation while the loader replaces Redux data.
+  // The pending wrapper makes it inert and inaccessible until navigation commits.
+  const [presentation, setPresentation] = useState<{id: string; offer: Offer; nearby: OfferPreview[]; reviews: Review[]; user: UserProfile | null; element: JSX.Element} | null>(null);
+  const currentUser = authStatus === AuthStatus.Auth ? user : null;
+  const ready = id && offerId === id && reviewState.offerId === id && status === RequestStatus.Success && offer;
+  if (ready && (presentation?.offer !== offer || presentation.nearby !== nearby || presentation.reviews !== reviewState.data || presentation.user !== currentUser)) {
+    const element = <OfferContent key={id} offer={offer} nearOffers={nearby.slice(0, NEARBY_COUNT)} reviews={reviewState.data} user={currentUser} />;
+    setPresentation({id, offer, nearby, reviews: reviewState.data, user: currentUser, element});
+    return element;
+  }
+  if (navigation.state === 'loading') {
+    return presentation?.id === id ? presentation.element : null;
+  }
   if (!id || offerId !== id || reviewState.offerId !== id || status !== RequestStatus.Success || !offer) {
     return <Loader />;
   }

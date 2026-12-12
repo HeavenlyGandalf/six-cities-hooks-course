@@ -33,6 +33,7 @@
   --gutter: 16px;
   --header-height: 64px;
   --tap: 44px;
+  --layer-navigation: 20;
 }
 
 @media (min-width: 768px) {

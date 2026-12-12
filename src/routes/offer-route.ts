@@ -118,7 +118,7 @@ export function createOfferAction(store: AppStore) {
         return {ok: false, error: 'Invalid favorite value'};
       }
       await store.dispatch(requestFavoriteToggle(offerId, fallback === 'true'));
-      return {ok: true};
+      return session === store.getState().user ? {ok: true} : {ok: false, error: 'Session changed'};
     }
     const rating = Number(data.get('rating'));
     const text = data.get('text');
