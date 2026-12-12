@@ -27,7 +27,7 @@ function setup(auth = true) {
     store.dispatch(checkAuth.pending('auth', undefined));
     store.dispatch(checkAuth.fulfilled(profile, 'auth', undefined));
   }
-  const router = createMemoryRouter(createAppRoutes(), {initialEntries: [`/offer/${offer.id}`]});
+  const router = createMemoryRouter(createAppRoutes(store), {initialEntries: [`/offer/${offer.id}`]});
   render(<App router={router} store={store} />);
   return {mock, store, router};
 }

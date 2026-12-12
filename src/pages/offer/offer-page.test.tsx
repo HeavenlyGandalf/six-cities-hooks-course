@@ -1,13 +1,14 @@
 import {screen, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import {Route, Routes} from 'react-router';
+import {createMemoryRouter} from 'react-router';
+import {render} from '@testing-library/react';
+import App from '../../components/app/app';
+import {createAppRoutes} from '../../components/app/router';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {AppRoute, MAX_REVIEWS} from '../../const';
 import {fullOffers} from '../../mocks/offer';
 import {offers} from '../../mocks/offers';
-import {renderWithRouter} from '../../mocks/render-with-router';
 import {reviews} from '../../mocks/reviews';
-import OfferPage from './offer-page';
 import {createAPI} from '../../services/api';
 import {createStore} from '../../store/store';
 import {mockOfferApi} from '../../mocks/mock-offer-api';
@@ -28,12 +29,8 @@ async function renderOfferPage(id: string, signedIn = false) {
     store.dispatch(checkAuth.pending('auth', undefined));
     store.dispatch(checkAuth.fulfilled(profile, 'auth', undefined));
   }
-  const rendered = renderWithRouter(
-    <Routes>
-      <Route path={AppRoute.OfferPattern} element={<OfferPage />} />
-    </Routes>,
-    {route: `${AppRoute.Offer}/${id}`, store},
-  );
+  const router = createMemoryRouter(createAppRoutes(store), {initialEntries: [`${AppRoute.Offer}/${id}`]});
+  const rendered = render(<App router={router} store={store} />);
   await screen.findByRole('heading', {level: 1, name: id === 'unknown' ? '404 Not Found' : fullOffers.find((item) => item.id === id)?.title});
   return rendered;
 }

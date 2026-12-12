@@ -22,9 +22,13 @@ function setup() {
   const mock = new MockAdapter(api);
   const store = createStore(api);
   store.dispatch(sessionEnded());
-  const router = createMemoryRouter(createAppRoutes(), {initialEntries: [`/offer/${offer.id}`]});
-  const start = () => render(<App router={router} store={store} />);
-  return {mock, store, router, start};
+  const createRouter = () => createMemoryRouter(createAppRoutes(store), {initialEntries: [`/offer/${offer.id}`]});
+  const start = () => {
+    const router = createRouter();
+    render(<App router={router} store={store} />);
+    return router;
+  };
+  return {mock, store, createRouter, start};
 }
 describe('offer loading, errors and navigation', () => {
   it('waits until all three responses are ready', async () => {
@@ -65,7 +69,7 @@ describe('offer loading, errors and navigation', () => {
   });
 
   it('does not render A when its response arrives after navigation to B', async () => {
-    const {mock, store, router, start} = setup();
+    const {mock, store, start} = setup();
     let finish: ((response: [number, typeof offer]) => void) | undefined;
     mock.onGet(`/offers/${offer.id}`).reply(() => new Promise((resolve) => {
       finish = resolve;
@@ -75,7 +79,7 @@ describe('offer loading, errors and navigation', () => {
     mock.onGet(`/offers/${other.id}`).reply(200, other);
     mock.onGet(`/offers/${other.id}/nearby`).reply(200, []);
     mock.onGet(`/comments/${other.id}`).reply(200, []);
-    start();
+    const router = start();
     await waitFor(() => {
       expect(mock.history.get).toHaveLength(3);
     });
@@ -91,14 +95,14 @@ describe('offer loading, errors and navigation', () => {
   });
 
   it('replaces a previously loaded offer with the shared 404 page', async () => {
-    const {mock, router, start} = setup();
+    const {mock, start} = setup();
     mock.onGet(`/offers/${offer.id}`).reply(200, offer);
     mock.onGet(`/offers/${offer.id}/nearby`).reply(200, []);
     mock.onGet(`/comments/${offer.id}`).reply(200, reviews);
     mock.onGet('/offers/missing').reply(404);
     mock.onGet('/offers/missing/nearby').reply(404);
     mock.onGet('/comments/missing').reply(404);
-    start();
+    const router = start();
     await screen.findByRole('heading', {name: offer.title});
     await act(() => router.navigate('/offer/missing'));
     expect(await screen.findByRole('heading', {name: '404 Not Found'})).toBeInTheDocument();
@@ -129,7 +133,7 @@ describe('offer loading, errors and navigation', () => {
   });
 
   it('commits a loader before passive effects on a new mount with cached success for the same id', () => {
-    const {mock, store, router} = setup();
+    const {mock, store, createRouter} = setup();
     const {token: _token, ...profile} = authInfo;
     store.dispatch(checkAuth.pending('auth', undefined));
     store.dispatch(checkAuth.fulfilled(profile, 'auth', undefined));
@@ -140,6 +144,7 @@ describe('offer loading, errors and navigation', () => {
     store.dispatch(fetchReviews.pending('cached-reviews', offer.id));
     store.dispatch(fetchReviews.fulfilled(reviews, 'cached-reviews', offer.id));
     mock.onGet().reply(() => new Promise(() => { /* Следующий запуск ещё загружается. */ }));
+    const router = createRouter();
     const commits: {content: boolean; form: boolean; loader: boolean}[] = [];
     render(
       <Profiler
@@ -159,12 +164,12 @@ describe('offer loading, errors and navigation', () => {
   });
 
   it('aborts all three GET signals when leaving the page and ignores late failures', async () => {
-    const {mock, store, router, start} = setup();
+    const {mock, store, start} = setup();
     const finish: ((response: [number]) => void)[] = [];
     mock.onGet().reply(() => new Promise((resolve) => {
       finish.push(resolve);
     }));
-    start();
+    const router = start();
     await waitFor(() => {
       expect(mock.history.get).toHaveLength(3);
     });
