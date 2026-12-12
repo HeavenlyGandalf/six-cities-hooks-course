@@ -96,7 +96,7 @@
 /* Телефон: показывается либо список, либо карта.
    В приложении невидимая часть не рендерится вовсе (useMediaQuery, H12),
    в вёрстке переключение показано через CSS. */
-@media (max-width: 767px) {
+@media (width < 768px) {
   .places-layout:has(#view-map:checked) .places-layout__list {
     display: none;
   }

@@ -1,5 +1,5 @@
 // Мок window.matchMedia: в jsdom его нет. Списки отвечают по ширине окна, которую задаёт тест.
-// Понимает только (max-width: Npx) и (min-width: Npx); другой запрос - ошибка, чтобы опечатка не прошла молча.
+// Поддерживает min/max-width и непрерывную телефонную границу width < Npx.
 
 // Ширины из ручной проверки (AGENTS.md): телефон, планшет, десктоп.
 export const TestWidth = {
@@ -11,6 +11,10 @@ export const TestWidth = {
 const WIDTH_QUERY_PATTERN = /^\((max|min)-width:\s*(\d+)px\)$/;
 
 function matchesWidth(query: string, width: number): boolean {
+  const range = /^\(width\s*<\s*(\d+)px\)$/.exec(query.trim());
+  if (range) {
+    return width < Number(range[1]);
+  }
   const match = WIDTH_QUERY_PATTERN.exec(query.trim());
   if (match === null) {
     throw new Error(`matchMedia mock: unsupported query "${query}"`);

@@ -11,7 +11,9 @@ it('suppresses a stale logout failure but still reports the current logout failu
   const api = createAPI();
   const mock = new MockAdapter(api);
   let finish: ((response: [number, object]) => void) | undefined;
-  mock.onDelete(APIRoute.Logout).replyOnce(() => new Promise((resolve) => { finish = resolve; }));
+  mock.onDelete(APIRoute.Logout).replyOnce(() => new Promise((resolve) => {
+    finish = resolve;
+  }));
   mock.onDelete(APIRoute.Logout).reply(503);
   mock.onPost(APIRoute.Login).reply(200, authInfo);
   mock.onGet(APIRoute.Offers).reply(200, offers);

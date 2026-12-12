@@ -20,6 +20,9 @@ describe('store notifications', () => {
     {action: toggleFavorite.rejected(failure, 'favorite', change), message: UiText.FavoriteError},
   ])('shows the correct message for $action.type', ({action, message}) => {
     const store = createStore();
+    if (logout.rejected.match(action)) {
+      store.dispatch(logout.pending(action.meta.requestId, undefined));
+    }
     store.dispatch(action);
     expect(store.getState().notifications).toEqual([{id: action.meta.requestId, message}]);
   });

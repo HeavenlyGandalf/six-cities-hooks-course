@@ -239,7 +239,7 @@ ol {
   color: var(--color-muted);
 }
 
-@media (max-width: 767px) {
+@media (width < 768px) {
   .user-nav__email,
   .user-nav__label {
     display: none;

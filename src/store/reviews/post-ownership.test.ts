@@ -11,7 +11,9 @@ it('blocks duplicate POST after A → B → A and releases it for retry after fa
   const api = createAPI();
   const mock = new MockAdapter(api);
   let finish: ((response: [number]) => void) | undefined;
-  mock.onPost('/comments/a').replyOnce(() => new Promise((resolve) => { finish = resolve; }));
+  mock.onPost('/comments/a').replyOnce(() => new Promise((resolve) => {
+    finish = resolve;
+  }));
   mock.onPost('/comments/a').reply(201, reviews[0]);
   const store = createStore(api);
   store.dispatch(fetchReviews.pending('get-a', 'a'));

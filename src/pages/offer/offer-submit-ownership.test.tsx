@@ -1,7 +1,7 @@
-import {act, render, screen, waitFor, within} from '@testing-library/react';
+import {act, render, screen, waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {createMemoryRouter} from 'react-router';
-import {afterEach, describe, expect, it} from 'vitest';
+import {afterEach, expect, it} from 'vitest';
 import {createAPI} from '../../services/api';
 import {createStore} from '../../store/store';
 import {checkAuth} from '../../store/user/thunks';
@@ -44,33 +44,33 @@ afterEach(() => {
   localStorage.clear();
 });
 
-  it('keeps returned A editable but disables Submit until the old POST settles', async () => {
-    const {mock, router} = setup();
-    let finish: ((response: [number, typeof newReview]) => void) | undefined;
-    mock.onPost(`/comments/${offer.id}`).reply(() => new Promise((resolve) => {
-      finish = resolve;
-    }));
-    await fillReview();
-    await waitFor(() => {
-      expect(mock.history.post).toHaveLength(1);
-    });
-    await act(() => router.navigate(`/offer/${other.id}`));
-    await screen.findByRole('heading', {name: other.title});
-    await act(() => router.navigate(`/offer/${offer.id}`));
-    const text = await screen.findByLabelText('Review text');
-    const user = userEvent.setup();
-    await user.clear(text);
-    await user.click(text);
-    const updated = `${comment} This is a new draft after returning.`;
-    await user.paste(updated);
-    await user.click(screen.getByLabelText('perfect'));
-    expect(screen.getByRole('button', {name: 'Submit'})).toBeDisabled();
+it('keeps returned A editable but disables Submit until the old POST settles', async () => {
+  const {mock, router} = setup();
+  let finish: ((response: [number, typeof newReview]) => void) | undefined;
+  mock.onPost(`/comments/${offer.id}`).reply(() => new Promise((resolve) => {
+    finish = resolve;
+  }));
+  await fillReview();
+  await waitFor(() => {
     expect(mock.history.post).toHaveLength(1);
-    await act(async () => {
-      finish?.([201, newReview]);
-      await Promise.resolve();
-    });
-    expect(text).toHaveValue(updated);
-    expect(screen.getByLabelText('perfect')).toBeChecked();
-    expect(JSON.parse(localStorage.getItem(getReviewDraftKey(offer.id)) ?? 'null')).toEqual({rating: 5, text: updated});
   });
+  await act(() => router.navigate(`/offer/${other.id}`));
+  await screen.findByRole('heading', {name: other.title});
+  await act(() => router.navigate(`/offer/${offer.id}`));
+  const text = await screen.findByLabelText('Review text');
+  const user = userEvent.setup();
+  await user.clear(text);
+  await user.click(text);
+  const updated = `${comment} This is a new draft after returning.`;
+  await user.paste(updated);
+  await user.click(screen.getByLabelText('perfect'));
+  expect(screen.getByRole('button', {name: 'Submit'})).toBeDisabled();
+  expect(mock.history.post).toHaveLength(1);
+  await act(async () => {
+    finish?.([201, newReview]);
+    await Promise.resolve();
+  });
+  expect(text).toHaveValue(updated);
+  expect(screen.getByLabelText('perfect')).toBeChecked();
+  expect(JSON.parse(localStorage.getItem(getReviewDraftKey(offer.id)) ?? 'null')).toEqual({rating: 5, text: updated});
+});
