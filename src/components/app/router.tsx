@@ -9,9 +9,14 @@ import OfferPage from '../../pages/offer/offer-page';
 import PageTransition from './page-transition';
 import ErrorScreen from '../error-screen/error-screen';
 
+import type {AppStore} from '../../store/store';
+import {createOfferAction, createOfferLoader} from '../../routes/offer-route';
+import OfferRouteError from '../offer-route-error/offer-route-error';
+import Loader from '../loader/loader';
+
 // Таблица маршрутов. Функция, а не константа: с эпика 6 она примет store для loader и action (M8).
 // Корневой маршрут: сброс прокрутки при переходе и общий errorElement; шапку страницы рисуют сами.
-export function createAppRoutes(): RouteObject[] {
+export function createAppRoutes(store: AppStore): RouteObject[] {
   return [
     {
       path: AppRoute.Main,
@@ -22,7 +27,9 @@ export function createAppRoutes(): RouteObject[] {
         </>
       ),
       errorElement: <ErrorScreen />,
+      hydrateFallbackElement: <Loader />,
       children: [
+        {path: '/mutations', action: createOfferAction(store)},
         {
           index: true,
           element: null,
@@ -46,6 +53,9 @@ export function createAppRoutes(): RouteObject[] {
         {
           path: AppRoute.OfferPattern,
           element: <OfferPage />,
+          loader: createOfferLoader(store),
+          errorElement: <OfferRouteError />,
+          shouldRevalidate: ({formMethod, defaultShouldRevalidate}) => formMethod ? false : defaultShouldRevalidate,
         },
         {
           path: AppRoute.NotFound,

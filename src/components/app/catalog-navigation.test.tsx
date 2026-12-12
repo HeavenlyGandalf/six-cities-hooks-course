@@ -30,7 +30,7 @@ function setup(route = '/') {
   const store = createStore(api);
   store.dispatch(sessionEnded());
   store.dispatch(fillOffers(catalog));
-  const router = createMemoryRouter(createAppRoutes(), {initialEntries: [route]});
+  const router = createMemoryRouter(createAppRoutes(store), {initialEntries: [route]});
   render(<App store={store} router={router} />);
   return {store, router};
 }

@@ -1,7 +1,7 @@
 import BookmarkButton from '../../components/bookmark-button/bookmark-button';
-import {useEffect, useRef, type JSX} from 'react';
+import {useEffect, useRef, useState, type JSX} from 'react';
 import {recordRecentlyViewed} from '../../store/recently-viewed/recently-viewed';
-import {useParams} from 'react-router';
+import {useNavigation, useParams} from 'react-router';
 import Footer from '../../components/footer/footer';
 import Header from '../../components/header/connected-header';
 import Map from '../../components/map/map';
@@ -14,13 +14,12 @@ import type {Offer, OfferPreview} from '../../types/offer';
 import type {Review} from '../../types/review';
 import type {UserProfile} from '../../types/user';
 import {useAppDispatch, useAppSelector} from '../../hooks/use-app-store/use-app-store';
-import {useOfferLoader} from '../../hooks/use-offer-loader/use-offer-loader';
+import {selectOfferState} from '../../store/offer/selectors';
+import {selectReviewsState} from '../../store/reviews/selectors';
 import {selectAuthStatus, selectUser} from '../../store/user/selectors';
-import ErrorScreen from '../../components/error-screen/error-screen';
 import Loader from '../../components/loader/loader';
 import {capitalize, formatPageTitle, pluralize} from '../../utils/format';
 import {getRatingWidth} from '../../utils/rating';
-import NotFoundPage from '../not-found/not-found-page';
 
 interface OfferContentProps {
   offer: Offer;
@@ -115,21 +114,30 @@ function OfferContent({offer, nearOffers, reviews, user}: OfferContentProps): JS
 }
 
 // Все три ответа должны принадлежать id из адреса; старое содержимое скрыто сразу.
-function OfferPage(): JSX.Element {
+function OfferPage(): JSX.Element | null {
   const {id} = useParams();
-  const {status, offer, nearby, reviews, retry} = useOfferLoader(id);
+  const navigation = useNavigation();
+  const {data: offer, nearby, offerId, status} = useAppSelector(selectOfferState);
+  const reviewState = useAppSelector(selectReviewsState);
   const user = useAppSelector(selectUser);
   const authStatus = useAppSelector(selectAuthStatus);
-  if (!id || status === RequestStatus.NotFound) {
-    return <NotFoundPage />;
+  // Retain only the last rendered presentation while the loader replaces Redux data.
+  // The pending wrapper makes it inert and inaccessible until navigation commits.
+  const [presentation, setPresentation] = useState<{id: string; offer: Offer; nearby: OfferPreview[]; reviews: Review[]; user: UserProfile | null; element: JSX.Element} | null>(null);
+  const currentUser = authStatus === AuthStatus.Auth ? user : null;
+  const ready = id && offerId === id && reviewState.offerId === id && status === RequestStatus.Success && offer;
+  if (ready && (presentation?.offer !== offer || presentation.nearby !== nearby || presentation.reviews !== reviewState.data || presentation.user !== currentUser)) {
+    const element = <OfferContent key={id} offer={offer} nearOffers={nearby.slice(0, NEARBY_COUNT)} reviews={reviewState.data} user={currentUser} />;
+    setPresentation({id, offer, nearby, reviews: reviewState.data, user: currentUser, element});
+    return element;
   }
-  if (status === RequestStatus.Error) {
-    return <ErrorScreen onRetry={retry} />;
+  if (navigation.state === 'loading') {
+    return presentation && presentation.id === id ? presentation.element : null;
   }
-  if (status !== RequestStatus.Success || !offer) {
+  if (!id || offerId !== id || reviewState.offerId !== id || status !== RequestStatus.Success || !offer) {
     return <Loader />;
   }
-  return <OfferContent key={id} offer={offer} nearOffers={nearby.slice(0, NEARBY_COUNT)} reviews={reviews} user={authStatus === AuthStatus.Auth ? user : null} />;
+  return <OfferContent key={id} offer={offer} nearOffers={nearby.slice(0, NEARBY_COUNT)} reviews={reviewState.data} user={authStatus === AuthStatus.Auth ? user : null} />;
 }
 
 export default OfferPage;

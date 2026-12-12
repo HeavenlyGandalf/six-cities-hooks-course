@@ -56,10 +56,17 @@ vi.mock('react-router/dom', async (importOriginal) => {
       const router = React.useMemo(() => new Proxy(props.router, {
         get(target, property, receiver) {
           if (property === 'subscribe') {
-            return (listener: Parameters<DataRouter['subscribe']>[0]) => target.subscribe((state, options) => {
-              transitionProbe.routerUpdates.push({pathname: state.location.pathname, types: [...transitionProbe.activeTypes ?? []]});
-              listener(state, options);
-            });
+            return (listener: Parameters<DataRouter['subscribe']>[0]) => {
+              let previousKey = target.state.location.key;
+              return target.subscribe((state, options) => {
+                // Loader/fetcher state updates do not commit a history entry.
+                if (state.location.key !== previousKey) {
+                  previousKey = state.location.key;
+                  transitionProbe.routerUpdates.push({pathname: state.location.pathname, types: [...transitionProbe.activeTypes ?? []]});
+                }
+                listener(state, options);
+              });
+            };
           }
           const value: unknown = Reflect.get(target, property, receiver);
           return value;
@@ -72,13 +79,13 @@ vi.mock('react-router/dom', async (importOriginal) => {
 
 const [offer] = fullOffers;
 
-function renderRoute(route: string, routes: RouteObject[] = createAppRoutes()) {
-  const router = createMemoryRouter(routes, {initialEntries: [route]});
+function renderRoute(route: string, routes?: RouteObject[]) {
   const api = createAPI();
   mockOfferApi(api);
   const store = createStore(api);
   store.dispatch(sessionEnded());
   store.dispatch(fillOffers(offers));
+  const router = createMemoryRouter(routes ?? createAppRoutes(store), {initialEntries: [route]});
   render(<App router={router} store={store} />);
   return router;
 }
@@ -140,6 +147,7 @@ describe('App routes', () => {
 
     await user.click(screen.getByRole('link', {name: offer.title}));
 
+    await screen.findByRole('heading', {level: 1, name: offer.title});
     expect(scrollTo).toHaveBeenCalledWith(0, 0);
   });
 
@@ -158,7 +166,7 @@ describe('App routes', () => {
     function BrokenPage(): never {
       throw new Error('Render failed');
     }
-    const [root] = createAppRoutes();
+    const [root] = createAppRoutes(createStore());
     const routes: RouteObject[] = [
       {path: root.path, errorElement: root.errorElement, children: [{index: true, element: <BrokenPage />}]},
     ];
@@ -228,7 +236,7 @@ describe('transition navigation with the data router', () => {
     store.dispatch(sessionEnded());
     store.dispatch(fillOffers(offers));
     store.dispatch(changeCity('Cologne'));
-    const router = createMemoryRouter(createAppRoutes(), {initialEntries: ['/']});
+    const router = createMemoryRouter(createAppRoutes(store), {initialEntries: ['/']});
     render(<App router={router} store={store} />);
 
     act(() => {
@@ -333,7 +341,7 @@ it('waits on a direct favorites visit and stays there when startup authenticatio
   const store = createStore(api);
   store.dispatch(fillOffers(offers));
   store.dispatch(checkAuth.pending('startup', undefined));
-  const router = createMemoryRouter(createAppRoutes(), {initialEntries: ['/favorites']});
+  const router = createMemoryRouter(createAppRoutes(store), {initialEntries: ['/favorites']});
   render(<App router={router} store={store} />);
   expect(screen.getByRole('status')).toHaveClass('loader');
   expect(screen.queryByRole('link', {name: 'Sign in'})).not.toBeInTheDocument();
@@ -350,7 +358,7 @@ it('redirects the authenticated login visitor through the connected guest route'
   const store = createStore();
   store.dispatch(sessionEnded());
   store.dispatch(fillOffers(offers));
-  const router = createMemoryRouter(createAppRoutes(), {initialEntries: ['/login']});
+  const router = createMemoryRouter(createAppRoutes(store), {initialEntries: ['/login']});
   render(<App router={router} store={store} />);
   await act(async () => {
     await Promise.resolve();
@@ -380,7 +388,7 @@ describe('connected authentication and return navigation', () => {
     } else {
       store.dispatch(sessionEnded());
     }
-    const router = createMemoryRouter(createAppRoutes(), {initialEntries: [route]});
+    const router = createMemoryRouter(createAppRoutes(store), {initialEntries: [route]});
     return {mock, store, router, mount: () => render(<App router={router} store={store} />)};
   }
 
@@ -413,7 +421,6 @@ describe('connected authentication and return navigation', () => {
   });
 
   it('waits for an unknown session, then redirects after checkAuth returns 401 without requesting favorites', async () => {
-    const router = createMemoryRouter(createAppRoutes(), {initialEntries: [AppRoute.Favorites]});
     let rejectSession: () => void = () => {
       throw new Error('Authentication request did not start');
     };
@@ -425,6 +432,7 @@ describe('connected authentication and return navigation', () => {
       };
     }));
     const startupStore = createStore(api);
+    const router = createMemoryRouter(createAppRoutes(startupStore), {initialEntries: [AppRoute.Favorites]});
     saveToken('expired-session-token');
     const request = startupStore.dispatch(checkAuth());
     render(<App router={router} store={startupStore} />);

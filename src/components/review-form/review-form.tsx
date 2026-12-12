@@ -1,4 +1,8 @@
-import type {ChangeEvent, JSX} from 'react';
+import {use, useId, type ChangeEvent, type JSX} from 'react';
+import {useFetcher} from 'react-router';
+import {NavigationRouterContext} from '../../contexts/navigation-router-context';
+import type {MutationResult} from '../../routes/offer-route';
+import type {ReviewToSend} from '../../services/review-api';
 import {RATING_TITLES, ReviewLength, UiText} from '../../const';
 import ReviewSubmitButton from './review-submit-button';
 import {useReviewForm} from '../../hooks/use-review-form/use-review-form';
@@ -18,10 +22,32 @@ interface ReviewFormProps {
 // Нативный reset после action отменён: только успешный POST очищает черновик.
 // Во время отправки fieldset блокирует всё внутри, повторный Submit ничего не отправляет.
 function ReviewForm({offerId}: ReviewFormProps): JSX.Element {
+  const fetcherId = useId();
+  const fetcher = useFetcher<MutationResult>({key: fetcherId});
+  const router = use(NavigationRouterContext);
+  const transport = async (review: ReviewToSend) => {
+    let result: unknown;
+    // RR removes idle fetchers from its public state after notifying subscribers.
+    // Capture this submission's result during notification, before submit resolves.
+    const unsubscribe = router?.subscribe((state) => {
+      const current = state.fetchers.get(fetcherId);
+      if (current?.state === 'idle') {
+        result = current.data;
+      }
+    });
+    try {
+      await fetcher.submit({intent: 'review', offerId, rating: String(review.rating), text: review.text}, {method: 'post', action: '/mutations'});
+      if (!result || typeof result !== 'object' || !('ok' in result) || result.ok !== true) {
+        throw new Error('Review could not be sent');
+      }
+    } finally {
+      unsubscribe?.();
+    }
+  };
   const {
     rating, text, isValid, isSubmitting, isError, hasTextError,
     changeRating, changeText, blurText, formAction,
-  } = useReviewForm(offerId);
+  } = useReviewForm(offerId, router ? transport : undefined);
 
   const handleRatingChange = (event: ChangeEvent<HTMLInputElement>) => {
     changeRating(Number(event.target.value));

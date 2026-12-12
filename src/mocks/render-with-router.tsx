@@ -5,7 +5,8 @@ import {fillOffers} from '../store/offers/offers';
 import {offers} from './offers';
 import {render, type RenderResult} from '@testing-library/react';
 import type {ReactElement} from 'react';
-import {MemoryRouter} from 'react-router';
+import {createMemoryRouter} from 'react-router';
+import {RouterProvider} from 'react-router/dom';
 import {AppRoute} from '../const';
 
 interface RenderWithRouterOptions {
@@ -21,5 +22,6 @@ export function renderWithRouter(ui: ReactElement, {route = AppRoute.Main, store
     appStore.dispatch(sessionEnded());
     appStore.dispatch(fillOffers(offers));
   }
-  return render(<Provider store={appStore}><MemoryRouter initialEntries={[route]}>{ui}</MemoryRouter></Provider>);
+  const router = createMemoryRouter([{path: '*', element: ui}], {initialEntries: [route]});
+  return render(<Provider store={appStore}><RouterProvider router={router} /></Provider>);
 }

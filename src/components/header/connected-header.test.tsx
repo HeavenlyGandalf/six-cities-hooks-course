@@ -27,7 +27,7 @@ async function authenticatedFavorites() {
   const store = createStore(api);
   await store.dispatch(checkAuth());
   await store.dispatch(fetchOffers());
-  const router = createMemoryRouter(createAppRoutes(), {initialEntries: ['/favorites']});
+  const router = createMemoryRouter(createAppRoutes(store), {initialEntries: ['/favorites']});
   render(<App router={router} store={store} />);
   return {mock, store, router};
 }

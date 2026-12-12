@@ -24,7 +24,7 @@ function mount(entry = '/') {
   const store = createStore(api);
   store.dispatch(sessionEnded());
   store.dispatch(fillOffers(offers));
-  const router = createMemoryRouter(createAppRoutes(), {initialEntries: [entry]});
+  const router = createMemoryRouter(createAppRoutes(store), {initialEntries: [entry]});
   const view = render(<App router={router} store={store} />);
   return {store, router, mock, ...view};
 }
