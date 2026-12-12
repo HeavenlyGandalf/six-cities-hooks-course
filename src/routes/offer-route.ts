@@ -99,11 +99,17 @@ export function createOfferLoader(store: AppStore) {
 
 export function createOfferAction(store: AppStore) {
   return async ({request}: ActionFunctionArgs): Promise<MutationResult> => {
-    const data = await request.formData();
+    const session = store.getState().user;
+    let data: FormData;
+    try {
+      data = await request.formData();
+    } catch {
+      return {ok: false, error: 'Invalid form data'};
+    }
     const offerId = data.get('offerId');
     const intent = data.get('intent');
     const state = store.getState();
-    if (typeof offerId !== 'string' || !offerId.trim() || state.user.authStatus !== AuthStatus.Auth || state.favorites.sync.logoutRequestId) {
+    if (session !== state.user || typeof offerId !== 'string' || !offerId.trim() || state.user.authStatus !== AuthStatus.Auth || state.favorites.sync.logoutRequestId) {
       return {ok: false, error: 'Invalid session or offer'};
     }
     if (intent === 'favorite') {
