@@ -96,7 +96,10 @@ function LoginPage(): JSX.Element {
           </section>
 
           <Link
-            className="login__city" to={AppRoute.Main} onClick={() => {
+            className="login__city" to={AppRoute.Main} onClick={(event) => {
+              if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.defaultPrevented) {
+                return;
+              }
               dispatch(changeCity(city));
             }}
           >
