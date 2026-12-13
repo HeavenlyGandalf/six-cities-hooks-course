@@ -1,0 +1,35 @@
+{
+  "baseline": "4fed67489c57303dd301b2de9351784103a6624e",
+  "mode": "production Vite preview",
+  "api": "local mock only",
+  "screenshots": {
+    "main-phone.jpg": {
+      "width": 375,
+      "viewportHeight": 900,
+      "fullPage": true,
+      "sha256": "19f8bf5a1942e6c2ee45e09e79aa718d1c79c391aa1ede1e04a5998d1f477538",
+      "bytes": 133872
+    },
+    "main-tablet.jpg": {
+      "width": 768,
+      "viewportHeight": 900,
+      "fullPage": true,
+      "sha256": "fad86601cd42bf08e8f1d4090a31571d1c2ee8bc69ea336151b974e75736e590",
+      "bytes": 189443
+    },
+    "offer-phone.jpg": {
+      "width": 375,
+      "viewportHeight": 900,
+      "fullPage": true,
+      "sha256": "2a35e992f111110e9b5f5b72cb53af9c4bf124ce165520d5174da70f87f3c0ea",
+      "bytes": 222756
+    },
+    "offer-tablet.jpg": {
+      "width": 768,
+      "viewportHeight": 900,
+      "fullPage": true,
+      "sha256": "275ec28c57117cfaa187069910e95d01d109584cad00afc5bbf06b38c1bc9c2d",
+      "bytes": 301026
+    }
+  }
+}
