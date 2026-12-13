@@ -1,0 +1,71 @@
+{
+  "original": {
+    "city": {
+      "commits": 3,
+      "durationMs": 12.2
+    },
+    "sort": {
+      "commits": 6,
+      "durationMs": 26.1
+    },
+    "hover-1": {
+      "commits": 3,
+      "durationMs": 9.2
+    },
+    "hover-2": {
+      "commits": 2,
+      "durationMs": 8.7
+    },
+    "hover-3": {
+      "commits": 2,
+      "durationMs": 9.2
+    },
+    "hoverMedianMs": 9.2
+  },
+  "manual": {
+    "city": {
+      "commits": 3,
+      "durationMs": 13.4
+    },
+    "sort": {
+      "commits": 6,
+      "durationMs": 24.7
+    },
+    "hover-1": {
+      "commits": 3,
+      "durationMs": 7.4
+    },
+    "hover-2": {
+      "commits": 2,
+      "durationMs": 7.4
+    },
+    "hover-3": {
+      "commits": 2,
+      "durationMs": 7.7
+    },
+    "hoverMedianMs": 7.4
+  },
+  "compiler": {
+    "city": {
+      "commits": 3,
+      "durationMs": 5.6
+    },
+    "sort": {
+      "commits": 6,
+      "durationMs": 11.9
+    },
+    "hover-1": {
+      "commits": 3,
+      "durationMs": 1.2
+    },
+    "hover-2": {
+      "commits": 2,
+      "durationMs": 1.2
+    },
+    "hover-3": {
+      "commits": 2,
+      "durationMs": 1.3
+    },
+    "hoverMedianMs": 1.2
+  }
+}
