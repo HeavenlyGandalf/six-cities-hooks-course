@@ -1,0 +1,76 @@
+{
+  "baseline": "3e85720fe0b9b341ad0650dab6c046a6edb102d6",
+  "chrome": "159.0.8154.58",
+  "reactDevTools": "8.0.0",
+  "viewport": [
+    993,
+    639
+  ],
+  "deviceType": "Desktop",
+  "exports": {
+    "compiler-city": {
+      "sha256": "4a5a89be335c994f60d56c041c37639cdc75f554535687cf0c4e9dbaed8040d0",
+      "bytes": 50147
+    },
+    "compiler-hover": {
+      "sha256": "a8e2f33702505faf0c066a3fa3341b492a72773b924780b75d92596daf8214a8",
+      "bytes": 38848
+    },
+    "compiler-sort": {
+      "sha256": "437ea0a5bebbb58037259d0f966e3e6685599330b8df103441ea07391ddfe8fd",
+      "bytes": 47500
+    },
+    "manual-city": {
+      "sha256": "e174c09a89a1db92164294d5e6feec4396e055f8565fdf894941198ff9ba2016",
+      "bytes": 54844
+    },
+    "manual-hover": {
+      "sha256": "144c0b288bde3f52de471dc0bc75097e4a6aa97141bdb7bc5239ee53af0fb4ab",
+      "bytes": 47253
+    },
+    "manual-sort": {
+      "sha256": "d4a49ef741623d095725bab6019d4352827f26ff03ce6352020f1466573559d3",
+      "bytes": 53161
+    },
+    "original-city": {
+      "sha256": "19a80eda82fb90dcd7e3ce09539aa36e90ff37421ae706fd4d57dc35c6a71aa8",
+      "bytes": 58096
+    },
+    "original-hover": {
+      "sha256": "955e72d13974ab955b4faa1a38ab90dea8bebc0f280ce4335331cf80c38d290d",
+      "bytes": 50777
+    },
+    "original-sort": {
+      "sha256": "8b51deaa7923cc6ec53df576ecfeb00ef82f1db4c19bd5f5802f38af012b73a7",
+      "bytes": 57189
+    }
+  },
+  "sources": {
+    "original": {
+      "src/main.tsx": "7bbbfdaf2ce1fc517c8e79a37d3ec34d448064257aeb1326078dd79c9725c15a",
+      "vite.config.ts": "a28a43af41e15e94ab7cace0484ac709ea38592927edb0411eb3b3c6ece291c8",
+      "src/components/offer-card/offer-card.tsx": "1ae3079895ec29303cb849e640e967c07f93082631f6524f0d74562bfe87d97f"
+    },
+    "manual": {
+      "src/main.tsx": "7bbbfdaf2ce1fc517c8e79a37d3ec34d448064257aeb1326078dd79c9725c15a",
+      "vite.config.ts": "a28a43af41e15e94ab7cace0484ac709ea38592927edb0411eb3b3c6ece291c8",
+      "src/components/offer-card/offer-card.tsx": "ec6b04d6e1d390d898d10fc681b14aa5013b6c32a6db8764ed8d484a451311dc"
+    },
+    "compiler": {
+      "src/main.tsx": "7bbbfdaf2ce1fc517c8e79a37d3ec34d448064257aeb1326078dd79c9725c15a",
+      "vite.config.ts": "062e41e4486138aff6e3ff421785e68adeae7be0e1823a4ceea824e552e613fb",
+      "src/components/offer-card/offer-card.tsx": "1ae3079895ec29303cb849e640e967c07f93082631f6524f0d74562bfe87d97f"
+    }
+  },
+  "screenshots": {
+    "manual-hover.jpg": "25453ac4f8f53dab406bbb4549bd1d5a54679ae8f58be0a03b7890fbe85046bd",
+    "compiler-sort.jpg": "435e1406d1a8fac4de123dd1511f53a277c7033088f78088dcd5376bd83f25fc",
+    "original-sort.jpg": "0891d378c37db3d74602375e91487423090074d25cdf1f4609250914e7d12c35",
+    "manual-sort.jpg": "4f35ff5dc7e2064610f375a6685a3b23c81e1586d756b616c3852d9c8a6a6dca",
+    "compiler-hover.jpg": "fc9bb3f0684e3fcf6bf5cfe3f8aecf94347b7ef8389a87274e2b5d323bda35a3",
+    "original-city.jpg": "1e5b6e7938b3ff7b1072af75fa5049776c684c60e7fdef6021c919ce50bdc797",
+    "manual-city.jpg": "2223d7e47fdceb031d19212eb1d9502ca0d22d8be292214c0be6b8b992329bae",
+    "original-hover.jpg": "35ee04635c054a555b2e13092e5a7c3dd90486fed59658e3408a052fc7b97cef",
+    "compiler-city.jpg": "0e53285db6fbee809202747db6072ebf121c3b98f633dbc146354c9b6d274063"
+  }
+}
