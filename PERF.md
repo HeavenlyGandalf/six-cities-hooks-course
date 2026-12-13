@@ -135,8 +135,8 @@ initialEntries=['/?sort=price-asc']; перед createStore очищается �
 sc-alpha-recently-viewed. Иначе расширение сбрасывало запись при изменении URL
 сортировки. Реальные компоненты, Redux, selectors и data routes сохранены;
 эффекты именно browser history/адресной строки эта серия не измеряет.
-Рабочий код приложения не изменён. [Патчи original](docs/perf/2026-12-13/original.patch),
-[manual](docs/perf/2026-12-13/manual.patch), [compiler](docs/perf/2026-12-13/compiler.patch)
+Рабочий код приложения не изменён. [Патчи original](docs/perf/2026-12-13/original.patch.gz),
+[manual](docs/perf/2026-12-13/manual.patch.gz), [compiler](docs/perf/2026-12-13/compiler.patch.gz)
 фиксируют все отличия копий; хеши исходников — в [manifest](docs/perf/2026-12-13/manifest.json).
 
 Для каждого режима: свежая загрузка, один незаписываемый цикл Paris→Amsterdam→Paris,
@@ -211,7 +211,7 @@ function fiber может по-прежнему присутствовать в 
 считает таблицы; несовпадение с summary завершает команду ошибкой.
 
 Для воспроизведения создать три отдельные копии базы, применить соответствующий
-патч через `git apply`, установить зависимости, запустить mock API из5декабря и
+распакованный patch.gz через `git apply`, установить зависимости, запустить mock API из5декабря и
 Vite с VITE_API_URL=http://127.0.0.1:5180. Копии запускать по одной на5173;
 для каждой заново загрузить страницу, сохранить Desktop993×639 и повторить протокол.
 Временные изменения не переносить в production-приложение.
