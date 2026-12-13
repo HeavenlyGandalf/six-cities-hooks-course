@@ -102,6 +102,17 @@ describe('App routes', () => {
     expect(screen.getAllByRole('article').length).toBeGreaterThan(0);
   });
 
+  it('renders a recoverable 404 when the mutation endpoint is opened as a page', async () => {
+    const router = renderRoute('/mutations');
+
+    expect(await screen.findByRole('heading', {level: 1, name: '404 Not Found'})).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', {name: 'Back to main page'}));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(AppRoute.Main);
+    });
+    expect(screen.getAllByRole('article').length).toBeGreaterThan(0);
+  });
+
   it('renders the login page at /login for a guest', () => {
     renderRoute(AppRoute.Login);
 
