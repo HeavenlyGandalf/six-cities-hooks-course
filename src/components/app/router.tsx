@@ -29,7 +29,7 @@ export function createAppRoutes(store: AppStore): RouteObject[] {
       errorElement: <ErrorScreen />,
       hydrateFallbackElement: <Loader />,
       children: [
-        {path: '/mutations', action: createOfferAction(store)},
+        {path: '/mutations', action: createOfferAction(store), element: <NotFoundPage />},
         {
           index: true,
           element: null,
