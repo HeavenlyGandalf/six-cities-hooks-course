@@ -1,0 +1,83 @@
+{
+  "base": "9f60ad59bc0457f5bd8ed369649a8e2057ddbcf4",
+  "method": "React Profiler onRender API",
+  "files": {
+    "compiler-city.json.gz": {
+      "rawSha256": "d2ef50219ef4dbc71cf4af66f7d5a867675d953f7b23dd0c76d7f09ba64482fd"
+    },
+    "compiler-hover-1.json.gz": {
+      "rawSha256": "bbe4ee9cc62094c74578eafd70cf64dec7083f6cfb5c1b0ea82e312e44b9f3da"
+    },
+    "compiler-hover-2.json.gz": {
+      "rawSha256": "b898c01d7c61285ad258dde14d85891edbaa900a8dc81868ce1d6aa672de09af"
+    },
+    "compiler-hover-3.json.gz": {
+      "rawSha256": "47fdaf9cc8e32924e29c24b26eea0ddf675e580ad2e92bad44523966f338dd6a"
+    },
+    "compiler-sort.json.gz": {
+      "rawSha256": "afb8653d8d2dc29a6efb7290d91364c24b6e62c38860f6b0bb42231c6450f3f8"
+    },
+    "manual-city.json.gz": {
+      "rawSha256": "bfabca6ed7efddeef6278bb1b32985bb3b94fbe794a48360a2559c79dc4e0650"
+    },
+    "manual-hover-1.json.gz": {
+      "rawSha256": "e7f113fce118b905680f0f151d398f1a1d650604e3322e0f55d25805402edbb3"
+    },
+    "manual-hover-2.json.gz": {
+      "rawSha256": "637d111b1e47b086e318c5e6382ffc5ecfc369671f4b328527e3e72091703d58"
+    },
+    "manual-hover-3.json.gz": {
+      "rawSha256": "bb95467a2280e526d21ee89ae7cd852f1a1cff410a29b17f4034c2c7a07c27b6"
+    },
+    "manual-sort.json.gz": {
+      "rawSha256": "decf7f08e1bd2968225b2f09aa1a6c6e01e7f19ac266e0b181c68fc83ebe72c7"
+    },
+    "offers.json.gz": {
+      "rawSha256": "a053136376e92e84f283ed159422b28bfe3e9b5e5d0fe883677ba4217e41f339"
+    },
+    "original-city.json.gz": {
+      "rawSha256": "9ccc573a464a367181e43eae22774c3c34d792ad0bee7dea808629db013fe12a"
+    },
+    "original-hover-1.json.gz": {
+      "rawSha256": "9be3e28c098d84caf1245dd7848f33cdcf9a8d729d8e99df1b8c11cb47b26eb7"
+    },
+    "original-hover-2.json.gz": {
+      "rawSha256": "b7ccd168054f97fd9d18b1391c0170d6f0a97e355d6c2040ef1449345284937a"
+    },
+    "original-hover-3.json.gz": {
+      "rawSha256": "cf48bb53da0f5850386305b1e8e2a2dca9a43150754f7e662c7b0b94e32f4aef"
+    },
+    "original-sort.json.gz": {
+      "rawSha256": "05fbe8696aef0c040ce8cf067f552f4dccd5bc780199570156c61f2082678997"
+    },
+    "manual-hover.jpg": {
+      "sha256": "853d9d923e645a02f8e8c2388c76229a80874346b8d57b28d9c297d7b468c649"
+    },
+    "compiler-hover.jpg": {
+      "sha256": "26de504aaa4a47f9e206bb22e46d9a8596df7aeb911934c4a38e75c7dddcb0ae"
+    },
+    "original-hover.jpg": {
+      "sha256": "5b6458a5a5a65cc449747aae39e8efe854628ee43afb8ffc6a44784d6435457d"
+    }
+  },
+  "sources": {
+    "original": {
+      "src/main.tsx": "9b10c803bcd25571a9fd3d4a9b3e7ba24f68f6b32d4aa081186bc3b1e04080f3",
+      "src/perf-probe.ts": "fce8b936b8860276e57875d2a2b15347eb7e506892da44c30cfe3338570bd6b2",
+      "src/components/offer-card/offer-card.tsx": "1ae3079895ec29303cb849e640e967c07f93082631f6524f0d74562bfe87d97f",
+      "vite.config.ts": "0d5d974f0ad46fd8fc625ad0c3276dec378320c542606cdd209bb2a9d9e240ef"
+    },
+    "manual": {
+      "src/main.tsx": "9b10c803bcd25571a9fd3d4a9b3e7ba24f68f6b32d4aa081186bc3b1e04080f3",
+      "src/perf-probe.ts": "f218f6478269b0ff2eba00ae94266e9cddc18b6a3485fa8407912094f52fad25",
+      "src/components/offer-card/offer-card.tsx": "8fb89d5cce35f68540623a891a79b3c504fb9cf63d2966aa3231a640501ba88b",
+      "vite.config.ts": "0d5d974f0ad46fd8fc625ad0c3276dec378320c542606cdd209bb2a9d9e240ef"
+    },
+    "compiler": {
+      "src/main.tsx": "9b10c803bcd25571a9fd3d4a9b3e7ba24f68f6b32d4aa081186bc3b1e04080f3",
+      "src/perf-probe.ts": "a858c8a2b2e98ccd7ceddd5fc061ab2da353439b2170b49c29fa836cd3123ae8",
+      "src/components/offer-card/offer-card.tsx": "1ae3079895ec29303cb849e640e967c07f93082631f6524f0d74562bfe87d97f",
+      "vite.config.ts": "062e41e4486138aff6e3ff421785e68adeae7be0e1823a4ceea824e552e613fb"
+    }
+  }
+}
