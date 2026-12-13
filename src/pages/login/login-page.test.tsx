@@ -1,17 +1,52 @@
 import userEvent from '@testing-library/user-event';
 import MockAdapter from 'axios-mock-adapter';
-import {APIRoute, AuthStatus} from '../../const';
+import {APIRoute, AuthStatus, CITIES, DEFAULT_CITY} from '../../const';
 import {authInfo} from '../../mocks/user';
 import {dropToken} from '../../services/token';
 import {createAPI} from '../../services/api';
 import {createStore} from '../../store/store';
 import {sessionEnded} from '../../store/user/session';
-import {screen, waitFor} from '@testing-library/react';
-import {afterEach, describe, expect, it} from 'vitest';
+import {createEvent, fireEvent, screen, waitFor} from '@testing-library/react';
+import {afterEach, describe, expect, it, vi} from 'vitest';
 import {renderWithRouter} from '../../mocks/render-with-router';
 import LoginPage from './login-page';
 
 afterEach(dropToken);
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('Explore city navigation', () => {
+  function setupExplore() {
+    vi.spyOn(Math, 'random').mockReturnValue(CITIES.indexOf('Amsterdam') / CITIES.length);
+    const store = createStore();
+    store.dispatch(sessionEnded());
+    renderWithRouter(<LoginPage />, {store});
+    return {store, link: screen.getByRole('link', {name: 'Explore Amsterdam'})};
+  }
+
+  it.each([{ctrlKey: true}, {metaKey: true}, {shiftKey: true}, {altKey: true}, {button: 1}])(
+    'preserves the current tab city for a browser-handled click %j', (options) => {
+      const {store, link} = setupExplore();
+      fireEvent.click(link, options);
+      expect(store.getState().city.city).toBe(DEFAULT_CITY);
+    },
+  );
+
+  it('preserves the current city when navigation was cancelled', () => {
+    const {store, link} = setupExplore();
+    const event = createEvent.click(link);
+    event.preventDefault();
+    fireEvent(link, event);
+    expect(store.getState().city.city).toBe(DEFAULT_CITY);
+  });
+
+  it('selects the advertised city for an ordinary click', () => {
+    const {store, link} = setupExplore();
+    fireEvent.click(link);
+    expect(store.getState().city.city).toBe('Amsterdam');
+  });
+});
 
 it('sends the credentials entered in the form and authenticates after success', async () => {
   const api = createAPI();

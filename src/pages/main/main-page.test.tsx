@@ -4,7 +4,7 @@ import {APIRoute} from '../../const';
 import {createAPI} from '../../services/api';
 import {createStore} from '../../store/store';
 import {fetchOffers} from '../../store/offers/api-actions';
-import {act, fireEvent, screen} from '@testing-library/react';
+import {act, createEvent, fireEvent, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {SORT_OPTIONS, UiText} from '../../const';
@@ -550,6 +550,15 @@ describe('sort keyboard selection', () => {
 });
 
 describe('modified city link clicks', () => {
+  it('keeps the current city when the click was already cancelled', () => {
+    renderWithRouter(<MainPage />);
+    const link = screen.getByRole('link', {name: 'Amsterdam'});
+    const event = createEvent.click(link);
+    event.preventDefault();
+    fireEvent(link, event);
+    expect(screen.getByRole('link', {name: 'Paris'})).toHaveAttribute('aria-current', 'page');
+  });
+
   it.each(['ctrlKey', 'metaKey', 'shiftKey', 'altKey'])('keeps the current tab city on %s click', (modifier) => {
     renderWithRouter(<MainPage />);
     fireEvent.click(screen.getByRole('link', {name: 'Amsterdam'}), {[modifier]: true});

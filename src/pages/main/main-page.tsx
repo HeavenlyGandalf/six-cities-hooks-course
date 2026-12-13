@@ -139,7 +139,7 @@ function MainPage(): JSX.Element {
                       className={`cities__link${isActive ? ' cities__link--active' : ''}`}
                       to={{pathname: AppRoute.Main, search: location.search}}
                       onClick={(event) => {
-                        if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+                        if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.defaultPrevented) {
                           return;
                         }
                         event.preventDefault();
