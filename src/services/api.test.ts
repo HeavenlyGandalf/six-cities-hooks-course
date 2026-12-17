@@ -12,7 +12,10 @@ afterEach(() => {
 
 describe('API client', () => {
   it('uses the course fallback, timeout and environment URL', () => {
+    vi.stubEnv('VITE_API_URL', undefined);
     expect(createAPI().defaults).toMatchObject({baseURL: BACKEND_URL, timeout: REQUEST_TIMEOUT_MS});
+    vi.stubEnv('VITE_API_URL', '');
+    expect(createAPI().defaults.baseURL).toBe(BACKEND_URL);
     vi.stubEnv('VITE_API_URL', 'http://localhost:3000/six-cities');
     expect(createAPI().defaults.baseURL).toBe('http://localhost:3000/six-cities');
   });
