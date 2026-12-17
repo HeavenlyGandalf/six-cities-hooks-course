@@ -17,7 +17,7 @@ import {PAGE_SIZE} from '../../variant';
 import App from './app';
 import {createAppRoutes} from './router';
 
-const catalog: OfferPreview[] = Array.from({length: 16}, (_, index) => ({...fullOffers[0], previewImage: '/img/offers/1.jpg', id: index === 0 ? fullOffers[0].id : `paris-${String(index)}`, title: `Paris flat ${String(index)}`, city: {...fullOffers[0].city, name: 'Paris'}}));
+const catalog: OfferPreview[] = Array.from({length: PAGE_SIZE * 4}, (_, index) => ({...fullOffers[0], previewImage: '/img/offers/1.jpg', id: index === 0 ? fullOffers[0].id : `paris-${String(index)}`, title: `Paris flat ${String(index)}`, city: {...fullOffers[0].city, name: 'Paris'}}));
 const map = vi.fn<(props: {offers: OfferPreview[]}) => void>();
 vi.mock('../map/map', () => ({default: (props: {offers: OfferPreview[]}) => {
   map(props);
@@ -53,11 +53,11 @@ describe('catalog navigation', () => {
   it('commits three pages before restoring scroll on a real offer POP without loading a fourth', async () => {
     const {store, router} = setup();
     expect(catalogCards()).toHaveLength(PAGE_SIZE);
-    expect(screen.getByRole('heading', {level: 2})).toHaveTextContent('16 places to stay in Paris');
-    expect(map.mock.lastCall?.[0].offers).toHaveLength(16);
+    expect(screen.getByRole('heading', {level: 2})).toHaveTextContent(`${String(PAGE_SIZE * 4)} places to stay in Paris`);
+    expect(map.mock.lastCall?.[0].offers).toHaveLength(PAGE_SIZE * 4);
     nextPage();
     nextPage();
-    expect(catalogCards()).toHaveLength(12);
+    expect(catalogCards()).toHaveLength(PAGE_SIZE * 3);
     const entryKey = router.state.location.key;
     vi.spyOn(window, 'scrollY', 'get').mockReturnValue(740);
     const oldObserver = MockIntersectionObserver.instances.at(-1);
@@ -75,17 +75,17 @@ describe('catalog navigation', () => {
       await router.navigate(-1);
     });
     await waitFor(() => {
-      expect(catalogCards()).toHaveLength(12);
+      expect(catalogCards()).toHaveLength(PAGE_SIZE * 3);
     });
-    expect(restoreCounts).toEqual([12]);
+    expect(restoreCounts).toEqual([PAGE_SIZE * 3]);
     act(() => {
       oldObserver?.intersect();
     });
-    expect(catalogCards()).toHaveLength(12);
+    expect(catalogCards()).toHaveLength(PAGE_SIZE * 3);
     expect(document.querySelector('.catalog-sentinel')).not.toBeInTheDocument();
     fireEvent.pointerDown(window);
     nextPage();
-    expect(catalogCards()).toHaveLength(16);
+    expect(catalogCards()).toHaveLength(PAGE_SIZE * 4);
   });
 
   it('keeps pages and fresh favorite fields for the same ids, and resets city/sort/query contexts', async () => {
@@ -95,17 +95,17 @@ describe('catalog navigation', () => {
     act(() => {
       store.dispatch(fillOffers(favorites));
     });
-    expect(catalogCards()).toHaveLength(8);
-    expect(screen.getAllByRole('button', {name: UiText.RemoveFromFavorites})).toHaveLength(8);
+    expect(catalogCards()).toHaveLength(PAGE_SIZE * 2);
+    expect(screen.getAllByRole('button', {name: UiText.RemoveFromFavorites})).toHaveLength(PAGE_SIZE * 2);
     await act(async () => {
       await router.navigate('/?sort=price-asc');
     });
-    expect(catalogCards()).toHaveLength(4);
+    expect(catalogCards()).toHaveLength(PAGE_SIZE);
     nextPage();
     await act(async () => {
       await router.navigate('/?sort=price-asc&q=Paris');
     });
-    expect(catalogCards()).toHaveLength(4);
+    expect(catalogCards()).toHaveLength(PAGE_SIZE);
     nextPage();
     const twoCities = [...catalog, ...catalog.map((offer) => ({...offer, city: {...offer.city, name: 'Amsterdam'}}))];
     act(() => {
@@ -116,7 +116,7 @@ describe('catalog navigation', () => {
     act(() => {
       store.dispatch(changeCity('Amsterdam'));
     });
-    expect(catalogCards()).toHaveLength(4);
+    expect(catalogCards()).toHaveLength(PAGE_SIZE);
     expect(scroll).toHaveBeenCalledWith(0, 0);
   });
 
@@ -144,7 +144,7 @@ describe('catalog navigation', () => {
     act(() => {
       store.dispatch(fillOffers(catalog));
     });
-    expect(catalogCards()).toHaveLength(4);
+    expect(catalogCards()).toHaveLength(PAGE_SIZE);
     expect(scroll).toHaveBeenCalledWith(0, 0);
     expect(store.getState().city.catalogSnapshots[key]).toBeUndefined();
     act(() => {
@@ -191,7 +191,7 @@ describe('catalog navigation', () => {
       await router.navigate(-1);
     });
     await waitFor(() => {
-      expect(catalogCards()).toHaveLength(12);
+      expect(catalogCards()).toHaveLength(PAGE_SIZE * 3);
     });
     fireEvent.scroll(window);
     expect(document.querySelector('.catalog-sentinel')).not.toBeInTheDocument();
@@ -199,7 +199,7 @@ describe('catalog navigation', () => {
     fireEvent.scroll(window);
     expect(document.querySelector('.catalog-sentinel')).toBeInTheDocument();
     nextPage();
-    expect(catalogCards()).toHaveLength(16);
+    expect(catalogCards()).toHaveLength(PAGE_SIZE * 4);
   });
 
   it.each([
@@ -245,7 +245,7 @@ describe('catalog navigation', () => {
       await router.navigate(-1);
     });
     await waitFor(() => {
-      expect(catalogCards()).toHaveLength(4);
+      expect(catalogCards()).toHaveLength(PAGE_SIZE);
     });
     expect(scroll).toHaveBeenCalledWith(0, 0);
     expect(scroll).not.toHaveBeenCalledWith(0, 900);
@@ -307,7 +307,7 @@ describe('catalog navigation', () => {
       await router.navigate(-1);
     });
     await waitFor(() => {
-      expect(catalogCards()).toHaveLength(12);
+      expect(catalogCards()).toHaveLength(PAGE_SIZE * 3);
     });
     expect(scroll).toHaveBeenCalledWith(0, 620);
     expect(router.state.location.search).toBe('?q=Paris&sort=price-asc');
@@ -320,7 +320,7 @@ describe('catalog navigation', () => {
     });
     nextPage();
     nextPage();
-    expect(catalogCards()).toHaveLength(12);
+    expect(catalogCards()).toHaveLength(PAGE_SIZE * 3);
     const observer = MockIntersectionObserver.instances.at(-1);
     const scroll = vi.spyOn(window, 'scrollTo');
     scroll.mockClear();
@@ -333,7 +333,7 @@ describe('catalog navigation', () => {
       observer?.intersect();
     });
     fireEvent.click(screen.getByRole('radio', {name: UiText.ViewList}));
-    expect(catalogCards()).toHaveLength(12);
+    expect(catalogCards()).toHaveLength(PAGE_SIZE * 3);
     expect(scroll).not.toHaveBeenCalled();
   });
 });

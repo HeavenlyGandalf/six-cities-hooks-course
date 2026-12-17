@@ -2,6 +2,7 @@
 node_modules/
 dist/
 coverage/
+*.tsbuildinfo
 
 # Локальные переменные окружения (ключ Яндекс Карт)
 .env.local

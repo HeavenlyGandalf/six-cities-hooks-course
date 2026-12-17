@@ -1,3 +1,4 @@
+import {migrateStorage} from './services/migrate-storage';
 import {createStore} from './store/store';
 import {checkAuth} from './store/user/thunks';
 import {fetchOffers} from './store/offers/api-actions';
@@ -24,6 +25,7 @@ if (!rootElement) {
   throw new Error(`Element #${ROOT_ELEMENT_ID} not found`);
 }
 
+migrateStorage();
 const store = createStore();
 void store.dispatch(fetchOffers());
 void store.dispatch(checkAuth());

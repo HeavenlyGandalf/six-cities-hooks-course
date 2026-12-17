@@ -106,25 +106,25 @@ describe('useOfferLoader', () => {
     expect(result.current.status).toBe('success');
   });
 
-  it('stops after one additional package and manual retry gets an independent budget', async () => {
+  it('stops after the automatic retry budget and manual retry gets an independent budget', async () => {
     const {mock, start} = setup();
     mock.onGet().reply(503);
     const {result} = start();
     await flush();
-    await act(() => vi.advanceTimersByTimeAsync(RETRY_DELAY_MS));
+    await act(() => vi.advanceTimersByTimeAsync(RETRY_DELAY_MS * 2));
     expect(result.current).toMatchObject({status: 'error', error: {kind: 'server'}});
-    expect(mock.history.get).toHaveLength(6);
+    expect(mock.history.get).toHaveLength(9);
     await act(() => vi.advanceTimersByTimeAsync(RETRY_DELAY_MS * 10));
-    expect(mock.history.get).toHaveLength(6);
+    expect(mock.history.get).toHaveLength(9);
     act(() => {
       result.current.retry();
     });
     await flush();
     expect(result.current.status).toBe('loading');
-    expect(mock.history.get).toHaveLength(9);
-    await act(() => vi.advanceTimersByTimeAsync(RETRY_DELAY_MS));
-    expect(result.current.status).toBe('error');
     expect(mock.history.get).toHaveLength(12);
+    await act(() => vi.advanceTimersByTimeAsync(RETRY_DELAY_MS * 2));
+    expect(result.current.status).toBe('error');
+    expect(mock.history.get).toHaveLength(18);
   });
 
   it.each([400, 401, 404, 418])('does not automatically retry auxiliary HTTP %s mixed with a network error', async (status) => {
@@ -202,6 +202,9 @@ describe('useOfferLoader', () => {
     expect(mock.history.get).toHaveLength(6);
     await act(() => vi.advanceTimersByTimeAsync(600));
     expect(mock.history.get).toHaveLength(9);
+    expect(result.current.status).toBe('loading');
+    await act(() => vi.advanceTimersByTimeAsync(RETRY_DELAY_MS));
+    expect(mock.history.get).toHaveLength(12);
     expect(result.current.status).toBe('error');
   });
 

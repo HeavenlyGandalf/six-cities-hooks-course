@@ -1,3 +1,4 @@
+import {PAGE_SIZE} from '../../variant';
 import {act, fireEvent, render, screen, waitFor} from '@testing-library/react';
 import type {ReactNode} from 'react';
 import type * as React from 'react';
@@ -29,7 +30,7 @@ vi.mock('../map/map', () => ({default: () => <div data-testid="map" />}));
 function mount(entry = '/?sort=price-asc&q=') {
   const store = createStore();
   store.dispatch(sessionEnded());
-  store.dispatch(fillOffers(Array.from({length: 16}, (_, index) => ({...offers[0], id: `offer-${String(index)}`, title: `Flat ${String(index)}`, city: {...offers[0].city, name: 'Paris'}}))));
+  store.dispatch(fillOffers(Array.from({length: PAGE_SIZE * 4}, (_, index) => ({...offers[0], id: `offer-${String(index)}`, title: `Flat ${String(index)}`, city: {...offers[0].city, name: 'Paris'}}))));
   const router = createMemoryRouter([{
     path: '/', element: <><ScrollManager /><RetainedMain /></>, children: [
       {index: true, element: null},
@@ -60,7 +61,7 @@ it('reveals the same main DOM, draft, three portions and window position', async
   for (let page = 0; page < 2; page++) {
     act(() => MockIntersectionObserver.instances.at(-1)?.intersect());
   }
-  expect(screen.getAllByRole('article')).toHaveLength(12);
+  expect(screen.getAllByRole('article')).toHaveLength(PAGE_SIZE * 3);
   const search = screen.getByRole('searchbox');
   const card = screen.getAllByRole('article')[0];
   fireEvent.change(search, {target: {value: 'unfinished draft'}});
@@ -77,14 +78,14 @@ it('reveals the same main DOM, draft, three portions and window position', async
   });
   expect(screen.getByRole('searchbox')).toBe(search);
   expect(search).toHaveValue('unfinished draft');
-  expect(screen.getAllByRole('article')).toHaveLength(12);
+  expect(screen.getAllByRole('article')).toHaveLength(PAGE_SIZE * 3);
   expect(screen.getAllByRole('article')[0]).toBe(card);
   expect(window.scrollY).toBe(640);
   act(() => MockIntersectionObserver.instances.at(-1)?.intersect());
-  expect(screen.getAllByRole('article')).toHaveLength(12);
+  expect(screen.getAllByRole('article')).toHaveLength(PAGE_SIZE * 3);
   fireEvent.wheel(window);
   act(() => MockIntersectionObserver.instances.at(-1)?.intersect());
-  expect(screen.getAllByRole('article')).toHaveLength(16);
+  expect(screen.getAllByRole('article')).toHaveLength(PAGE_SIZE * 4);
 });
 
 it('leaves only the visible title when retained main has a catalog error', async () => {
@@ -129,7 +130,7 @@ it('retains the last main query while hidden and accepts live URL contexts on re
   const {router} = mount('/?sort=price-asc&q=Flat');
   const search = screen.getByRole('searchbox');
   act(() => MockIntersectionObserver.instances.at(-1)?.intersect());
-  expect(screen.getAllByRole('article')).toHaveLength(8);
+  expect(screen.getAllByRole('article')).toHaveLength(PAGE_SIZE * 2);
   await act(async () => {
     await router.navigate('/offer/one?q=unrelated&sort=top-rated#details');
   });
@@ -139,12 +140,12 @@ it('retains the last main query while hidden and accepts live URL contexts on re
     await router.navigate('/?sort=top-rated&q=Flat%201');
   });
   expect(screen.getByRole('searchbox')).toHaveValue('Flat 1');
-  expect(screen.getAllByRole('article')).toHaveLength(4);
+  expect(screen.getAllByRole('article')).toHaveLength(PAGE_SIZE);
   expect(screen.getByRole('button', {name: /Top rated/})).toBeInTheDocument();
   await act(async () => {
     await router.navigate('/?sort=price-desc&q=Flat');
   });
-  expect(screen.getAllByRole('article')).toHaveLength(4);
+  expect(screen.getAllByRole('article')).toHaveLength(PAGE_SIZE);
   expect(screen.getByRole('searchbox')).toHaveValue('Flat');
   expect(screen.getByRole('button', {name: /high to low/})).toBeInTheDocument();
 });
@@ -161,7 +162,7 @@ it('reveals current Redux offer data and resets incompatible list identity', asy
   await act(async () => {
     await router.navigate(-1);
   });
-  expect(screen.getAllByRole('article')).toHaveLength(4);
+  expect(screen.getAllByRole('article')).toHaveLength(PAGE_SIZE);
   expect(screen.getByRole('link', {name: 'Updated Flat 0'})).toBeInTheDocument();
   expect(window.scrollY).toBe(0);
 });
@@ -179,7 +180,7 @@ it('keeps portions for refreshed offer fields and follows the current Redux city
   await act(async () => {
     await router.navigate(-1);
   });
-  expect(screen.getAllByRole('article')).toHaveLength(8);
+  expect(screen.getAllByRole('article')).toHaveLength(PAGE_SIZE * 2);
   expect(screen.getByRole('link', {name: 'Fresh Flat 0'})).toBeInTheDocument();
   await act(async () => {
     await router.navigate('/favorites');
@@ -227,7 +228,7 @@ it('discards retained portions when the saved reveal snapshot has incompatible o
   const {router, store} = mount();
   act(() => MockIntersectionObserver.instances.at(-1)?.intersect());
   act(() => MockIntersectionObserver.instances.at(-1)?.intersect());
-  expect(screen.getAllByRole('article')).toHaveLength(12);
+  expect(screen.getAllByRole('article')).toHaveLength(PAGE_SIZE * 3);
   const key = router.state.location.key;
   await act(async () => {
     await router.navigate('/login');
@@ -243,7 +244,7 @@ it('discards retained portions when the saved reveal snapshot has incompatible o
   await act(async () => {
     await router.navigate(-1);
   });
-  expect(screen.getAllByRole('article')).toHaveLength(4);
+  expect(screen.getAllByRole('article')).toHaveLength(PAGE_SIZE);
   expect(window.scrollY).toBe(0);
   expect(store.getState().city.catalogSnapshots[key]).toBeUndefined();
 });
@@ -262,7 +263,7 @@ it('restores saved portions before scrolling after hidden ids change and return'
     await router.navigate('/login');
   });
   await waitFor(() => {
-    expect(document.querySelector('article h3')).toHaveTextContent('Flat 15');
+    expect(document.querySelector('article h3')).toHaveTextContent(`Flat ${String(PAGE_SIZE * 4 - 1)}`);
   });
   await act(async () => {
     store.dispatch(fillOffers(original));
@@ -277,8 +278,8 @@ it('restores saved portions before scrolling after hidden ids change and return'
   await act(async () => {
     await router.navigate(-2);
   });
-  expect(screen.getAllByRole('article')).toHaveLength(12);
-  expect(restoredCardCounts).toEqual([12]);
+  expect(screen.getAllByRole('article')).toHaveLength(PAGE_SIZE * 3);
+  expect(restoredCardCounts).toEqual([PAGE_SIZE * 3]);
 });
 
 it('applies the retained displayed search draft on Enter after reveal', async () => {
@@ -317,16 +318,16 @@ it('retains the phone Map selection across another route and can return to List'
   fireEvent.click(screen.getByRole('radio', {name: 'List'}));
   expect(screen.getByRole('radio', {name: 'List'})).toBeChecked();
   expect(screen.queryByTestId('map')).not.toBeInTheDocument();
-  expect(screen.getAllByRole('article')).toHaveLength(4);
+  expect(screen.getAllByRole('article')).toHaveLength(PAGE_SIZE);
 });
 
 it('keeps the URL key and portions when Enter reapplies the already applied query', () => {
   const {router} = mount('/?q=Flat');
   act(() => MockIntersectionObserver.instances.at(-1)?.intersect());
   act(() => MockIntersectionObserver.instances.at(-1)?.intersect());
-  expect(screen.getAllByRole('article')).toHaveLength(12);
+  expect(screen.getAllByRole('article')).toHaveLength(PAGE_SIZE * 3);
   const key = router.state.location.key;
   fireEvent.keyDown(screen.getByRole('searchbox'), {key: 'Enter'});
   expect(router.state.location.key).toBe(key);
-  expect(screen.getAllByRole('article')).toHaveLength(12);
+  expect(screen.getAllByRole('article')).toHaveLength(PAGE_SIZE * 3);
 });

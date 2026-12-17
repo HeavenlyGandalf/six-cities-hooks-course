@@ -71,8 +71,8 @@ describe('useRecentlyViewed persistence owner', () => {
         store.dispatch(recordRecentlyViewed(id));
       }
     });
-    expect(store.getState().recentlyViewed.ids).toEqual(['b', 'd', 'c']);
-    expect(localStorage.getItem(RECENTLY_VIEWED_KEY)).toBe('["b","d","c"]');
+    expect(store.getState().recentlyViewed.ids).toEqual(['b', 'd', 'c', 'a']);
+    expect(localStorage.getItem(RECENTLY_VIEWED_KEY)).toBe('["b","d","c","a"]');
   });
 
   it('accepts cross-tab updates, invalid values and clear without writing stale history back', () => {
@@ -109,10 +109,10 @@ describe('useRecentlyViewed persistence owner', () => {
   });
 
   it('normalizes oversized, blank and duplicate persisted IDs once', () => {
-    localStorage.setItem(RECENTLY_VIEWED_KEY, '["", "a", "a", "b", "c", "d"]');
+    localStorage.setItem(RECENTLY_VIEWED_KEY, '["", "a", "a", "b", "c", "d", "e"]');
     const write = vi.spyOn(Storage.prototype, 'setItem');
     const {store} = mountOwner();
-    expect(store.getState().recentlyViewed.ids).toEqual(['a', 'b', 'c']);
+    expect(store.getState().recentlyViewed.ids).toEqual(['a', 'b', 'c', 'd']);
     expect(write).toHaveBeenCalledTimes(1);
   });
 

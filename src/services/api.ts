@@ -28,8 +28,9 @@ export function normalizeApiError(error: unknown): ApiError {
 }
 
 export function createAPI(): AxiosInstance {
+  const customUrl = import.meta.env.VITE_API_URL?.trim();
   const api = axios.create({
-    baseURL: import.meta.env.VITE_API_URL ?? BACKEND_URL,
+    baseURL: customUrl === '' ? BACKEND_URL : customUrl ?? BACKEND_URL,
     timeout: REQUEST_TIMEOUT_MS,
   });
   api.interceptors.request.use((config) => {

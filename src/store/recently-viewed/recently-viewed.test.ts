@@ -8,15 +8,15 @@ import {offers} from '../../mocks/offers';
 describe('recently viewed domain', () => {
   it('moves repeated visits to the front, limits history and ignores blank IDs', () => {
     const store = createStore();
-    for (const id of ['a', 'b', 'c', 'd']) {
+    for (const id of ['z', 'a', 'b', 'c', 'd']) {
       store.dispatch(recordRecentlyViewed(id));
     }
-    expect(store.getState().recentlyViewed.ids).toEqual(['d', 'c', 'b']);
+    expect(store.getState().recentlyViewed.ids).toEqual(['d', 'c', 'b', 'a']);
     store.dispatch(recordRecentlyViewed('b'));
-    expect(store.getState().recentlyViewed.ids).toEqual(['b', 'd', 'c']);
+    expect(store.getState().recentlyViewed.ids).toEqual(['b', 'd', 'c', 'a']);
     store.dispatch(recordRecentlyViewed('b'));
-    expect(store.getState().recentlyViewed.ids).toEqual(['b', 'd', 'c']);
-    expect(store.getState().recentlyViewed.pending).toHaveLength(6);
+    expect(store.getState().recentlyViewed.ids).toEqual(['b', 'd', 'c', 'a']);
+    expect(store.getState().recentlyViewed.pending).toHaveLength(7);
     const state = store.getState();
     store.dispatch(recordRecentlyViewed(' '));
     expect(store.getState()).toBe(state);
@@ -24,10 +24,10 @@ describe('recently viewed domain', () => {
 
   it('normalizes inbound IDs and preserves identity for unchanged restoration', () => {
     const store = createStore();
-    store.dispatch(restoreRecentlyViewed(['', 'a', 'a', ' ', 'b', 'c', 'd']));
-    expect(store.getState().recentlyViewed).toEqual({ids: ['a', 'b', 'c'], initialized: true});
+    store.dispatch(restoreRecentlyViewed(['', 'a', 'a', ' ', 'b', 'c', 'd', 'e']));
+    expect(store.getState().recentlyViewed).toEqual({ids: ['a', 'b', 'c', 'd'], initialized: true});
     const state = store.getState();
-    store.dispatch(restoreRecentlyViewed(['a', 'b', 'c']));
+    store.dispatch(restoreRecentlyViewed(['a', 'b', 'c', 'd']));
     expect(store.getState()).toBe(state);
   });
 
