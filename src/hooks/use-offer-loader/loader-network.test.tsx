@@ -58,21 +58,21 @@ describe('offer loader network recovery', () => {
     mock.onGet().reply(503);
     const {result} = start();
     await flush();
-    await act(() => vi.advanceTimersByTimeAsync(RETRY_DELAY_MS));
+    await act(() => vi.advanceTimersByTimeAsync(RETRY_DELAY_MS * 2));
     expect(result.current.status).toBe('error');
     success();
     network(true);
     await flush();
     expect(result.current.status).toBe('success');
-    expect(mock.history.get).toHaveLength(9);
+    expect(mock.history.get).toHaveLength(12);
     network(true);
     await flush();
-    expect(mock.history.get).toHaveLength(9);
+    expect(mock.history.get).toHaveLength(12);
     act(() => {
       result.current.retry();
     });
     await flush();
-    expect(mock.history.get).toHaveLength(12);
+    expect(mock.history.get).toHaveLength(15);
   });
 
   it('retains reconnect while the offline package is still pending', async () => {
@@ -102,6 +102,7 @@ describe('offer loader network recovery', () => {
       finish = resolve;
     }));
     mock.onGet(`/offers/${offer.id}`).replyOnce(503);
+    mock.onGet(`/offers/${offer.id}`).replyOnce(503);
     success(false);
     const {result} = start();
     await flush();
@@ -119,12 +120,12 @@ describe('offer loader network recovery', () => {
     }
     await act(() => vi.advanceTimersByTimeAsync(RETRY_DELAY_MS - 1));
     expect(mock.history.get).toHaveLength(3);
-    await act(() => vi.advanceTimersByTimeAsync(1));
+    await act(() => vi.advanceTimersByTimeAsync(RETRY_DELAY_MS + 1));
     expect(result.current.status).toBe('success');
-    expect(mock.history.get).toHaveLength(9);
+    expect(mock.history.get).toHaveLength(12);
     network(true);
     await act(() => vi.advanceTimersByTimeAsync(RETRY_DELAY_MS * 3));
-    expect(mock.history.get).toHaveLength(9);
+    expect(mock.history.get).toHaveLength(12);
   });
 
   it('aborts pending recovery requests and ignores their late failures after unmount', async () => {
@@ -184,15 +185,15 @@ describe('offer loader network recovery', () => {
     mock.onGet().reply(503);
     const {result} = start();
     await flush();
-    await act(() => vi.advanceTimersByTimeAsync(RETRY_DELAY_MS));
+    await act(() => vi.advanceTimersByTimeAsync(RETRY_DELAY_MS * 2));
     network(true);
     await flush();
     await act(() => vi.advanceTimersByTimeAsync(RETRY_DELAY_MS * 10));
     expect(result.current.status).toBe('error');
-    expect(mock.history.get).toHaveLength(12);
+    expect(mock.history.get).toHaveLength(18);
     network(true);
     await flush();
-    expect(mock.history.get).toHaveLength(12);
+    expect(mock.history.get).toHaveLength(18);
   });
 
   it.each(['success', 'not-found', 'idle', 'online-error'])('does not recover %s without a failed offline run', async (state) => {

@@ -37,8 +37,8 @@ afterEach(() => {
 
 describe('recently viewed concurrent documents', () => {
   it.each([
-    {first: 'a', second: 'd', expected: ['d', 'a', 'b']},
-    {first: 'd', second: 'a', expected: ['a', 'd', 'b']},
+    {first: 'a', second: 'd', expected: ['d', 'a', 'b', 'c']},
+    {first: 'd', second: 'a', expected: ['a', 'd', 'b', 'c']},
   ])('preserves both visits when $first commits before $second', async ({first, second, expected}) => {
     mockLocks();
     localStorage.setItem(RECENTLY_VIEWED_KEY, '["b","d","c"]');
@@ -82,7 +82,7 @@ describe('recently viewed concurrent documents', () => {
     act(() => {
       owner.store.dispatch(recordRecentlyViewed('d'));
     });
-    expect(owner.store.getState().recentlyViewed.ids).toEqual(['d', 'a', 'b']);
+    expect(owner.store.getState().recentlyViewed.ids).toEqual(['d', 'a', 'b', 'c']);
     owner.unmount();
     mountOwner(owner.store);
     expect(request).toHaveBeenCalledTimes(1);
@@ -91,14 +91,14 @@ describe('recently viewed concurrent documents', () => {
       await Promise.resolve();
     });
     expect(request).toHaveBeenCalledTimes(2);
-    expect(owner.store.getState().recentlyViewed.ids).toEqual(['d', 'a', 'b']);
+    expect(owner.store.getState().recentlyViewed.ids).toEqual(['d', 'a', 'b', 'c']);
     await act(async () => {
       callbacks.shift()?.();
       await Promise.resolve();
     });
     expect(request).toHaveBeenCalledTimes(2);
-    expect(localStorage.getItem(RECENTLY_VIEWED_KEY)).toBe('["d","a","b"]');
-    expect(owner.store.getState().recentlyViewed.ids).toEqual(['d', 'a', 'b']);
+    expect(localStorage.getItem(RECENTLY_VIEWED_KEY)).toBe('["d","a","b","c"]');
+    expect(owner.store.getState().recentlyViewed.ids).toEqual(['d', 'a', 'b', 'c']);
   });
 
   it('records a real revisit of the local head after an undelivered remote visit', async () => {

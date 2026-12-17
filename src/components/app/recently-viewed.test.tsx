@@ -1,3 +1,4 @@
+import {RECENT_COUNT} from '../../variant';
 import {act, fireEvent, render, screen, waitFor, within} from '@testing-library/react';
 import {createMemoryRouter} from 'react-router';
 import {describe, expect, it, vi} from 'vitest';
@@ -61,7 +62,7 @@ describe('recently viewed through the real App', () => {
     const app = mount();
     const search = screen.getByRole('searchbox');
     expect(screen.queryByRole('region', {name: 'Recently viewed'})).not.toBeInTheDocument();
-    const visits = fullOffers.slice(0, 4);
+    const visits = fullOffers.slice(0, RECENT_COUNT + 1);
     for (const offer of visits) {
       await navigate(app.router, `/offer/${offer.id}`);
       await screen.findByRole('heading', {level: 1, name: offer.title});
@@ -70,21 +71,21 @@ describe('recently viewed through the real App', () => {
         expect(screen.getByRole('searchbox')).toBe(search);
       });
     }
-    const lastThree = visits.slice(-3).reverse();
-    expect(app.store.getState().recentlyViewed.ids).toEqual(lastThree.map((offer) => offer.id));
+    const latestVisits = visits.slice(-RECENT_COUNT).reverse();
+    expect(app.store.getState().recentlyViewed.ids).toEqual(latestVisits.map((offer) => offer.id));
     await screen.findByRole('region', {name: 'Recently viewed'});
     const recent = screen.getByRole('region', {name: 'Recently viewed'});
-    expect(within(recent).getAllByRole('article').map((article) => within(article).getByRole('heading').textContent)).toEqual(lastThree.map((offer) => offer.title));
+    expect(within(recent).getAllByRole('article').map((article) => within(article).getByRole('heading').textContent)).toEqual(latestVisits.map((offer) => offer.title));
     await navigate(app.router, `/offer/${visits[1].id}`);
     await screen.findByRole('heading', {level: 1, name: visits[1].title});
     await navigate(app.router, -1);
     await screen.findByRole('searchbox');
-    const expected = [visits[1].id, visits[3].id, visits[2].id];
+    const expected = [visits[1], ...latestVisits.filter((offer) => offer.id !== visits[1].id)].map((offer) => offer.id);
     expect(app.store.getState().recentlyViewed.ids).toEqual(expected);
     app.unmount();
     const reload = mount();
     expect(reload.store.getState().recentlyViewed.ids).toEqual(expected);
-    expect(within(screen.getByRole('region', {name: 'Recently viewed'})).getAllByRole('article')).toHaveLength(3);
+    expect(within(screen.getByRole('region', {name: 'Recently viewed'})).getAllByRole('article')).toHaveLength(RECENT_COUNT);
   });
 
   it('toggles a recent card bookmark through the API and updates both catalog and recent cards', async () => {

@@ -1,3 +1,4 @@
+import {RETRIES} from '../../variant';
 import {Profiler} from 'react';
 import {act, render, screen, waitFor, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -54,18 +55,19 @@ describe('offer loading, errors and navigation', () => {
   it.each(['detail', 'nearby', 'reviews'])('retries all data after a %s network error without a GET toast', async (part) => {
     const {mock, store, start} = setup();
     const path = part === 'reviews' ? `/comments/${offer.id}` : `/offers/${offer.id}${part === 'nearby' ? '/nearby' : ''}`;
-    mock.onGet(path).networkErrorOnce();
-    mock.onGet(path).networkErrorOnce();
+    for (let attempt = 0; attempt <= RETRIES; attempt += 1) {
+      mock.onGet(path).networkErrorOnce();
+    }
     mock.onGet(`/offers/${offer.id}`).reply(200, offer);
     mock.onGet(`/offers/${offer.id}/nearby`).reply(200, []);
     mock.onGet(`/comments/${offer.id}`).reply(200, reviews);
     start();
-    expect(await screen.findByRole('alert', {}, {timeout: 3000})).toHaveTextContent('Server is unavailable');
+    expect(await screen.findByRole('alert', {}, {timeout: 4000})).toHaveTextContent('Server is unavailable');
     expect(screen.queryByRole('heading', {name: offer.title})).not.toBeInTheDocument();
     expect(store.getState().notifications).toEqual([]);
     await userEvent.setup().click(screen.getByRole('button', {name: 'Try again'}));
     expect(await screen.findByRole('heading', {name: offer.title})).toBeInTheDocument();
-    expect(mock.history.get).toHaveLength(9);
+    expect(mock.history.get).toHaveLength(3 * (RETRIES + 2));
   });
 
   it('does not render A when its response arrives after navigation to B', async () => {
