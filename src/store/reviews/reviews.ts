@@ -15,10 +15,9 @@ interface ReviewsState {
   requestId: string | null;
   postRequestId: string | null;
   sessionRequestId: string | null;
-  postSessionRequestId: string | null;
 }
 const initialState: ReviewsState = {pendingPosts: {}, offerId: null, data: [], status: RequestStatus.Idle, error: null,
-  requestId: null, postRequestId: null, sessionRequestId: null, postSessionRequestId: null};
+  requestId: null, postRequestId: null, sessionRequestId: null};
 export const reviewsSlice = createSlice({
   name: 'reviews', initialState, reducers: {},
   extraReducers: (builder) => {
@@ -53,7 +52,6 @@ export const reviewsSlice = createSlice({
         return;
       }
       state.postRequestId = action.meta.requestId;
-      state.postSessionRequestId = action.meta.requestId;
     }).addCase(postReview.fulfilled, (state, action) => {
       if (state.pendingPosts[action.meta.arg.offerId] !== action.meta.requestId) {
         return;
@@ -77,7 +75,6 @@ export const reviewsSlice = createSlice({
     }).addMatcher(isAnyOf(sessionEnded, login.pending), (state) => {
       state.pendingPosts = {};
       state.sessionRequestId = null;
-      state.postSessionRequestId = null;
       state.postRequestId = null;
     });
   },
