@@ -13,7 +13,7 @@ import {MockIntersectionObserver} from '../../mocks/intersection-observer';
 import {setWidth, TestWidth} from '../../mocks/match-media';
 import type {OfferPreview} from '../../types/offer';
 import {UiText} from '../../const';
-import {PAGE_SIZE} from '../../variant';
+import {PAGE_SIZE} from '../../course-parameters';
 import App from './app';
 import {createAppRoutes} from './router';
 

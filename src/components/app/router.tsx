@@ -14,7 +14,6 @@ import {createOfferAction, createOfferLoader} from '../../routes/offer-route';
 import OfferRouteError from '../offer-route-error/offer-route-error';
 import Loader from '../loader/loader';
 
-// Таблица маршрутов. Функция, а не константа: с эпика 6 она примет store для loader и action (M8).
 // Корневой маршрут: сброс прокрутки при переходе и общий errorElement; шапку страницы рисуют сами.
 export function createAppRoutes(store: AppStore): RouteObject[] {
   return [

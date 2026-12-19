@@ -3,7 +3,7 @@ import {NavigationType, useLocation, useNavigationType} from 'react-router';
 import {usePagedList} from '../../hooks/use-paged-list/use-paged-list';
 import {useScrollRestoration} from '../../hooks/use-scroll-restoration/use-scroll-restoration';
 import type {OfferPreview} from '../../types/offer';
-import {PAGE_SIZE} from '../../variant';
+import {PAGE_SIZE} from '../../course-parameters';
 import OffersList from '../offers-list/offers-list';
 
 interface PagedCatalogProps {

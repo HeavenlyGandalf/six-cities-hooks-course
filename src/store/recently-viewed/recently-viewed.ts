@@ -1,5 +1,5 @@
 import {createSlice, type PayloadAction} from '@reduxjs/toolkit';
-import {RECENT_COUNT} from '../../variant';
+import {RECENT_COUNT} from '../../course-parameters';
 
 export function normalizeRecentIds(ids: string[]): string[] {
   return [...new Set(ids.filter((id) => id.trim().length > 0))].slice(0, RECENT_COUNT);

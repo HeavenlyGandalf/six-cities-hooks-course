@@ -1,7 +1,7 @@
 import {act, fireEvent, render, screen} from '@testing-library/react';
 import {useState, type JSX} from 'react';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import {DEBOUNCE_DELAY_MS} from '../../variant';
+import {DEBOUNCE_DELAY_MS} from '../../course-parameters';
 import SearchField from './search-field';
 
 function getInput(): HTMLElement {

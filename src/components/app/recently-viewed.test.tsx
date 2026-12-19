@@ -1,4 +1,4 @@
-import {RECENT_COUNT} from '../../variant';
+import {RECENT_COUNT} from '../../course-parameters';
 import {act, fireEvent, render, screen, waitFor, within} from '@testing-library/react';
 import {createMemoryRouter} from 'react-router';
 import {describe, expect, it, vi} from 'vitest';

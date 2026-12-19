@@ -11,7 +11,7 @@ import {SORT_OPTIONS, UiText} from '../../const';
 import {installMatchMedia, setWidth, TestWidth} from '../../mocks/match-media';
 import {renderWithRouter} from '../../mocks/render-with-router';
 import type {OfferPreview} from '../../types/offer';
-import {DEBOUNCE_DELAY_MS} from '../../variant';
+import {DEBOUNCE_DELAY_MS} from '../../course-parameters';
 import MainPage from './main-page';
 import {useLocation, useNavigate} from 'react-router';
 import {CITY_CENTERS} from '../../mocks/cities';

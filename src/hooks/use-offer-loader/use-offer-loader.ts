@@ -1,6 +1,6 @@
 import {useCallback, useEffect, useState} from 'react';
 import {RequestStatus, RETRY_DELAY_MS} from '../../const';
-import {RETRIES} from '../../variant';
+import {RETRIES} from '../../course-parameters';
 import type {ApiError} from '../../types/api-error';
 import {fetchOffer, fetchNearby} from '../../store/offer/thunks';
 import {fetchReviews} from '../../store/reviews/thunks';

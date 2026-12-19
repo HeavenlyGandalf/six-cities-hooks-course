@@ -1,7 +1,7 @@
 import {type ChangeEvent, type JSX, type KeyboardEvent} from 'react';
 import {UiText} from '../../const';
 import {useDebouncedCallback} from '../../hooks/use-debounced-callback/use-debounced-callback';
-import {DEBOUNCE_DELAY_MS} from '../../variant';
+import {DEBOUNCE_DELAY_MS} from '../../course-parameters';
 
 interface SearchFieldProps {
   // Набранный текст. Хранится снаружи, чтобы пережить размонтирование поля (H12, вид «Map» на телефоне).

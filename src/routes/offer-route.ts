@@ -1,6 +1,6 @@
 import type {ActionFunctionArgs, LoaderFunctionArgs} from 'react-router';
 import {AuthStatus, RETRY_DELAY_MS} from '../const';
-import {RETRIES} from '../variant';
+import {RETRIES} from '../course-parameters';
 import type {AppStore} from '../store/store';
 import {fetchNearby, fetchOffer} from '../store/offer/thunks';
 import {fetchReviews, postReview} from '../store/reviews/thunks';

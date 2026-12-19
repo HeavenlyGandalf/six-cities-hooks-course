@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {STORAGE_PREFIX} from '../variant';
+import {STORAGE_PREFIX} from '../course-parameters';
 import {getReviewDraftKey} from './storage-keys';
 
 describe('getReviewDraftKey', () => {
