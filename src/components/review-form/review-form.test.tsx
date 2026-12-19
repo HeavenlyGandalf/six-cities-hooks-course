@@ -71,6 +71,23 @@ describe('ReviewForm', () => {
     localStorage.clear();
   });
 
+  it('preserves a newer cross-tab draft when the submitted review succeeds', async () => {
+    let complete: () => void = () => undefined;
+    vi.mocked(sendReview).mockReturnValue(new Promise<void>((resolve) => {
+      complete = resolve;
+    }));
+    const form = setup();
+    await fillValidReview(form);
+    await form.user.click(form.submit);
+    const newer = {rating: 5, text: 'A newer draft from another tab'};
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(newer));
+    receiveDraftFromAnotherTab(newer);
+    await act(async () => complete());
+    await waitFor(() => expect(form.submit).not.toHaveAttribute('aria-busy', 'true'));
+    expect(form.textarea).toHaveValue(newer.text);
+    expect(JSON.parse(localStorage.getItem(DRAFT_KEY) ?? 'null')).toEqual(newer);
+  });
+
   it('has five rating stars from terribly to perfect', () => {
     render(<ReviewForm offerId={OFFER_ID} />);
 
