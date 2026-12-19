@@ -73,6 +73,26 @@ describe('useYandexMap', () => {
     expect(maps).toHaveLength(1);
   });
 
+  it('does not update markers of the destroyed map while changing the container', async () => {
+    const firstRef = {current: document.createElement('div')};
+    const nextRef = {current: document.createElement('div')};
+    const {rerender} = renderHook(
+      ({ref, active}) => useYandexMap(ref, city, offers, active),
+      {initialProps: {ref: firstRef, active: offers[0].id}},
+    );
+    await waitFor(() => {
+      expect(maps[0]?.markers).toHaveLength(offers.length);
+    });
+    const previous = maps[0].markers[0];
+    expect(previous.update).toHaveBeenCalledTimes(1);
+    rerender({ref: nextRef, active: offers[1].id});
+    expect(previous.update).toHaveBeenCalledTimes(1);
+    await waitFor(() => {
+      expect(maps).toHaveLength(2);
+    });
+    expect(maps[1].markers[1].element).toHaveClass('map__pin--active');
+  });
+
   it('moves the existing map to a new city', async () => {
     const {result, rerender} = renderMap();
     await waitFor(() => {
