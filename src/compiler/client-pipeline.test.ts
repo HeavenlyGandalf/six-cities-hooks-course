@@ -110,5 +110,5 @@ describe('React Compiler in the Vite client pipeline', () => {
       expect(caches.get(componentName), componentName).toHaveLength(1);
       expect(caches.get(componentName)?.[0], componentName).toBeGreaterThan(0);
     }
-  });
+  }, 30_000);
 });

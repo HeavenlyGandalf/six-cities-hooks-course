@@ -7,6 +7,12 @@ import {defineConfig} from 'vitest/config';
 export default defineConfig({
   plugins: [react(), babel({presets: [reactCompilerPreset()]})],
   test: {
+    maxWorkers: process.env.CI ? 2 : undefined,
+    env: {
+      VITE_API_URL: '',
+      VITE_YANDEX_MAPS_KEY: '',
+      VITE_API_JITTER: 'false',
+    },
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}'],
     setupFiles: ['./src/setup-tests.ts'],
