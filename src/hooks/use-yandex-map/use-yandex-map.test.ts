@@ -46,7 +46,7 @@ describe('useYandexMap', () => {
     expect(maps[0].markers.every(({element}) => element.className === 'map__pin')).toBe(true);
   });
 
-  it('replaces markers when the selection or filtered offers change', async () => {
+  it('keeps markers when selection changes and replaces them for filtered offers', async () => {
     const {result, rerender} = renderMap();
     await waitFor(() => {
       expect(result.current).toBe('ready');
@@ -54,9 +54,8 @@ describe('useYandexMap', () => {
     const map = maps[0];
     const previousMarkers = map.markers;
     rerender({...initialProps, active: offers[0].id});
-    previousMarkers.forEach((marker) => {
-      expect(map.removeChild).toHaveBeenCalledWith(marker);
-    });
+    expect(map.markers).toEqual(previousMarkers);
+    expect(map.removeChild).not.toHaveBeenCalled();
     expect(map.markers[0].element).toHaveClass('map__pin--active');
     rerender({...initialProps, active: offers[1].id});
     expect(map.markers[0].element).not.toHaveClass('map__pin--active');
