@@ -13,7 +13,11 @@ export function migrateStorage(): void {
 
       const nextKey = STORAGE_PREFIX + key.slice(LEGACY_PREFIX.length);
       const value = localStorage.getItem(key);
-      if (value !== null && localStorage.getItem(nextKey) === null) {
+      const existing = localStorage.getItem(nextKey);
+      if (existing !== null && existing !== value) {
+        continue;
+      }
+      if (value !== null && existing === null) {
         localStorage.setItem(nextKey, value);
       }
 

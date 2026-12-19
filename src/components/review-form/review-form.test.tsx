@@ -82,7 +82,10 @@ describe('ReviewForm', () => {
     const newer = {rating: 5, text: 'A newer draft from another tab'};
     localStorage.setItem(DRAFT_KEY, JSON.stringify(newer));
     receiveDraftFromAnotherTab(newer);
-    await act(async () => complete());
+    await act(async () => {
+      complete();
+      await Promise.resolve();
+    });
     await waitFor(() => expect(form.submit).not.toHaveAttribute('aria-busy', 'true'));
     expect(form.textarea).toHaveValue(newer.text);
     expect(JSON.parse(localStorage.getItem(DRAFT_KEY) ?? 'null')).toEqual(newer);

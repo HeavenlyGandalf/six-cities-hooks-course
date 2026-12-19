@@ -93,6 +93,11 @@ export function useReviewForm(offerId: string, transport?: ReviewTransport): Rev
     };
   }, [offerId, router]);
 
+  const draftRef = useRef(draft);
+  useEffect(() => {
+    draftRef.current = draft;
+  }, [draft]);
+
   const {rating, text} = draft;
   const isValid = isReviewValid(rating, text);
 
@@ -118,7 +123,13 @@ export function useReviewForm(offerId: string, transport?: ReviewTransport): Rev
         // Поздний ответ уже не владеет черновиком.
         const review = {rating: submittedRating, text: submittedDraft.text.trim()};
         await Promise.race([transport ? transport(review) : sendReview(offerId, review, appDispatch), owner.cancelled]);
-        if (owner.active) {
+        let storedDraft: string | null;
+        try {
+          storedDraft = localStorage.getItem(getReviewDraftKey(offerId));
+        } catch {
+          storedDraft = JSON.stringify(submittedDraft);
+        }
+        if (owner.active && draftRef.current === submittedDraft && storedDraft === JSON.stringify(submittedDraft)) {
           removeDraft();
           setIsTextTouched(false);
         }
