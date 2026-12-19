@@ -1,10 +1,12 @@
-import {createAsyncThunk} from '@reduxjs/toolkit';
+import {createAsyncThunk, type ThunkAction, type UnknownAction} from '@reduxjs/toolkit';
 import axios, {type AxiosInstance} from 'axios';
 import {APIRoute} from '../../const';
-import {normalizeApiError} from '../../services/api';
-import {saveToken} from '../../services/token';
+import {getApiSessionToken, normalizeApiError, setApiSessionToken} from '../../services/api';
+import {getToken, saveToken} from '../../services/token';
 import type {ApiError} from '../../types/api-error';
 import type {AuthInfo, Credentials, UserProfile} from '../../types/user';
+import {sessionEnded} from './session';
+import type {RootState} from '../store';
 import {fetchOffers} from '../offers/api-actions';
 
 interface ThunkConfig {extra: AxiosInstance; rejectValue: ApiError; state: {user: {requestId: string | null}}}
@@ -31,6 +33,7 @@ export const login = createAsyncThunk<UserProfile, Credentials, ThunkConfig>('us
     const {data} = await extra.post<AuthInfo>(APIRoute.Login, credentials, {signal});
     if (getState().user.requestId === requestId) {
       saveToken(data.token);
+      setApiSessionToken(extra, data.token);
       void dispatch(fetchOffers());
     }
     return profile(data);
@@ -52,3 +55,18 @@ export const logout = createAsyncThunk<undefined, undefined, ThunkConfig>('user/
     return rejectWithValue(normalizeApiError(error));
   }
 });
+
+export const synchronizeSession = (): ThunkAction<Promise<boolean>, RootState, AxiosInstance, UnknownAction> => async (dispatch, _getState, api) => {
+  const token = getToken();
+  if (getApiSessionToken(api) === token) {
+    return false;
+  }
+  dispatch(sessionEnded({reauthenticate: Boolean(token)}));
+  setApiSessionToken(api, token);
+  if (token) {
+    await dispatch(checkAuth());
+  } else {
+    await dispatch(fetchOffers());
+  }
+  return true;
+};

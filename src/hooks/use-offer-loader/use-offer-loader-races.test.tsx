@@ -7,7 +7,7 @@ import {AuthStatus, RETRY_DELAY_MS} from '../../const';
 import {fullOffers} from '../../mocks/offer';
 import {reviews} from '../../mocks/reviews';
 import {authInfo} from '../../mocks/user';
-import {createAPI} from '../../services/api';
+import {createAPI, setApiSessionToken} from '../../services/api';
 import {dropToken, getToken, saveToken} from '../../services/token';
 import {createStore} from '../../store/store';
 import {fetchNearby, fetchOffer} from '../../store/offer/thunks';
@@ -38,7 +38,7 @@ function setup() {
     mock.onGet(`/comments/${offer.id}`).reply(200, reviews);
   }
   const start = () => renderHook(() => useOfferLoader(offer.id), {wrapper: Wrapper});
-  return {mock, store, start, success};
+  return {api, mock, store, start, success};
 }
 
 function deferRequests(mock: MockAdapter) {
@@ -88,9 +88,10 @@ describe('useOfferLoader request and session races', () => {
   });
 
   it.each(['detail', 'nearby', 'reviews'])('ends the authenticated session after a current %s 401 without retrying', async (part) => {
-    const {mock, store, start, success} = setup();
+    const {api, mock, store, start, success} = setup();
     const {token, ...profile} = authInfo;
     saveToken(token);
+    setApiSessionToken(api, token);
     store.dispatch(checkAuth.pending('authenticated-session', undefined));
     store.dispatch(checkAuth.fulfilled(profile, 'authenticated-session', undefined));
     expect(store.getState().user.authStatus).toBe(AuthStatus.Auth);

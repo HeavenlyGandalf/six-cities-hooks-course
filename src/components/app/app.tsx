@@ -1,3 +1,4 @@
+import SessionSync from '../session-sync/session-sync';
 import RecentlyViewedSync from '../recently-viewed-sync/recently-viewed-sync';
 import {NavigationRouterContext} from '../../contexts/navigation-router-context';
 import OfflineBanner from '../offline-banner/offline-banner';
@@ -20,6 +21,7 @@ function App({router, store}: AppProps): JSX.Element {
 
   return (
     <Provider store={store}>
+      <SessionSync router={router} />
       <RecentlyViewedSync />
       <div className="page app-shell">
         <OfflineBanner />

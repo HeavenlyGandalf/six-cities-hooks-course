@@ -390,12 +390,14 @@ describe('connected authentication and return navigation', () => {
     const api = createAPI();
     const mock = mockOfferApi(api);
     mock.onGet(APIRoute.Offers).reply(200, offers);
+    if (authenticated) {
+      saveToken(authInfo.token);
+    }
     const store = createStore(api);
     store.dispatch(fillOffers(offers));
     if (authenticated) {
       store.dispatch(checkAuth.pending('initial', undefined));
       store.dispatch(checkAuth.fulfilled(authInfo, 'initial', undefined));
-      saveToken(authInfo.token);
     } else {
       store.dispatch(sessionEnded());
     }
@@ -442,9 +444,9 @@ describe('connected authentication and return navigation', () => {
         resolve([401]);
       };
     }));
+    saveToken('expired-session-token');
     const startupStore = createStore(api);
     const router = createMemoryRouter(createAppRoutes(startupStore), {initialEntries: [AppRoute.Favorites]});
-    saveToken('expired-session-token');
     const request = startupStore.dispatch(checkAuth());
     render(<App router={router} store={startupStore} />);
     expect(screen.getByRole('status')).toHaveClass('loader');

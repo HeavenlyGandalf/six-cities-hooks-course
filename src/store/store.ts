@@ -1,14 +1,14 @@
 import {recentlyViewedSlice} from './recently-viewed/recently-viewed';
 import {combineReducers, createListenerMiddleware, configureStore, type UnknownAction} from '@reduxjs/toolkit';
 import type {AxiosInstance} from 'axios';
-import {createAPI} from '../services/api';
+import {createAPI, getApiSessionToken, setApiSessionToken} from '../services/api';
 import {NameSpace} from '../const';
 import {userSlice} from './user/user';
 import {notificationsSlice} from './notifications/notifications';
 import {isUnauthorized, sessionEnded} from './user/session';
 import {checkAuth, login, logout} from './user/thunks';
 import {fetchOffers} from './offers/api-actions';
-import {dropToken} from '../services/token';
+import {dropToken, getToken} from '../services/token';
 import {citySlice} from './city/city';
 import {offersSlice} from './offers/offers';
 import {offerSlice} from './offer/offer';
@@ -59,14 +59,22 @@ function ownsSessionRequest(previous: RootState, action: UnknownAction): boolean
 }
 
 export function createStore(api: AxiosInstance = createAPI()) {
+  setApiSessionToken(api, getToken());
   const listener = createListenerMiddleware<RootState>();
   listener.startListening({
     predicate: (action) => isUnauthorized(action) || logout.fulfilled.match(action),
     effect: (action, {dispatch, getOriginalState}) => {
-      if (ownsSessionRequest(getOriginalState(), action)) {
-        dropToken();
-        dispatch(sessionEnded());
+      if (!ownsSessionRequest(getOriginalState(), action)) {
+        return;
       }
+      const token = getToken();
+      if (getApiSessionToken(api) !== token) {
+        dispatch(sessionEnded({reauthenticate: Boolean(token)}));
+        return;
+      }
+      dropToken();
+      setApiSessionToken(api, null);
+      dispatch(sessionEnded());
     },
   });
   return configureStore({

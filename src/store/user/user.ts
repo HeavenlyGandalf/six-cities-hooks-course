@@ -14,8 +14,8 @@ const initialState: UserState = {authStatus: AuthStatus.Unknown, profile: null, 
 export const userSlice = createSlice({
   name: 'user', initialState, reducers: {},
   extraReducers: (builder) => {
-    builder.addCase(sessionEnded, (state) => {
-      state.authStatus = AuthStatus.NoAuth;
+    builder.addCase(sessionEnded, (state, action) => {
+      state.authStatus = action.payload?.reauthenticate ? AuthStatus.Unknown : AuthStatus.NoAuth;
       state.profile = null;
       state.requestId = null;
       state.status = RequestStatus.Idle;

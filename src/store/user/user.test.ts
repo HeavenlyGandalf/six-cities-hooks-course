@@ -31,7 +31,7 @@ describe('session lifecycle', () => {
     expect(store.getState().user.profile).not.toHaveProperty('token');
     expect(mock.history.get.filter((request) => request.url === APIRoute.Offers)).toHaveLength(1);
   });
-  it('saves login token and sends the current token on later requests', async () => {
+  it('keeps requests bound to the confirmed login until session synchronization', async () => {
     const {mock, store} = setup();
     mock.onPost(APIRoute.Login).reply(200, authInfo);
     await store.dispatch(login({email: authInfo.email, password: 'abc1'}));
@@ -39,7 +39,7 @@ describe('session lifecycle', () => {
     expect(mock.history.get[0].headers?.['X-Token']).toBe(authInfo.token);
     saveToken('changed');
     await store.dispatch(fetchOffers());
-    expect(mock.history.get.at(-1)?.headers?.['X-Token']).toBe('changed');
+    expect(mock.history.get.at(-1)?.headers?.['X-Token']).toBe(authInfo.token);
   });
   it('keeps a saved token on a quiet network check failure', async () => {
     const {mock, store} = setup();

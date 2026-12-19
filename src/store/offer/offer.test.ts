@@ -1,6 +1,6 @@
 import MockAdapter from 'axios-mock-adapter';
 import {describe, expect, it} from 'vitest';
-import {createAPI} from '../../services/api';
+import {createAPI, setApiSessionToken} from '../../services/api';
 import {createStore} from '../store';
 import {fullOffers} from '../../mocks/offer';
 import {offers} from '../../mocks/offers';
@@ -16,7 +16,7 @@ const unauthorized = {kind: 'unauthorized' as const, message: 'Expired'};
 function setup() {
   const api = createAPI();
   const mock = new MockAdapter(api);
-  return {store: createStore(api), mock};
+  return {api, store: createStore(api), mock};
 }
 describe('offer server state', () => {
   it('loads detail and nearby through separate GETs', async () => {
@@ -94,13 +94,14 @@ describe('offer server state', () => {
   });
 
   it('ignores late 401 after a new login while current 401 ends the session', () => {
-    const {store} = setup();
+    const {api, store} = setup();
     store.dispatch(fetchOffer.pending('old', offer.id));
     store.dispatch(fetchNearby.pending('old-nearby', offer.id));
     store.dispatch(login.pending('login', {email: 'new@example.com', password: 'a1'}));
     const {token: _token, ...profile} = authInfo;
     store.dispatch(login.fulfilled(profile, 'login', {email: 'new@example.com', password: 'a1'}));
     saveToken('new');
+    setApiSessionToken(api, 'new');
     store.dispatch(fetchOffer.rejected(null, 'old', offer.id, unauthorized));
     store.dispatch(fetchNearby.rejected(null, 'old-nearby', offer.id, unauthorized));
     expect(store.getState().user.authStatus).toBe('auth');
