@@ -8,12 +8,6 @@ import type {AuthInfo, Credentials, UserProfile} from '../../types/user';
 import {fetchOffers} from '../offers/api-actions';
 
 interface ThunkConfig {extra: AxiosInstance; rejectValue: ApiError; state: {user: {requestId: string | null}}}
-function failure(error: unknown): ApiError {
-  if (typeof error === 'object' && error !== null && 'kind' in error && 'message' in error) {
-    return error as ApiError;
-  }
-  return normalizeApiError(error);
-}
 function profile({token: _token, ...user}: AuthInfo): UserProfile {
   return user;
 }
@@ -29,7 +23,7 @@ export const checkAuth = createAsyncThunk<UserProfile, undefined, ThunkConfig>('
     if (axios.isCancel(error)) {
       throw error;
     }
-    return rejectWithValue(failure(error));
+    return rejectWithValue(normalizeApiError(error));
   }
 });
 export const login = createAsyncThunk<UserProfile, Credentials, ThunkConfig>('user/login', async (credentials, {extra, signal, requestId, getState, dispatch, rejectWithValue}) => {
@@ -44,16 +38,17 @@ export const login = createAsyncThunk<UserProfile, Credentials, ThunkConfig>('us
     if (axios.isCancel(error)) {
       throw error;
     }
-    return rejectWithValue(failure(error));
+    return rejectWithValue(normalizeApiError(error));
   }
 });
 export const logout = createAsyncThunk<undefined, undefined, ThunkConfig>('user/logout', async (_, {extra, signal, rejectWithValue}) => {
   try {
-    await extra.delete(APIRoute.Logout, {signal}); return undefined;
+    await extra.delete(APIRoute.Logout, {signal});
+    return undefined;
   } catch (error) {
     if (axios.isCancel(error)) {
       throw error;
     }
-    return rejectWithValue(failure(error));
+    return rejectWithValue(normalizeApiError(error));
   }
 });

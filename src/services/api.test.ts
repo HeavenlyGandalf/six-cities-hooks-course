@@ -20,6 +20,17 @@ describe('API client', () => {
     expect(createAPI().defaults.baseURL).toBe('http://localhost:3000/six-cities');
   });
 
+  it('preserves normalized API errors', () => {
+    const error = {kind: 'validation', message: 'Invalid review', status: 400};
+    expect(normalizeApiError(error)).toEqual(error);
+  });
+
+  it('rejects malformed normalized errors', () => {
+    expect(normalizeApiError({kind: 'invalid', message: 42})).toEqual({
+      kind: 'unknown', message: 'Unknown error',
+    });
+  });
+
   it.each(['network', 'timeout', 'http'] as const)('normalizes %s failures', async (kind) => {
     const api = createAPI();
     const mock = new MockAdapter(api);

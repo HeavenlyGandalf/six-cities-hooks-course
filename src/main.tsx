@@ -1,3 +1,4 @@
+import {getToken} from './services/token';
 import {migrateStorage} from './services/migrate-storage';
 import {createStore} from './store/store';
 import {checkAuth} from './store/user/thunks';
@@ -27,8 +28,16 @@ if (!rootElement) {
 
 migrateStorage();
 const store = createStore();
-void store.dispatch(fetchOffers());
-void store.dispatch(checkAuth());
+if (getToken()) {
+  void store.dispatch(checkAuth()).then((result) => {
+    if (checkAuth.rejected.match(result)) {
+      void store.dispatch(fetchOffers());
+    }
+  });
+} else {
+  void store.dispatch(fetchOffers());
+  void store.dispatch(checkAuth());
+}
 
 const router = createBrowserRouter(createAppRoutes(store));
 
