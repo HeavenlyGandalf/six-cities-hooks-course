@@ -54,12 +54,20 @@ describe('useYandexMap', () => {
     const map = maps[0];
     const previousMarkers = map.markers;
     rerender({...initialProps, active: offers[0].id});
-    expect(map.markers).toEqual(previousMarkers);
+    map.markers.forEach((marker, index) => {
+      expect(marker).toBe(previousMarkers[index]);
+    });
     expect(map.removeChild).not.toHaveBeenCalled();
     expect(map.markers[0].element).toHaveClass('map__pin--active');
     rerender({...initialProps, active: offers[1].id});
     expect(map.markers[0].element).not.toHaveClass('map__pin--active');
     expect(map.markers[1].element).toHaveClass('map__pin--active');
+    map.markers.forEach((marker, index) => {
+      expect(marker).toBe(previousMarkers[index]);
+    });
+    expect(previousMarkers[0].update).toHaveBeenLastCalledWith({zIndex: 0});
+    expect(previousMarkers[1].update).toHaveBeenLastCalledWith({zIndex: 1});
+    expect(previousMarkers.slice(2).every((marker) => marker.update.mock.calls.length === 0)).toBe(true);
     rerender({...initialProps, offers: []});
     expect(map.markers).toHaveLength(0);
     expect(maps).toHaveLength(1);
