@@ -1,25 +1,11 @@
-import {startTransition, useActionState, use, useEffect, useRef, useState} from 'react';
-import {NavigationRouterContext} from '../../contexts/navigation-router-context';
+import {startTransition, useActionState, useEffect, useRef, useState} from 'react';
+import {useSubmissionOwner, type SubmissionOwner} from '../use-submission-owner/use-submission-owner';
 import type {ReviewDraft} from '../../types/review';
 import {useAppDispatch} from '../use-app-store/use-app-store';
 import {sendReview, type ReviewToSend} from '../../services/review-api';
 import {EMPTY_REVIEW_DRAFT, isReviewDraft, isReviewTextValid, isReviewValid} from '../../utils/review';
 import {getReviewDraftKey} from '../../utils/storage-keys';
 import {usePersistentState} from '../use-persistent-state/use-persistent-state';
-
-interface SubmissionOwner {
-  active: boolean;
-  cancelled: Promise<void>;
-  cancel: () => void;
-}
-
-function createSubmissionOwner(): SubmissionOwner {
-  let cancel: () => void = () => undefined;
-  const cancelled = new Promise<void>((resolve) => {
-    cancel = resolve;
-  });
-  return {active: true, cancelled, cancel};
-}
 
 interface Submission {
   rating: number;
@@ -58,7 +44,6 @@ export type ReviewTransport = (review: ReviewToSend) => Promise<void>;
 
 export function useReviewForm(offerId: string, transport?: ReviewTransport): ReviewFormControls {
   const appDispatch = useAppDispatch();
-  const router = use(NavigationRouterContext);
   const [draft, setDraft, removeDraft] = usePersistentState(
     getReviewDraftKey(offerId),
     EMPTY_REVIEW_DRAFT,
@@ -68,30 +53,7 @@ export function useReviewForm(offerId: string, transport?: ReviewTransport): Rev
   // dispatch применится только к следующему рендеру, поэтому два Submit в одном такте
   // видят один и тот же status. ref меняется сразу и не даёт отправить отзыв дважды.
   const isSendingRef = useRef(false);
-  const [initialOwner] = useState(createSubmissionOwner);
-  const ownerRef = useRef(initialOwner);
-  useEffect(() => {
-    const owner = createSubmissionOwner();
-    ownerRef.current = owner;
-    const pathname = router?.state.location.pathname;
-    // Ожидающий action и переход маршрута разделяют React transition. Завершаем
-    // владение до commit навигации: иначе commit ожидал бы POST, а cleanup — commit.
-    const unsubscribe = router?.subscribe(({location}) => {
-      const currentOwner = ownerRef.current;
-      if (location.pathname !== pathname) {
-        currentOwner.active = false;
-        currentOwner.cancel();
-      } else if (!currentOwner.active) {
-        // Быстрый уход и возврат могут произойти до размонтирования формы.
-        ownerRef.current = createSubmissionOwner();
-      }
-    });
-    return () => {
-      unsubscribe?.();
-      ownerRef.current.active = false;
-      ownerRef.current.cancel();
-    };
-  }, [offerId, router]);
+  const ownerRef = useSubmissionOwner(offerId);
 
   const draftRef = useRef(draft);
   useEffect(() => {
