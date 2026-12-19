@@ -1,4 +1,4 @@
-import {PAGE_SIZE} from '../../variant';
+import {PAGE_SIZE} from '../../course-parameters';
 import {act, fireEvent, render, screen, waitFor} from '@testing-library/react';
 import type {ReactNode} from 'react';
 import type * as React from 'react';

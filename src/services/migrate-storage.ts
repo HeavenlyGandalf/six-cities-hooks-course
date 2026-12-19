@@ -1,4 +1,4 @@
-import {STORAGE_PREFIX} from '../variant';
+import {STORAGE_PREFIX} from '../course-parameters';
 
 const LEGACY_PREFIX = 'sc-alpha';
 const LEGACY_DRAFT_PREFIX = `${LEGACY_PREFIX}-draft-`;

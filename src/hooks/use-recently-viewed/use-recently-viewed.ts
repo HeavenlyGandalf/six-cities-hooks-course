@@ -3,7 +3,7 @@ import {useAppDispatch, useAppSelector} from '../use-app-store/use-app-store';
 import {usePersistentState} from '../use-persistent-state/use-persistent-state';
 import {acknowledgeRecentlyViewed, claimRecentlyViewed, normalizeRecentIds, restoreRecentlyViewed} from '../../store/recently-viewed/recently-viewed';
 import {selectRecentlyViewedState} from '../../store/recently-viewed/selectors';
-import {STORAGE_PREFIX} from '../../variant';
+import {STORAGE_PREFIX} from '../../course-parameters';
 
 export const RECENTLY_VIEWED_KEY = `${STORAGE_PREFIX}-recently-viewed`;
 const EMPTY_IDS: string[] = [];

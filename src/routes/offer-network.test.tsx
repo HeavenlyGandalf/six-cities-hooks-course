@@ -10,7 +10,7 @@ import {createStore} from '../store/store';
 import {sessionEnded} from '../store/user/session';
 import {fullOffers} from '../mocks/offer';
 import {RETRY_DELAY_MS} from '../const';
-import {RETRIES} from '../variant';
+import {RETRIES} from '../course-parameters';
 
 const [offer] = fullOffers;
 function setup() {

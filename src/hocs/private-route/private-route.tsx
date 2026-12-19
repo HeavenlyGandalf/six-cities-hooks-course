@@ -6,7 +6,6 @@ import {AppRoute, AuthStatus, type AuthStatusValue, UiText} from '../../const';
 export type PrivateRouteMode = 'private' | 'guest';
 
 interface PrivateRouteProps {
-  // Статус приходит снаружи: сейчас заглушка, в эпике 7 - значение из store.
   authStatus: AuthStatusValue;
   mode: PrivateRouteMode;
   children: ReactNode;

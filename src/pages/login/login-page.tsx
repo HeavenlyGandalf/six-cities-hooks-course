@@ -15,8 +15,6 @@ const CityImageSize = {
   Height: 600,
 } as const;
 
-// Этап 2 статичный: форма в чистом состоянии без обработчиков, город фиксированный.
-// Отправка и проверка пароля - история 7.2, случайный город - там же.
 function LoginPage(): JSX.Element {
   const dispatch = useAppDispatch();
   const pending = useAppSelector(selectUserRequestStatus) === RequestStatus.Loading;
