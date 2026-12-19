@@ -95,6 +95,9 @@ export function useYandexMap(
   }, [state, offers]);
 
   useEffect(() => {
+    if (state.status !== 'ready' || liveMapRef.current !== state.map) {
+      return;
+    }
     const previous = activeMarkerRef.current;
     const next = activeOfferId === null ? null : markersRef.current.get(activeOfferId) ?? null;
     if (previous === next) {
