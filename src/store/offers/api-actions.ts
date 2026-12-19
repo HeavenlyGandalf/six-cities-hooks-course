@@ -16,10 +16,6 @@ export const fetchOffers = createAsyncThunk<OfferPreview[], undefined, {
     if (axios.isCancel(error)) {
       throw error;
     }
-    // The interceptor already produces a serializable error; injected clients may not.
-    if (typeof error === 'object' && error !== null && 'kind' in error && 'message' in error) {
-      return rejectWithValue(error as ApiError);
-    }
     return rejectWithValue(normalizeApiError(error));
   }
 });

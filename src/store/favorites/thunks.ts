@@ -4,7 +4,7 @@ import {APIRoute, AuthStatus} from '../../const';
 import type {Offer, OfferPreview} from '../../types/offer';
 import type {AppDispatch, RootState} from '../store';
 import {favoriteIntent, favoriteSettled} from './intent';
-import {apiFailure, type ApiThunkConfig} from '../offer/thunks';
+import {normalizeApiError, type ApiThunkConfig} from '../../services/api';
 
 type Config = ApiThunkConfig & {state: RootState};
 export interface FavoriteChange {offerId: string; status: boolean; coordinated?: boolean}
@@ -15,7 +15,7 @@ export const fetchFavorites = createAsyncThunk<OfferPreview[], undefined, Config
     if (axios.isCancel(error)) {
       throw error;
     }
-    return rejectWithValue(apiFailure(error));
+    return rejectWithValue(normalizeApiError(error));
   }
 });
 export const toggleFavorite = createAsyncThunk<Offer, FavoriteChange, Config>('favorites/toggle', async ({offerId, status}, {extra, signal, rejectWithValue}) => {
@@ -25,7 +25,7 @@ export const toggleFavorite = createAsyncThunk<Offer, FavoriteChange, Config>('f
     if (axios.isCancel(error)) {
       throw error;
     }
-    return rejectWithValue(apiFailure(error));
+    return rejectWithValue(normalizeApiError(error));
   }
 }, {condition: ({offerId}, {getState}) => {
   const state = getState();

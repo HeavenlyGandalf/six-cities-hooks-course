@@ -1,17 +1,9 @@
 import {createAsyncThunk} from '@reduxjs/toolkit';
-import axios, {type AxiosInstance} from 'axios';
+import axios from 'axios';
 import {APIRoute} from '../../const';
-import {normalizeApiError} from '../../services/api';
-import type {ApiError} from '../../types/api-error';
+import {normalizeApiError, type ApiThunkConfig} from '../../services/api';
 import type {Offer, OfferPreview} from '../../types/offer';
 
-export interface ApiThunkConfig {extra: AxiosInstance; rejectValue: ApiError}
-export function apiFailure(error: unknown): ApiError {
-  if (typeof error === 'object' && error !== null && 'kind' in error && 'message' in error) {
-    return error as ApiError;
-  }
-  return normalizeApiError(error);
-}
 export const fetchOffer = createAsyncThunk<Offer, string, ApiThunkConfig>('offer/fetch', async (id, {extra, signal, rejectWithValue}) => {
   try {
     return (await extra.get<Offer>(`${APIRoute.Offers}/${id}`, {signal})).data;
@@ -19,7 +11,7 @@ export const fetchOffer = createAsyncThunk<Offer, string, ApiThunkConfig>('offer
     if (axios.isCancel(error)) {
       throw error;
     }
-    return rejectWithValue(apiFailure(error));
+    return rejectWithValue(normalizeApiError(error));
   }
 });
 export const fetchNearby = createAsyncThunk<OfferPreview[], string, ApiThunkConfig>('offer/nearby', async (id, {extra, signal, rejectWithValue}) => {
@@ -29,6 +21,6 @@ export const fetchNearby = createAsyncThunk<OfferPreview[], string, ApiThunkConf
     if (axios.isCancel(error)) {
       throw error;
     }
-    return rejectWithValue(apiFailure(error));
+    return rejectWithValue(normalizeApiError(error));
   }
 });

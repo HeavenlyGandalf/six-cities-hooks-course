@@ -3,7 +3,20 @@ import {API_JITTER_MAX_MS, REQUEST_TIMEOUT_MS, BACKEND_URL} from '../const';
 import {getToken} from './token';
 import type {ApiError} from '../types/api-error';
 
+export interface ApiThunkConfig {extra: AxiosInstance; rejectValue: ApiError}
+
+function isApiError(error: unknown): error is ApiError {
+  return typeof error === 'object' && error !== null
+    && 'kind' in error && typeof error.kind === 'string'
+    && ['network', 'server', 'not-found', 'unauthorized', 'validation', 'unknown'].includes(error.kind)
+    && 'message' in error && typeof error.message === 'string'
+    && (!('status' in error) || error.status === undefined || typeof error.status === 'number');
+}
+
 export function normalizeApiError(error: unknown): ApiError {
+  if (isApiError(error)) {
+    return error;
+  }
   if (axios.isAxiosError(error)) {
     if (error.response) {
       const status = error.response.status;
@@ -30,7 +43,8 @@ export function normalizeApiError(error: unknown): ApiError {
 export function createAPI(): AxiosInstance {
   const customUrl = import.meta.env.VITE_API_URL?.trim();
   const api = axios.create({
-    baseURL: customUrl === '' ? BACKEND_URL : customUrl ?? BACKEND_URL,
+    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- Empty configuration must use the default API.
+    baseURL: customUrl || BACKEND_URL,
     timeout: REQUEST_TIMEOUT_MS,
   });
   api.interceptors.request.use((config) => {
