@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "lint": "eslint src",
     "typecheck": "node node_modules/typescript7/bin/tsc -b tsconfig.json tsconfig.node.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
   },
   "engines": {
     "node": ">=24.15"

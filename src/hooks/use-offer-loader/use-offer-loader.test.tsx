@@ -1,3 +1,4 @@
+import {RETRIES} from '../../course-parameters';
 import {type ReactNode} from 'react';
 import {act, renderHook} from '@testing-library/react';
 import {Provider} from 'react-redux';
@@ -107,24 +108,26 @@ describe('useOfferLoader', () => {
   });
 
   it('stops after the automatic retry budget and manual retry gets an independent budget', async () => {
+    const requestsPerLoad = 3;
+    const requestsPerRun = requestsPerLoad * (RETRIES + 1);
     const {mock, start} = setup();
     mock.onGet().reply(503);
     const {result} = start();
     await flush();
-    await act(() => vi.advanceTimersByTimeAsync(RETRY_DELAY_MS * 2));
+    await act(() => vi.advanceTimersByTimeAsync(RETRY_DELAY_MS * RETRIES));
     expect(result.current).toMatchObject({status: 'error', error: {kind: 'server'}});
-    expect(mock.history.get).toHaveLength(9);
+    expect(mock.history.get).toHaveLength(requestsPerRun);
     await act(() => vi.advanceTimersByTimeAsync(RETRY_DELAY_MS * 10));
-    expect(mock.history.get).toHaveLength(9);
+    expect(mock.history.get).toHaveLength(requestsPerRun);
     act(() => {
       result.current.retry();
     });
     await flush();
     expect(result.current.status).toBe('loading');
-    expect(mock.history.get).toHaveLength(12);
-    await act(() => vi.advanceTimersByTimeAsync(RETRY_DELAY_MS * 2));
+    expect(mock.history.get).toHaveLength(requestsPerRun + requestsPerLoad);
+    await act(() => vi.advanceTimersByTimeAsync(RETRY_DELAY_MS * RETRIES));
     expect(result.current.status).toBe('error');
-    expect(mock.history.get).toHaveLength(18);
+    expect(mock.history.get).toHaveLength(requestsPerRun * 2);
   });
 
   it.each([400, 401, 404, 418])('does not automatically retry auxiliary HTTP %s mixed with a network error', async (status) => {
