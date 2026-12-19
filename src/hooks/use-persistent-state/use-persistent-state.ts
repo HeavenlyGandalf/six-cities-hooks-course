@@ -20,6 +20,16 @@ function parseValue<T>(raw: string, fallback: T, validate: Validate<T>): T {
   }
 }
 
+function persistValue<T>(key: string, value: T, dirty: Map<string, {value: T}>): void {
+  dirty.set(key, {value});
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    dirty.delete(key);
+  } catch {
+    // При отказе хранилища значение остаётся в памяти до следующей записи.
+  }
+}
+
 // Значение под key или fallback, если ключа нет, JSON битый, форма не та
 // или хранилище недоступно (приватный режим может бросить исключение уже на чтении).
 function readValue<T>(key: string, fallback: T, validate: Validate<T>, unavailable = fallback): T {
@@ -99,13 +109,7 @@ export function usePersistentState<T>(
   const setValue = useCallback((next: T) => {
     currentRef.current = {key, value: next};
     setState({key, value: next});
-    dirtyRef.current.set(key, {value: next});
-    try {
-      localStorage.setItem(key, JSON.stringify(next));
-      dirtyRef.current.delete(key);
-    } catch {
-      // Хранилище переполнено или недоступно: значение остаётся в состоянии до перезагрузки.
-    }
+    persistValue(key, next, dirtyRef.current);
   }, [key]);
 
   const remove = useCallback(() => {
@@ -130,17 +134,11 @@ export function usePersistentState<T>(
       const fallback = currentRef.current.key === key ? currentRef.current.value : local;
       const dirty = dirtyRef.current.get(key);
       const next = transform(dirty ? dirty.value : readValue(key, initial, validator, fallback));
-      // A callback retained for an old key may finish, but cannot replace the new key's UI.
+      // Отложенная запись старого ключа не меняет состояние активного.
       if (currentRef.current.key === key) {
         setValue(next);
       } else {
-        dirtyRef.current.set(key, {value: next});
-        try {
-          localStorage.setItem(key, JSON.stringify(next));
-          dirtyRef.current.delete(key);
-        } catch {
-          // The old key is unavailable; the active key remains unchanged.
-        }
+        persistValue(key, next, dirtyRef.current);
       }
       return next;
     };
@@ -152,7 +150,7 @@ export function usePersistentState<T>(
       if (operation.started) {
         throw error;
       }
-      // Unavailable Web Locks retain single-document operation without atomicity.
+      // Без Web Locks запись работает в этой вкладке без блокировки других вкладок.
     }
     return update();
   }, [key, setValue]);
