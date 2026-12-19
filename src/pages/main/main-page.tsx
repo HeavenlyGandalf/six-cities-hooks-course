@@ -1,3 +1,5 @@
+import ViewSwitch from '../../components/view-switch/view-switch';
+import CitiesNav from '../../components/cities-nav/cities-nav';
 import RecentlyViewed from '../../components/recently-viewed/recently-viewed';
 import {useAppDispatch, useAppSelector} from '../../hooks/use-app-store/use-app-store';
 import {changeCity} from '../../store/city/city';
@@ -8,7 +10,7 @@ import Loader from '../../components/loader/loader';
 import ErrorScreen from '../../components/error-screen/error-screen';
 import {CITY_CENTERS} from '../../mocks/cities';
 import {addTransitionType, startTransition, ViewTransition, use, useEffect, useLayoutEffect, useRef, useState, type JSX} from 'react';
-import {Link, NavigationType, useLocation, useNavigationType} from 'react-router';
+import {NavigationType, useLocation, useNavigationType} from 'react-router';
 import Footer from '../../components/footer/footer';
 import Header from '../../components/header/connected-header';
 import Map from '../../components/map/map';
@@ -16,7 +18,7 @@ import PagedCatalog from '../../components/paged-catalog/paged-catalog';
 import SearchField from '../../components/search-field/search-field';
 import SortMenu from '../../components/sort-menu/sort-menu';
 import {useMediaQuery} from '../../hooks/use-media-query/use-media-query';
-import {AppRoute, CITIES, PHONE_MEDIA_QUERY, RESET_SEARCH_NAVIGATION, RequestStatus, SortCode, UiText, UrlParam, ViewMode, type ViewModeValue} from '../../const';
+import {PHONE_MEDIA_QUERY, RESET_SEARCH_NAVIGATION, RequestStatus, SortCode, UiText, UrlParam, ViewMode, type ViewModeValue} from '../../const';
 import {formatPageTitle} from '../../utils/format';
 import {useUrlState} from '../../hooks/use-url-state/use-url-state';
 import {parseQuery, parseSort, parseSortCode, serializeSort} from '../../utils/url-state';
@@ -128,33 +130,11 @@ function MainPage(): JSX.Element {
 
       <main className="page__main">
         <h1 className="visually-hidden">{UiText.CitiesHeading}</h1>
-        <nav className="cities" aria-label={UiText.CitiesLabel}>
-          <div className="container">
-            <ul className="cities__list">
-              {CITIES.map((city) => {
-                const isActive = city === activeCity;
-                return (
-                  <li key={city}>
-                    <Link
-                      className={`cities__link${isActive ? ' cities__link--active' : ''}`}
-                      to={{pathname: AppRoute.Main, search: location.search}}
-                      onClick={(event) => {
-                        if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.defaultPrevented) {
-                          return;
-                        }
-                        event.preventDefault();
-                        dispatch(changeCity(city));
-                      }}
-                      aria-current={isActive ? 'page' : undefined}
-                    >
-                      {city}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        </nav>
+        <CitiesNav
+          city={activeCity} search={location.search} onCityChange={(city) => {
+            dispatch(changeCity(city));
+          }}
+        />
 
         <p className="visually-hidden" aria-live="polite" aria-atomic="true">
           {isEmpty ? `${UiText.NoPlaces}: ${activeCity}` : `${String(foundOffers.length)} ${UiText.PlacesToStayIn} ${activeCity}`}
@@ -167,30 +147,7 @@ function MainPage(): JSX.Element {
             }}
           >
             {isPhone && !isEmpty && (
-              <div className="view-switch" role="radiogroup" aria-label={UiText.ViewLabel} ref={viewSwitchRef}>
-                <input
-                  className="view-switch__input"
-                  type="radio"
-                  name="view"
-                  id="view-list"
-                  checked={viewMode === ViewMode.List}
-                  onChange={() => {
-                    setViewMode(ViewMode.List);
-                  }}
-                />
-                <label className="view-switch__label" htmlFor="view-list">{UiText.ViewList}</label>
-                <input
-                  className="view-switch__input"
-                  type="radio"
-                  name="view"
-                  id="view-map"
-                  checked={viewMode === ViewMode.Map}
-                  onChange={() => {
-                    setViewMode(ViewMode.Map);
-                  }}
-                />
-                <label className="view-switch__label" htmlFor="view-map">{UiText.ViewMap}</label>
-              </div>
+              <ViewSwitch ref={viewSwitchRef} value={viewMode} onChange={setViewMode} />
             )}
 
             {isEmpty ? (

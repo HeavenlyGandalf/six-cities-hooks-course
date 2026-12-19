@@ -1,3 +1,4 @@
+import type {CatalogSnapshot} from '../../store/city/city';
 import {useLayoutEffect, useRef, useState, type ReactNode} from 'react';
 import {NavigationType, useLocation, useNavigationType} from 'react-router';
 import {usePagedList} from '../../hooks/use-paged-list/use-paged-list';
@@ -16,6 +17,12 @@ interface PagedCatalogProps {
   onCardHover: (id: string | null) => void;
 }
 
+function matchesCatalog(snapshot: CatalogSnapshot | undefined, listKey: string, ids: string[]): boolean {
+  return snapshot?.listKey === listKey
+    && snapshot.ids.length === ids.length
+    && snapshot.ids.every((id, index) => id === ids[index]);
+}
+
 function PagedCatalog({children, trailing, offers, listKey, shown, activeOfferId, onCardHover}: PagedCatalogProps) {
   const location = useLocation();
   const navigationType = useNavigationType();
@@ -32,7 +39,7 @@ function PagedCatalog({children, trailing, offers, listKey, shown, activeOfferId
   }, [updateCatalog, listKey, ids, pageCount]);
   const [prepared, setPrepared] = useState(false);
   const incomingSnapshot = context === contextKey ? snapshot : storedSnapshot;
-  const compatible = navigationType === NavigationType.Pop && incomingSnapshot?.listKey === listKey && JSON.stringify(incomingSnapshot.ids) === JSON.stringify(ids);
+  const compatible = navigationType === NavigationType.Pop && matchesCatalog(incomingSnapshot, listKey, ids);
   const [restoring, setRestoring] = useState(compatible);
   if (!prepared || context !== contextKey) {
     setPrepared(true);
@@ -40,7 +47,7 @@ function PagedCatalog({children, trailing, offers, listKey, shown, activeOfferId
     setSnapshot(storedSnapshot);
     reset();
     if (compatible) {
-      setPageCount(incomingSnapshot.pageCount);
+      setPageCount(incomingSnapshot?.pageCount ?? 1);
     }
     setRestoring(compatible);
   }
@@ -63,7 +70,7 @@ function PagedCatalog({children, trailing, offers, listKey, shown, activeOfferId
     const revealing = replayRef.current;
     const nextSnapshot = revealing ? storedSnapshot : incomingSnapshot;
     const canRestore = revealing
-      ? navigationType === NavigationType.Pop && nextSnapshot?.listKey === listKey && JSON.stringify(nextSnapshot.ids) === JSON.stringify(ids)
+      ? navigationType === NavigationType.Pop && matchesCatalog(nextSnapshot, listKey, ids)
       : compatible;
     if (revealing && canRestore && nextSnapshot) {
       const restoredPageCount = Math.max(1, Math.min(nextSnapshot.pageCount, Math.ceil(offers.length / PAGE_SIZE)));
