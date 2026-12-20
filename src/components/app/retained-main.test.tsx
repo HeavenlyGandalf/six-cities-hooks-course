@@ -1,4 +1,4 @@
-import {PAGE_SIZE} from '../../course-parameters';
+import {DEBOUNCE_DELAY_MS, PAGE_SIZE} from '../../course-parameters';
 import {act, fireEvent, render, screen, waitFor} from '@testing-library/react';
 import type {ReactNode} from 'react';
 import type * as React from 'react';
@@ -330,4 +330,26 @@ it('keeps the URL key and portions when Enter reapplies the already applied quer
   fireEvent.keyDown(screen.getByRole('searchbox'), {key: 'Enter'});
   expect(router.state.location.key).toBe(key);
   expect(screen.getAllByRole('article')).toHaveLength(PAGE_SIZE * 3);
+});
+
+it('resumes a pending search after leaving and revealing main', async () => {
+  vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+  const {router} = mount();
+  fireEvent.change(screen.getByRole('searchbox'), {target: {value: 'Flat 1'}});
+  await act(async () => {
+    await router.navigate('/offer/one');
+  });
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(DEBOUNCE_DELAY_MS * 2);
+  });
+  await act(async () => {
+    await router.navigate(-1);
+  });
+  expect(screen.getByRole('searchbox')).toHaveValue('Flat 1');
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(DEBOUNCE_DELAY_MS);
+  });
+  expect(new URLSearchParams(router.state.location.search).get('q')).toBe('Flat 1');
+  expect(screen.getByRole('link', {name: 'Flat 1'})).toBeInTheDocument();
+  expect(screen.queryByRole('link', {name: 'Flat 0'})).not.toBeInTheDocument();
 });

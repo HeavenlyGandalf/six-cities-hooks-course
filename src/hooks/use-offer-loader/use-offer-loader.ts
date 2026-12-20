@@ -1,6 +1,6 @@
 import {useCallback, useEffect, useState} from 'react';
 import {RequestStatus, RETRY_DELAY_MS} from '../../const';
-import {RETRIES} from '../../course-parameters';
+import {canRetryOffer, OFFER_RETRY_BUDGET} from '../../utils/offer-retry';
 import type {ApiError} from '../../types/api-error';
 import {fetchOffer, fetchNearby} from '../../store/offer/thunks';
 import {fetchReviews} from '../../store/reviews/thunks';
@@ -36,6 +36,7 @@ export function useOfferLoader(offerId: string | undefined) {
     let active = true;
     let online = getOnlineSnapshot();
     let recoveryPending = false;
+    let recoverable = false;
     let lifecycleStatus: Status = RequestStatus.Loading;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let abort: (() => void) | undefined;
@@ -77,18 +78,19 @@ export function useOfferLoader(offerId: string | undefined) {
         if (fetchReviews.rejected.match(reviewResult)) {
           failures.push(reviewResult.payload);
         }
+        recoverable = canRetryOffer(failures);
         if (failures.length === 0) {
           recoveryPending = false;
           update(RequestStatus.Success);
-        } else if (remaining > 0 && failures.every((error) => error?.kind === 'network' || error?.kind === 'server')) {
+        } else if (remaining > 0 && recoverable) {
           timer = setTimeout(() => {
             load(remaining - 1);
           }, RETRY_DELAY_MS);
         } else {
           update(RequestStatus.Error, failures.find((error) => error !== undefined) ?? null);
-          if (recoveryPending && getOnlineSnapshot()) {
+          if (recoverable && recoveryPending && getOnlineSnapshot()) {
             recoveryPending = false;
-            load(RETRIES);
+            load(OFFER_RETRY_BUDGET);
           }
         }
       });
@@ -98,16 +100,16 @@ export function useOfferLoader(offerId: string | undefined) {
       if (!online && nextOnline && (lifecycleStatus === RequestStatus.Loading || lifecycleStatus === RequestStatus.Error)) {
         // Keep a reconnect until this run reaches its terminal result, including H2 retries.
         recoveryPending = true;
-        if (lifecycleStatus === RequestStatus.Error) {
+        if (lifecycleStatus === RequestStatus.Error && recoverable) {
           recoveryPending = false;
-          load(RETRIES);
+          load(OFFER_RETRY_BUDGET);
         }
       }
       online = nextOnline;
     });
     // Starting a new run must invalidate a completed A before a later A→B→A navigation.
     // eslint-disable-next-line @eslint-react/set-state-in-effect -- only lifecycle metadata is reset; server data remains in Redux
-    load(RETRIES);
+    load(OFFER_RETRY_BUDGET);
     return () => {
       active = false;
       unsubscribe();

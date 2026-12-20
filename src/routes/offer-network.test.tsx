@@ -124,3 +124,37 @@ describe('production route reconnect recovery', () => {
     expect(screen.queryByText('Server is unavailable')).not.toBeInTheDocument();
   });
 });
+
+it('does not retry a pending HTTP 400 after reconnect', async () => {
+  let online = false;
+  vi.spyOn(navigator, 'onLine', 'get').mockImplementation(() => online);
+  const {mock, store, detailCount} = setup();
+  let finish!: (response: [number]) => void;
+  mock.onGet(`/offers/${offer.id}`).replyOnce(() => new Promise((resolve) => {
+    finish = resolve;
+  }));
+  mock.onGet(`/offers/${offer.id}`).reply(400);
+  const result = createOfferLoader(store)(args(new AbortController().signal));
+  const rejected = expect(result).rejects.toMatchObject({status: 503});
+  online = true;
+  window.dispatchEvent(new Event('online'));
+  finish([400]);
+  await rejected;
+  expect(detailCount()).toBe(1);
+});
+
+it('does not revalidate a settled HTTP 400 on reconnect in the production error screen', async () => {
+  let online = false;
+  vi.spyOn(navigator, 'onLine', 'get').mockImplementation(() => online);
+  const {mock, start, detailCount} = setup();
+  mock.onGet(`/offers/${offer.id}`).reply(400);
+  const router = start();
+  await screen.findByText('Server is unavailable');
+  await act(async () => {
+    online = true;
+    window.dispatchEvent(new Event('online'));
+    await Promise.resolve();
+  });
+  expect(detailCount()).toBe(1);
+  expect(router.state.revalidation).toBe('idle');
+});

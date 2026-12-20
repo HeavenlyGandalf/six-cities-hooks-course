@@ -1,6 +1,6 @@
 import type {ActionFunctionArgs, LoaderFunctionArgs} from 'react-router';
 import {AuthStatus, RETRY_DELAY_MS} from '../const';
-import {RETRIES} from '../course-parameters';
+import {canRetryOffer, OFFER_RETRY_BUDGET} from '../utils/offer-retry';
 import type {AppStore} from '../store/store';
 import {fetchNearby, fetchOffer} from '../store/offer/thunks';
 import {fetchReviews, postReview} from '../store/reviews/thunks';
@@ -48,7 +48,7 @@ export function createOfferLoader(store: AppStore) {
       online = nextOnline;
     });
     try {
-      let remaining = RETRIES;
+      let remaining = OFFER_RETRY_BUDGET;
       for (;;) {
         if (signal.aborted) {
           throw abortError();
@@ -77,15 +77,15 @@ export function createOfferLoader(store: AppStore) {
           if (!failures.length) {
             return null;
           }
-          if (remaining > 0 && failures.every((error) => error?.kind === 'network' || error?.kind === 'server')) {
+          if (remaining > 0 && canRetryOffer(failures)) {
             remaining -= 1;
             await delay(signal);
-          } else if (recovery.pending && getOnlineSnapshot()) {
+          } else if (canRetryOffer(failures) && recovery.pending && getOnlineSnapshot()) {
             recovery.pending = false;
-            remaining = RETRIES;
+            remaining = OFFER_RETRY_BUDGET;
           } else {
             // eslint-disable-next-line @typescript-eslint/only-throw-error -- React Router handles thrown HTTP Responses in errorElement.
-            throw new Response(null, {status: 503});
+            throw Response.json({recoverable: canRetryOffer(failures)}, {status: 503});
           }
         } finally {
           detail.abort(); nearby.abort(); reviews.abort();

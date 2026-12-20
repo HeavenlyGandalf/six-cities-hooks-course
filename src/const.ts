@@ -79,9 +79,6 @@ export const AuthStatus = {
 
 export type AuthStatusValue = typeof AuthStatus[keyof typeof AuthStatus];
 
-// Заглушка статуса до этапа 7: сервера ещё нет, пользователь считается гостем.
-export const AUTH_STATUS_STUB: AuthStatusValue = AuthStatus.NoAuth;
-
 export const CURRENCY_SIGN = '€';
 
 // На странице предложения показывается не больше MAX_IMAGES фото (course/PROJECT.md).
