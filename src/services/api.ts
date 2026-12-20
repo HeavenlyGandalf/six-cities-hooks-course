@@ -40,6 +40,15 @@ export function normalizeApiError(error: unknown): ApiError {
   return {kind: 'unknown', message: error instanceof Error ? error.message : 'Unknown error'};
 }
 
+export function setApiSessionToken(api: AxiosInstance, token: string | null): void {
+  api.defaults.headers.common['X-Token'] = token;
+}
+
+export function getApiSessionToken(api: AxiosInstance): string | null {
+  const token = api.defaults.headers.common['X-Token'];
+  return typeof token === 'string' ? token : null;
+}
+
 export function createAPI(): AxiosInstance {
   const customUrl = import.meta.env.VITE_API_URL?.trim();
   const api = axios.create({
@@ -48,7 +57,9 @@ export function createAPI(): AxiosInstance {
     timeout: REQUEST_TIMEOUT_MS,
   });
   api.interceptors.request.use((config) => {
-    const token = getToken();
+    const token = 'X-Token' in api.defaults.headers.common
+      ? getApiSessionToken(api)
+      : getToken();
     if (token) {
       config.headers.set('X-Token', token);
     } else {

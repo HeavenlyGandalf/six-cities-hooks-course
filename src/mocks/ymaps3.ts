@@ -4,6 +4,7 @@ import {vi} from 'vitest';
 class MockMarker {
   readonly coordinates: LngLat;
   readonly element: HTMLElement;
+  readonly update = vi.fn();
 
   constructor({coordinates}: {coordinates: LngLat}, element: HTMLElement) {
     this.coordinates = coordinates;

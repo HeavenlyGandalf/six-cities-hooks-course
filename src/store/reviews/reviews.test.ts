@@ -1,6 +1,6 @@
 import MockAdapter from 'axios-mock-adapter';
 import {describe, expect, it} from 'vitest';
-import {createAPI} from '../../services/api';
+import {createAPI, setApiSessionToken} from '../../services/api';
 import {createStore} from '../store';
 import {reviews} from '../../mocks/reviews';
 import {authInfo} from '../../mocks/user';
@@ -13,7 +13,7 @@ const submission = {offerId: 'a', rating: 4, comment: 'a'.repeat(60)};
 const unauthorized = {kind: 'unauthorized' as const, message: 'Expired'};
 function setup() {
   const api = createAPI();
-  return {store: createStore(api), mock: new MockAdapter(api)};
+  return {api, store: createStore(api), mock: new MockAdapter(api)};
 }
 describe('reviews server state', () => {
   it('loads reviews and appends the single POST 201 response once', async () => {
@@ -98,7 +98,7 @@ describe('reviews server state', () => {
   });
 
   it('ignores 401 from old GET and POST after logout and a new login', () => {
-    const {store} = setup();
+    const {api, store} = setup();
     store.dispatch(fetchReviews.pending('old-get', 'a'));
     store.dispatch(postReview.pending('old-post', submission));
     store.dispatch(sessionEnded());
@@ -107,6 +107,7 @@ describe('reviews server state', () => {
     const {token: _token, ...profile} = authInfo;
     store.dispatch(login.fulfilled(profile, 'new-login', credentials));
     saveToken('new-token');
+    setApiSessionToken(api, 'new-token');
     store.dispatch(fetchReviews.rejected(null, 'old-get', 'a', unauthorized));
     store.dispatch(postReview.rejected(null, 'old-post', submission, unauthorized));
     store.dispatch(postReview.fulfilled(reviews[0], 'old-post', submission));

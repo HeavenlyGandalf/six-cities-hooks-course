@@ -32,40 +32,56 @@ export const toggleFavorite = createAsyncThunk<Offer, FavoriteChange, Config>('f
   return state.user.authStatus === AuthStatus.Auth && !state.favorites.sync.logoutRequestId && !state.favorites.sync.pending[offerId];
 }});
 
-// The running thunk owns no global registry: ownership and the latest intent live in Redux.
-export const requestFavoriteToggle = (offerId: string, fallback: boolean) => async (dispatch: AppDispatch, getState: () => RootState) => {
+type GetState = () => RootState;
+const completions = new WeakMap<GetState, Map<string, Promise<boolean>>>();
+
+async function runFavoriteQueue(offerId: string, owner: string, dispatch: AppDispatch, getState: GetState): Promise<boolean> {
+  for (;;) {
+    const intent = getState().favorites.sync.intents[offerId];
+    if (intent?.owner !== owner) {
+      return false;
+    }
+    if (intent.desired === intent.confirmed) {
+      dispatch(favoriteSettled({offerId, owner, failed: false}));
+      return true;
+    }
+    const result = await dispatch(toggleFavorite({offerId, status: intent.desired, coordinated: true}));
+    const latest = getState().favorites.sync.intents[offerId];
+    if (latest?.owner !== owner) {
+      return false;
+    }
+    if (latest.stopped) {
+      dispatch(favoriteSettled({offerId, owner, failed: false}));
+      return false;
+    }
+    if (latest.version === intent.version) {
+      const succeeded = toggleFavorite.fulfilled.match(result);
+      dispatch(favoriteSettled({offerId, owner, failed: toggleFavorite.rejected.match(result) && !result.meta.aborted}));
+      return succeeded;
+    }
+  }
+}
+
+export const requestFavoriteToggle = (offerId: string, fallback: boolean) => (dispatch: AppDispatch, getState: GetState): Promise<boolean> => {
   const state = getState();
   if (state.user.authStatus !== AuthStatus.Auth || state.favorites.sync.logoutRequestId) {
-    return;
+    return Promise.resolve(false);
+  }
+  let requests = completions.get(getState);
+  if (!requests) {
+    requests = new Map();
+    completions.set(getState, requests);
   }
   const previous = state.favorites.sync.intents[offerId];
   const owner = previous?.owner ?? nanoid();
   const current = previous?.desired ?? fallback;
   dispatch(favoriteIntent({offerId, owner, status: !current, confirmed: current}));
   if (previous) {
-    return;
+    return requests.get(owner) ?? Promise.resolve(false);
   }
-  for (;;) {
-    const intent = getState().favorites.sync.intents[offerId];
-    if (intent?.owner !== owner) {
-      return;
-    }
-    if (intent.desired === intent.confirmed) {
-      dispatch(favoriteSettled({offerId, owner, failed: false}));
-      return;
-    }
-    const result = await dispatch(toggleFavorite({offerId, status: intent.desired, coordinated: true}));
-    const latest = getState().favorites.sync.intents[offerId];
-    if (latest?.owner !== owner) {
-      return;
-    }
-    if (latest.stopped) {
-      dispatch(favoriteSettled({offerId, owner, failed: false}));
-      return;
-    }
-    if (latest.version === intent.version) {
-      dispatch(favoriteSettled({offerId, owner, failed: toggleFavorite.rejected.match(result) && !result.meta.aborted}));
-      return;
-    }
-  }
+  const pending = runFavoriteQueue(offerId, owner, dispatch, getState).finally(() => {
+    requests.delete(owner);
+  });
+  requests.set(owner, pending);
+  return pending;
 };

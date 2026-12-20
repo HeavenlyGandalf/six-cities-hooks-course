@@ -46,7 +46,7 @@ describe('useYandexMap', () => {
     expect(maps[0].markers.every(({element}) => element.className === 'map__pin')).toBe(true);
   });
 
-  it('replaces markers when the selection or filtered offers change', async () => {
+  it('keeps markers when selection changes and replaces them for filtered offers', async () => {
     const {result, rerender} = renderMap();
     await waitFor(() => {
       expect(result.current).toBe('ready');
@@ -54,16 +54,43 @@ describe('useYandexMap', () => {
     const map = maps[0];
     const previousMarkers = map.markers;
     rerender({...initialProps, active: offers[0].id});
-    previousMarkers.forEach((marker) => {
-      expect(map.removeChild).toHaveBeenCalledWith(marker);
+    map.markers.forEach((marker, index) => {
+      expect(marker).toBe(previousMarkers[index]);
     });
+    expect(map.removeChild).not.toHaveBeenCalled();
     expect(map.markers[0].element).toHaveClass('map__pin--active');
     rerender({...initialProps, active: offers[1].id});
     expect(map.markers[0].element).not.toHaveClass('map__pin--active');
     expect(map.markers[1].element).toHaveClass('map__pin--active');
+    map.markers.forEach((marker, index) => {
+      expect(marker).toBe(previousMarkers[index]);
+    });
+    expect(previousMarkers[0].update).toHaveBeenLastCalledWith({zIndex: 0});
+    expect(previousMarkers[1].update).toHaveBeenLastCalledWith({zIndex: 1});
+    expect(previousMarkers.slice(2).every((marker) => marker.update.mock.calls.length === 0)).toBe(true);
     rerender({...initialProps, offers: []});
     expect(map.markers).toHaveLength(0);
     expect(maps).toHaveLength(1);
+  });
+
+  it('does not update markers of the destroyed map while changing the container', async () => {
+    const firstRef = {current: document.createElement('div')};
+    const nextRef = {current: document.createElement('div')};
+    const {rerender} = renderHook(
+      ({ref, active}) => useYandexMap(ref, city, offers, active),
+      {initialProps: {ref: firstRef, active: offers[0].id}},
+    );
+    await waitFor(() => {
+      expect(maps[0]?.markers).toHaveLength(offers.length);
+    });
+    const previous = maps[0].markers[0];
+    expect(previous.update).toHaveBeenCalledTimes(1);
+    rerender({ref: nextRef, active: offers[1].id});
+    expect(previous.update).toHaveBeenCalledTimes(1);
+    await waitFor(() => {
+      expect(maps).toHaveLength(2);
+    });
+    expect(maps[1].markers[1].element).toHaveClass('map__pin--active');
   });
 
   it('moves the existing map to a new city', async () => {
