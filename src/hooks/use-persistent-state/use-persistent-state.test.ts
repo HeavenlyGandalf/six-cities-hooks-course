@@ -249,3 +249,22 @@ describe('usePersistentState: key change', () => {
     expect(result.current[0]).toEqual({text: 'new key'});
   });
 });
+
+it.each(['write', 'remove'])('retains a failed %s across key changes', (operation) => {
+  localStorage.setItem(KEY, JSON.stringify({text: 'old'}));
+  vi.spyOn(Storage.prototype, operation === 'write' ? 'setItem' : 'removeItem').mockImplementation(() => {
+    throw new DOMException('Full', 'QuotaExceededError');
+  });
+  const {result, rerender} = renderPersistentState();
+  act(() => {
+    if (operation === 'write') {
+      result.current[1]({text: 'draft'});
+    } else {
+      result.current[2]();
+    }
+  });
+  rerender({storageKey: OTHER_KEY});
+  expect(result.current[0]).toEqual(INITIAL);
+  rerender({storageKey: KEY});
+  expect(result.current[0]).toEqual(operation === 'write' ? {text: 'draft'} : INITIAL);
+});

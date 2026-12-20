@@ -46,19 +46,18 @@ function MainPage(): JSX.Element {
       setSearchQuery(query, {replace: true});
     }
   };
-  const [searchText, setSearchText] = useState(searchQuery);
-  const [previousLocationKey, setPreviousLocationKey] = useState(location.key);
-  const [searchResetKey, setSearchResetKey] = useState(0);
-  const [previousQuery, setPreviousQuery] = useState(searchQuery);
-  if (previousLocationKey !== location.key) {
-    setPreviousLocationKey(location.key);
-    setPreviousQuery(searchQuery);
-    // Сортировка сохраняет черновик; переход к другому q восстанавливает поле.
-    if (navigationType === NavigationType.Pop || location.state === RESET_SEARCH_NAVIGATION || previousQuery !== searchQuery && searchText !== searchQuery) {
-      setSearchText(searchQuery);
-      setSearchResetKey(searchResetKey + 1);
-    }
+  const [search, setSearch] = useState({text: searchQuery, query: searchQuery, locationKey: location.key, resetKey: 0});
+  if (search.locationKey !== location.key) {
+    const reset = navigationType === NavigationType.Pop || location.state === RESET_SEARCH_NAVIGATION
+      || search.query !== searchQuery && search.text !== searchQuery;
+    setSearch({
+      text: reset ? searchQuery : search.text,
+      query: searchQuery,
+      locationKey: location.key,
+      resetKey: reset ? search.resetKey + 1 : search.resetKey,
+    });
   }
+  const searchText = search.text;
   const [viewMode, setViewMode] = useState<ViewModeValue>(ViewMode.List);
   const isPhone = useMediaQuery(PHONE_MEDIA_QUERY);
   const isListShown = !isPhone || viewMode === ViewMode.List;
@@ -178,7 +177,15 @@ function MainPage(): JSX.Element {
                     </h2>
                   )}
                   <div className="places__tools">
-                    <SearchField key={searchResetKey} value={searchText} onValueChange={setSearchText} onSearch={applySearch} />
+                    <SearchField
+                      key={search.resetKey}
+                      value={searchText}
+                      appliedQuery={searchQuery}
+                      onValueChange={(text) => {
+                        setSearch((previous) => ({...previous, text}));
+                      }}
+                      onSearch={applySearch}
+                    />
                     <SortMenu
                       sort={sort} onSortChange={(value) => {
                         setSortCode(serializeSort(value));

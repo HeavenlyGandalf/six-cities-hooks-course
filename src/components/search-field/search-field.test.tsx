@@ -16,12 +16,18 @@ interface ControlledSearchFieldProps {
 // Поле управляемое: набранный текст хранит родитель, как MainPage.
 function ControlledSearchField({onSearch, onValueChange}: ControlledSearchFieldProps): JSX.Element {
   const [value, setValue] = useState('');
+  const [appliedQuery, setAppliedQuery] = useState('');
   const handleValueChange = (nextValue: string) => {
     setValue(nextValue);
     onValueChange?.(nextValue);
   };
 
-  return <SearchField value={value} onValueChange={handleValueChange} onSearch={onSearch} />;
+  const handleSearch = (query: string) => {
+    setAppliedQuery(query);
+    onSearch(query);
+  };
+
+  return <SearchField value={value} appliedQuery={appliedQuery} onValueChange={handleValueChange} onSearch={handleSearch} />;
 }
 
 describe('SearchField', () => {
@@ -42,7 +48,7 @@ describe('SearchField', () => {
   });
 
   it('shows the value passed by the parent', () => {
-    render(<SearchField value="canal" onValueChange={vi.fn()} onSearch={vi.fn()} />);
+    render(<SearchField appliedQuery="canal" value="canal" onValueChange={vi.fn()} onSearch={vi.fn()} />);
 
     expect(getInput()).toHaveValue('canal');
   });

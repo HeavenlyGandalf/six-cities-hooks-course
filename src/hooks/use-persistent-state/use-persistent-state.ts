@@ -61,7 +61,7 @@ export function usePersistentState<T>(
   const initialValueRef = useRef(initialValue);
   const validateRef = useRef(validate);
   const currentRef = useRef({key, value: state.value});
-  const dirtyRef = useRef(new Map<string, {value: T}>());
+  const [pendingWrites] = useState(() => new Map<string, {value: T}>());
   const latestEvents = options?.storageEvents === 'latest';
 
   useLayoutEffect(() => {
@@ -73,7 +73,8 @@ export function usePersistentState<T>(
   // не показал значение старого ключа под новым.
   let value = state.value;
   if (state.key !== key) {
-    value = readValue(key, initialValue, validate);
+    const dirty = pendingWrites.get(key);
+    value = dirty ? dirty.value : readValue(key, initialValue, validate);
     setState({key, value});
   }
 
@@ -89,7 +90,7 @@ export function usePersistentState<T>(
       }
       let next: T;
       if (latestEvents) {
-        const dirty = dirtyRef.current.get(key);
+        const dirty = pendingWrites.get(key);
         next = dirty ? dirty.value : readValue(key, initialValueRef.current, validateRef.current, currentRef.current.value);
       } else {
         next = event.newValue === null
@@ -104,25 +105,25 @@ export function usePersistentState<T>(
     return () => {
       window.removeEventListener('storage', handleStorage);
     };
-  }, [key, latestEvents]);
+  }, [key, latestEvents, pendingWrites]);
 
   const setValue = useCallback((next: T) => {
     currentRef.current = {key, value: next};
     setState({key, value: next});
-    persistValue(key, next, dirtyRef.current);
-  }, [key]);
+    persistValue(key, next, pendingWrites);
+  }, [key, pendingWrites]);
 
   const remove = useCallback(() => {
     currentRef.current = {key, value: initialValueRef.current};
     setState({key, value: initialValueRef.current});
-    dirtyRef.current.set(key, {value: initialValueRef.current});
+    pendingWrites.set(key, {value: initialValueRef.current});
     try {
       localStorage.removeItem(key);
-      dirtyRef.current.delete(key);
+      pendingWrites.delete(key);
     } catch {
       // Хранилище недоступно: удалять нечего.
     }
-  }, [key]);
+  }, [key, pendingWrites]);
 
   const updateValue = useCallback(async (transform: (current: T) => T): Promise<T> => {
     const initial = initialValueRef.current;
@@ -132,13 +133,13 @@ export function usePersistentState<T>(
     const update = () => {
       operation.started = true;
       const fallback = currentRef.current.key === key ? currentRef.current.value : local;
-      const dirty = dirtyRef.current.get(key);
+      const dirty = pendingWrites.get(key);
       const next = transform(dirty ? dirty.value : readValue(key, initial, validator, fallback));
       // Отложенная запись старого ключа не меняет состояние активного.
       if (currentRef.current.key === key) {
         setValue(next);
       } else {
-        persistValue(key, next, dirtyRef.current);
+        persistValue(key, next, pendingWrites);
       }
       return next;
     };
@@ -153,7 +154,7 @@ export function usePersistentState<T>(
       // Без Web Locks запись работает в этой вкладке без блокировки других вкладок.
     }
     return update();
-  }, [key, setValue]);
+  }, [key, setValue, pendingWrites]);
 
   return [value, setValue, remove, updateValue];
 }

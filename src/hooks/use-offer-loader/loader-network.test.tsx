@@ -75,7 +75,7 @@ describe('offer loader network recovery', () => {
     expect(mock.history.get).toHaveLength(15);
   });
 
-  it('retains reconnect while the offline package is still pending', async () => {
+  it('does not retry a pending HTTP 400 after reconnect', async () => {
     network(false);
     const {mock, start, success} = setup();
     let finish: ((response: [number]) => void) | undefined;
@@ -90,8 +90,8 @@ describe('offer loader network recovery', () => {
       finish?.([400]);
     });
     await flush();
-    expect(result.current.status).toBe('success');
-    expect(mock.history.get).toHaveLength(6);
+    expect(result.current.status).toBe('error');
+    expect(mock.history.get).toHaveLength(3);
   });
 
   it.each(['pending', 'retry-delay'])('retains reconnect during %s through a failing scheduled retry', async (timing) => {
@@ -131,9 +131,10 @@ describe('offer loader network recovery', () => {
   it('aborts pending recovery requests and ignores their late failures after unmount', async () => {
     network(false);
     const {mock, start} = setup();
-    mock.onGet().reply(400);
+    mock.onGet().reply(503);
     const {unmount} = start();
     await flush();
+    await act(() => vi.advanceTimersByTimeAsync(RETRY_DELAY_MS * 2));
     mock.resetHandlers();
     const finish: ((response: [number]) => void)[] = [];
     mock.onGet().reply(() => new Promise((resolve) => {
@@ -141,8 +142,8 @@ describe('offer loader network recovery', () => {
     }));
     network(true);
     await flush();
-    expect(mock.history.get).toHaveLength(6);
-    const recovery = mock.history.get.slice(3);
+    expect(mock.history.get).toHaveLength(12);
+    const recovery = mock.history.get.slice(9);
     expect(recovery.every(({signal}) => signal?.aborted === false)).toBe(true);
     unmount();
     expect(recovery.every(({signal}) => signal?.aborted === true)).toBe(true);
@@ -156,27 +157,28 @@ describe('offer loader network recovery', () => {
     network(false);
     network(true);
     await flush();
-    expect(mock.history.get).toHaveLength(6);
+    expect(mock.history.get).toHaveLength(12);
   });
 
   it('cancels a scheduled recovery retry on unmount', async () => {
     network(false);
     const {mock, start} = setup();
-    mock.onGet().reply(400);
+    mock.onGet().reply(503);
     const {unmount} = start();
     await flush();
+    await act(() => vi.advanceTimersByTimeAsync(RETRY_DELAY_MS * 2));
     mock.resetHandlers();
     mock.onGet().reply(503);
     network(true);
     await flush();
-    expect(mock.history.get).toHaveLength(6);
-    const recovery = mock.history.get.slice(3);
+    expect(mock.history.get).toHaveLength(12);
+    const recovery = mock.history.get.slice(9);
     expect(recovery.every(({signal}) => signal?.aborted === false)).toBe(true);
     await act(() => vi.advanceTimersByTimeAsync(RETRY_DELAY_MS - 1));
     unmount();
     expect(recovery.every(({signal}) => signal?.aborted === true)).toBe(true);
     await act(() => vi.advanceTimersByTimeAsync(RETRY_DELAY_MS * 3));
-    expect(mock.history.get).toHaveLength(6);
+    expect(mock.history.get).toHaveLength(12);
   });
 
   it('does not loop when a recovery package also fails online', async () => {
@@ -225,7 +227,7 @@ describe('offer loader network recovery', () => {
     network(true);
     await flush();
     expect(mock.history.get.filter(({url}) => url?.includes(offer.id))).toHaveLength(3);
-    expect(mock.history.get.filter(({url}) => url?.includes(other.id))).toHaveLength(6);
+    expect(mock.history.get.filter(({url}) => url?.includes(other.id))).toHaveLength(3);
     unmount();
     const count = mock.history.get.length;
     network(false);
@@ -233,4 +235,23 @@ describe('offer loader network recovery', () => {
     await flush();
     expect(mock.history.get).toHaveLength(count);
   });
+});
+
+it('does not recover a settled HTTP 400 on reconnect; manual retry still works', async () => {
+  network(false);
+  const {mock, start, success} = setup();
+  mock.onGet().reply(400);
+  const {result} = start();
+  await flush();
+  network(true);
+  await flush();
+  expect(result.current.status).toBe('error');
+  expect(mock.history.get).toHaveLength(3);
+  success();
+  act(() => {
+    result.current.retry();
+  });
+  await flush();
+  expect(result.current.status).toBe('success');
+  expect(mock.history.get).toHaveLength(6);
 });

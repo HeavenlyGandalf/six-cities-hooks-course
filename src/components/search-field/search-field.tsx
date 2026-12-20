@@ -1,4 +1,4 @@
-import {type ChangeEvent, type JSX, type KeyboardEvent} from 'react';
+import {useEffect, type ChangeEvent, type JSX, type KeyboardEvent} from 'react';
 import {UiText} from '../../const';
 import {useDebouncedCallback} from '../../hooks/use-debounced-callback/use-debounced-callback';
 import {DEBOUNCE_DELAY_MS} from '../../course-parameters';
@@ -6,6 +6,7 @@ import {DEBOUNCE_DELAY_MS} from '../../course-parameters';
 interface SearchFieldProps {
   // Набранный текст. Хранится снаружи, чтобы пережить размонтирование поля (H12, вид «Map» на телефоне).
   value: string;
+  appliedQuery: string;
   // Получает набранный текст сразу при вводе.
   onValueChange: (value: string) => void;
   // Получает строку поиска через DEBOUNCE_DELAY_MS после последнего ввода.
@@ -17,8 +18,16 @@ const ENTER_KEY = 'Enter';
 // Поле показывает набранный текст из value, а строку поиска отдаёт с задержкой.
 // Enter применяет поиск сразу. Пустое поле (крестик type="search", Escape, стёртый текст)
 // отменяет ожидающий поиск и сразу сбрасывает фильтр.
-function SearchField({value, onValueChange, onSearch}: SearchFieldProps): JSX.Element {
+function SearchField({value, appliedQuery, onValueChange, onSearch}: SearchFieldProps): JSX.Element {
   const debouncedSearch = useDebouncedCallback(onSearch, DEBOUNCE_DELAY_MS);
+
+  // Activity restarts effects on reveal, including a draft whose timer was cancelled.
+  useEffect(() => {
+    if (value !== appliedQuery && value !== '') {
+      debouncedSearch(value);
+    }
+    return debouncedSearch.cancel;
+  }, [value, appliedQuery, debouncedSearch]);
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     const nextValue = event.target.value;
@@ -27,9 +36,7 @@ function SearchField({value, onValueChange, onSearch}: SearchFieldProps): JSX.El
     if (nextValue === '') {
       debouncedSearch.cancel();
       onSearch(nextValue);
-      return;
     }
-    debouncedSearch(nextValue);
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {

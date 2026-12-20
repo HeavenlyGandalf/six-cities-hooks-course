@@ -9,16 +9,19 @@ export default function OfferRouteError() {
   const error: unknown = useRouteError();
   const {state, revalidate} = useRevalidator();
   const notFound = isRouteErrorResponse(error) && error.status === 404;
+  const data: unknown = isRouteErrorResponse(error) ? error.data : null;
+  const recoverable = typeof data === 'object' && data !== null
+    && 'recoverable' in data && data.recoverable === true;
   useEffect(() => {
     let online = getOnlineSnapshot();
     return subscribeOnlineStatus(() => {
       const nextOnline = getOnlineSnapshot();
-      if (!online && nextOnline && !notFound) {
+      if (!online && nextOnline && recoverable) {
         void revalidate();
       }
       online = nextOnline;
     });
-  }, [notFound, revalidate]);
+  }, [recoverable, revalidate]);
   if (state === 'loading') {
     return <Loader />;
   }
