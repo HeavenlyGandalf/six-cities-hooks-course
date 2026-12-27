@@ -550,3 +550,162 @@ return <form action={submitAction}>...</form>;
 
 ---
 
+## 18. Что анимирует `<ViewTransition>`
+
+```tsx
+const handleCityClick = (city: City) => {
+  startTransition(() => {
+    dispatch(changeCity(city));
+  });
+};
+
+const handleSearchInput = (evt: ChangeEvent<HTMLInputElement>) => {
+  setQuery(evt.target.value);
+};
+```
+
+Список предложений обёрнут в `<ViewTransition>`. Анимируется ли смена города? Ввод в поиск? Почему React так разделяет обновления и что было бы, если бы анимировалось каждое нажатие клавиши?
+
+**Мой ответ:**
+
+**Проверка:**
+
+---
+
+## 19. `useOptimistic`
+
+```tsx
+const [optimisticIsFavorite, setOptimisticIsFavorite] = useOptimistic(isFavorite);
+
+const handleClick = () => {
+  startTransition(async () => {
+    setOptimisticIsFavorite(!optimisticIsFavorite);
+    await dispatch(toggleFavorite({ offerId, status: !isFavorite })).unwrap();
+  });
+};
+```
+
+а) Сервер ответил ошибкой. Что покажет кнопка после окончания перехода и почему откат произошёл «сам»?
+б) Что будет, если вызвать `setOptimisticIsFavorite` вне `startTransition`?
+в) Сервер ответил успехом, но редьюсер Redux не обновил `isFavorite`. Что увидит пользователь?
+
+**Мой ответ:**
+
+**Проверка:**
+
+---
+
+## 20. `<Activity>`
+
+```tsx
+function Main() {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    console.log('subscribe');
+    return () => console.log('unsubscribe');
+  }, []);
+  return <button onClick={() => setCount((c) => c + 1)}>{count}</button>;
+}
+
+<Activity mode={isMainVisible ? 'visible' : 'hidden'}>
+  <Main />
+</Activity>
+```
+
+Пользователь нажал кнопку 3 раза, ушёл на страницу предложения (`hidden`), вернулся (`visible`).
+
+а) Что выведется в консоль на каждом шаге?
+б) Что будет на кнопке после возврата?
+в) Чем это отличается от условного рендера `{isMainVisible && <Main />}` и от `display: none`?
+
+**Мой ответ:**
+
+**Проверка:**
+
+---
+
+## 21. React Compiler
+
+```tsx
+function OffersList({ offers, sortType }: Props) {
+  const sorted = offers.sort(getComparator(sortType));
+  return <ul>{sorted.map((offer) => <OfferCard key={offer.id} offer={offer} />)}</ul>;
+}
+```
+
+а) Что не так с этим кодом, даже без компилятора?
+б) Как поступит с этим компонентом React Compiler и почему?
+в) Нужен ли вам `useMemo` для `sorted`, если компилятор включён и код исправлен?
+
+**Мой ответ:**
+
+**Проверка:**
+
+---
+
+## 22. `loader` в React Router 8
+
+Пользователь на странице `/offer/1` кликает по карточке соседнего предложения `/offer/2`. У маршрута `/offer/:id` есть `loader`.
+
+а) Что видит пользователь, пока `loader` для `/offer/2` выполняется: страницу `/offer/1`, пустой экран или индикатор? От чего это зависит?
+б) Пока идёт загрузка, пользователь кликнул на `/offer/3`. Что произойдёт с запросом для `/offer/2`? Кто его отменит?
+в) Чем это отличается от вашего `useOfferLoader`, который запускает загрузку в эффекте?
+
+**Мой ответ:**
+
+**Проверка:**
+
+---
+
+## 23. Граница `'use client'` (N1)
+
+```tsx
+// app/offer/[id]/page.tsx - серверный компонент
+export default async function OfferPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const offer = await getOffer(id);
+  return <FavoriteButton offerId={id} onToggle={() => console.log('toggle')} />;
+}
+```
+
+`FavoriteButton` помечен `'use client'`. Что произойдёт и почему? Какие данные можно передавать через эту границу, а какие нет? Как правильно передать «что делать при клике», если это должно выполниться на сервере?
+
+**Мой ответ:**
+
+**Проверка:**
+
+---
+
+## 24. Где хранить токен (N1)
+
+В SPA токен хранится в `localStorage` под ключом `six-cities-token`, в Next.js-версии - в httpOnly-cookie.
+
+а) Что может сделать вредоносный скрипт на странице (XSS) в каждом из вариантов?
+б) Почему серверный компонент не может прочитать токен из `localStorage`?
+в) Какую новую угрозу добавляет cookie и как от неё защищаются?
+
+**Мой ответ:**
+
+**Проверка:**
+
+---
+
+## 25. Спрятать или не отрисовывать (H12)
+
+На телефоне главная показывает либо список, либо карту. Два варианта:
+
+```tsx
+// Вариант А
+<div className={isMapMode ? '' : 'visually-hidden'}><Map offers={offers} /></div>
+
+// Вариант Б
+{isMapMode && <Map offers={offers} />}
+```
+
+а) Что происходит с картой в каждом варианте, когда пользователь в режиме «Список»: монтируется ли компонент, грузится ли API Яндекс Карт, работают ли эффекты?
+б) Что происходит в варианте Б с положением и масштабом карты, когда пользователь переключается «Карта → Список → Карта»? Как это сохранить, если нужно?
+в) Пользователь повернул телефон, ширина стала 800 px. Что должен сделать `useMediaQuery` и что увидит пользователь?
+
+**Мой ответ:**
+
+**Проверка:**
