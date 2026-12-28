@@ -89,7 +89,10 @@ function LoginPage(): JSX.Element {
                 <p className="login__hint" id="login-password-hint" role={passwordError ? 'alert' : undefined}>{UiText.PasswordHint}</p>
               </div>
 
-              <button className="button login__submit" type="submit" disabled={pending} aria-busy={pending}>{UiText.SignIn}</button>
+              <button className="button login__submit" type="submit" disabled={pending} aria-busy={pending}>
+                {pending && <span className="spinner spinner--small" aria-hidden="true" />}
+                {UiText.SignIn}
+              </button>
             </form>
           </section>
 

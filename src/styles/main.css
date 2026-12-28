@@ -327,14 +327,14 @@ ol {
   display: inline-block;
   width: 90px;
   height: 16px;
-  background: url("../img/stars-empty.svg") 0 0 / 90px 16px no-repeat;
+  background: url("/img/stars-empty.svg") 0 0 / 90px 16px no-repeat;
 }
 
 .rating__fill {
   position: absolute;
   inset: 0 auto 0 0;
   width: var(--rating, 0%);
-  background: url("../img/stars-full.svg") 0 0 / 90px 16px no-repeat;
+  background: url("/img/stars-full.svg") 0 0 / 90px 16px no-repeat;
 }
 
 .rating--large {
@@ -481,7 +481,7 @@ ol {
   min-height: 320px;
   border-radius: var(--radius-m);
   overflow: hidden;
-  background: var(--color-map-land) url("../img/map.svg") center / cover no-repeat;
+  background: var(--color-map-land) url("/img/map.svg") center / cover no-repeat;
 }
 
 .map__pin {

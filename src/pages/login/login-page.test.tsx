@@ -145,6 +145,7 @@ it('blocks duplicate submissions while login is pending and keeps the random cit
   await user.dblClick(submit);
   expect(submit).toBeDisabled();
   expect(submit).toHaveAttribute('aria-busy', 'true');
+  expect(submit.querySelector('.spinner--small')).toBeInTheDocument();
   expect(mock.history.post).toHaveLength(1);
   expect(cityLink.textContent).toBe(city);
   await user.click(cityLink);
